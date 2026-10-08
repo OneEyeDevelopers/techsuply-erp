@@ -1,0 +1,53 @@
+@startuml contabilidad-periodo
+title Diagrama de actividad — Contabilidad: ciclo del periodo
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFFFFF
+
+|Finanzas|
+start
+:Registrar los asientos manuales necesarios\n(opcional);
+repeat
+  :Consultar el mayor y el balance de prueba;
+  if (¿La suma de saldos deudores es igual\na la de acreedores?) then (sí)
+  else (no)
+    :Investigar siguiendo el asiento\nhasta su documento origen;
+    :Corregir con un contraasiento;
+  endif
+repeat while (¿Quedan diferencias?) is (sí) not (no)
+
+:Generar el Estado de Resultados,\nel Balance General y el Flujo de Caja;
+:Revisar el presupuesto contra lo real\ny lo comprometido;
+:Emitir los reportes internos de IVA y retenciones;
+if (¿Se cierra el periodo?) then (no)
+  stop
+else (sí)
+endif
+:Cerrar el periodo;
+
+|Sistema|
+:Bloquear nuevos asientos en el periodo;
+:Registrar el cierre en la bitácora;
+
+|Finanzas|
+if (¿Hace falta corregir el periodo cerrado?) then (no)
+  stop
+else (sí)
+  :Solicitar la reapertura con motivo;
+endif
+
+|Dirección|
+:Revisar la solicitud;
+if (¿Autoriza?) then (no)
+  stop
+else (sí)
+endif
+
+|Sistema|
+:Reabrir el periodo;
+:Registrar la reapertura y su motivo;
+
+|Finanzas|
+:Corregir con un contraasiento;
+:Cerrar el periodo de nuevo;
+stop
+@enduml

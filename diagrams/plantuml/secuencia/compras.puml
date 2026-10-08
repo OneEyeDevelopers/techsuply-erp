@@ -1,0 +1,96 @@
+@startuml compras
+title Vista de procesos — Flujo A: compra a pago
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor "Almacenista" as AL
+actor "Gerente de compras" as GC
+participant "Angular\n(Presentación)" as UI
+participant "Compras\n(Servicios REST)" as CR
+participant "Compras\n(Lógica de negocio)" as CN
+participant "Inventario" as INV
+participant "Gestión Maestra" as MAE
+participant "Contabilidad" as CON
+participant "Notificaciones" as NOT
+participant "Auditoría" as AUD
+database "PostgreSQL" as DB
+
+== 1. Detección de stock bajo (RF-008) ==
+note over INV
+  Origen: una salida de inventario (por ejemplo, la remisión
+  de una venta) deja la existencia total en el umbral mínimo o por debajo.
+end note
+INV -> CN : <<evento síncrono>> StockBajoDetectado(producto)
+CN -> CN : verificar que no exista requisición\nPENDIENTE o APROBADA (RN-C02)
+CN -> DB : INSERT requisición (PENDIENTE)
+CN -> NOT : <<evento asíncrono tras commit>> alerta en la aplicación\nal gerente de compras
+
+== 2. Aprobación de la requisición (RF-008.1) ==
+GC -> UI : aprobar o rechazar requisición
+UI -> CR : PUT /api/v1/requisiciones/{id}/aprobacion
+CR -> CN : aprobar(id, usuario)
+alt rechazo sin motivo
+  CN --> CR : error de validación (motivo obligatorio)
+else aprobación o rechazo con motivo
+  CN -> DB : UPDATE requisición (APROBADA o RECHAZADA)
+  CN --> CR : requisición actualizada
+end
+CR --> UI : 200
+
+== 3. Generación y emisión de la orden de compra (RF-009) ==
+GC -> UI : generar orden desde requisición aprobada
+UI -> CR : POST /api/v1/ordenes-compra
+CR -> CN : crearDesdeRequisicion(id)
+CN -> MAE : proveedor principal y último precio histórico
+MAE --> CN : proveedor, precio
+CN -> DB : INSERT orden (BORRADOR); requisición CONVERTIDA
+CR --> UI : 201 orden en borrador
+
+GC -> UI : emitir orden
+UI -> CR : POST /api/v1/ordenes-compra/{id}/emision
+CR -> CN : emitir(id)
+CN -> CON : consultar presupuesto del departamento (RF-033)
+alt presupuesto excedido al 100 %
+  CN --> CR : requiere autorización de Finanzas (RN-F10)
+else dentro del presupuesto
+  CN -> DB : UPDATE orden (EMITIDA); numeración consecutiva
+  CN -> MAE : registrar precio en el histórico del proveedor
+  CN -> CON : <<evento síncrono>> OrdenCompraEmitida\n(presupuesto comprometido)
+  CN -> NOT : <<evento asíncrono tras commit>> OrdenCompraEmitida\n(PDF y correo al proveedor)
+  CR --> UI : 200 orden emitida
+end
+
+== 4. Recepción de bienes (RF-010) ==
+AL -> UI : registrar recepción contra la orden
+UI -> CR : POST /api/v1/recepciones
+CR -> CN : registrar(recepción)
+CN -> CN : validar cantidad ≤ pendiente + tolerancia (RN-C06)
+CN -> CN : verificar estado de calidad por línea
+alt precio recibido distinto del precio de la orden
+  CN --> CR : recepción PENDIENTE_AUTORIZACION: requiere al gerente de compras (RN-C07)
+  GC -> UI : autorizar diferencia de precio
+  UI -> CR : POST /api/v1/recepciones/{id}/autorizacion
+  note right of CN
+    La autorización la da un usuario distinto
+    del que capturó la recepción (RN-S11).
+  end note
+end
+
+== 5. Confirmación: una sola transacción (RN-F02) ==
+CN -> DB : INSERT recepción; UPDATE orden\n(PARCIALMENTE_RECIBIDA o RECIBIDA)
+CN -> INV : <<evento síncrono>> RecepcionConfirmada
+INV -> DB : INSERT movimiento ENTRADA (COMPRA);\nbloqueo de existencia; costo promedio (RN-F07)
+CN -> CON : <<evento síncrono>> RecepcionConfirmada
+CON -> DB : INSERT asiento balanceado:\ncargo Inventarios e IVA acreditable,\nabono Proveedores (RF-029)
+CN -> DB : INSERT cuenta por pagar con vencimiento (RF-013)
+CN -> MAE : registrar precio recibido en el histórico
+AUD -> DB : bitácora de cambios (misma transacción)
+alt falla cualquier paso
+  DB --> CN : ROLLBACK completo (CA-029-5)
+else todo correcto
+  DB --> CN : COMMIT
+  CN -> NOT : <<evento asíncrono tras commit>> aviso de recepción
+end
+CR --> UI : 201 recepción confirmada
+@enduml

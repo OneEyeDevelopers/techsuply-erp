@@ -1,0 +1,37 @@
+@startuml nomina-rrhh
+title Vista de casos de uso — Nómina y RR. HH. (submódulo de Contabilidad)
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #444444
+}
+
+actor "RR. HH." as RH
+actor "Finanzas" as FI
+actor "Dirección" as DI
+
+rectangle "Nómina y RR. HH. (submódulo de Contabilidad)" {
+  usecase "CU-36 Calcular y pagar nómina" as CU36
+  usecase "CU-37 Registrar asistencia y\nvacaciones" as CU37
+  usecase "CU-38 Consultar costos de personal" as CU38
+}
+
+rectangle "Otros módulos (referencia)" #F2F2F2 {
+  usecase "CU-30 Contabilizar operaciones\n[Contabilidad]" as CU30 #E6E6E6
+}
+
+RH -- CU36
+FI -- CU36
+RH -- CU37
+DI -- CU38
+RH -- CU38
+
+CU36 ..> CU30 : <<include>>
+
+note bottom of CU36
+  Nómina y RR. HH. es un submódulo; sus asientos
+  los genera Contabilidad por eventos.
+end note
+@enduml

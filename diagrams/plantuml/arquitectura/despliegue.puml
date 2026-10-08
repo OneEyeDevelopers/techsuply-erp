@@ -1,0 +1,60 @@
+@startuml despliegue
+title Vista de despliegue — TechSupply ERP (Docker Compose)
+skinparam shadowing false
+skinparam defaultTextAlignment center
+
+node "Estación de trabajo del usuario" as WS {
+  artifact "Navegador web\n(Chrome, Firefox o Edge)" as BR
+  node "Lector de códigos de barras USB\n(se comporta como teclado)" as LEC <<hardware real>>
+}
+
+node "Servidor Docker\n(Docker Compose)" as HOST {
+
+  node "frontend (contenedor)" as CF {
+    artifact "Nginx\n(TLS 1.2 o superior, proxy inverso)" as NGX
+    artifact "Aplicación Angular compilada\n(aplicación interna y /portal)" as ANG
+  }
+
+  node "backend (contenedor)" as CB {
+    artifact "TechSupply ERP\n(Spring Boot, monolito modular)" as APPJAR
+    component "Swagger UI y OpenAPI 3" as SWG
+    component "TransportistaGateway\n(adaptador simulado)" as TRA <<simulado>>
+    component "NotificadorSms\n(adaptador simulado)" as SMS <<simulado>>
+    component "Tareas programadas\n(simulación de envíos, obsolescencia)" as JOB
+  }
+
+  node "db (contenedor)" as CD {
+    database "PostgreSQL\n(esquema ERP, auditoría)" as PG
+  }
+
+  node "mailpit (contenedor, desarrollo)" as CM {
+    artifact "Servidor SMTP de pruebas" as MP
+  }
+
+  storage "Volumen de datos\nde PostgreSQL" as VOL
+}
+
+BR --> NGX : HTTPS 443
+LEC --> BR : eventos de teclado (USB)
+NGX --> ANG : sirve archivos estáticos
+NGX --> APPJAR : HTTP /api/v1 (red interna de Docker)
+APPJAR --> PG : JDBC 5432 (usuario de aplicación)
+APPJAR --> MP : SMTP 1025
+APPJAR ..> TRA
+APPJAR ..> SMS
+APPJAR ..> SWG
+APPJAR ..> JOB
+PG --> VOL
+
+note bottom of HOST
+  SAT: no hay conexión. Los reportes de IVA y retenciones
+  son documentos internos en PDF y CSV (SRS 4.5, DA-09).
+  Migraciones Flyway: las ejecuta el usuario migrador al arrancar el backend.
+  Pruebas de carga con k6: se ejecutan fuera del runtime, contra este mismo entorno.
+end note
+
+legend right
+  <<simulado>> = elemento establecido como simulación por el SRS (DA-08).
+  Todo lo demás es real dentro del alcance del proyecto.
+endlegend
+@enduml

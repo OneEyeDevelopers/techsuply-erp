@@ -1,0 +1,96 @@
+@startuml ventas
+title Diagrama de actividad — Ventas: del pedido al cobro (Flujo B)
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFFFFF
+
+|Cliente o ejecutivo de ventas|
+start
+:Capturar el pedido\n(portal de clientes o aplicación interna);
+if (¿Se cotiza primero?) then (sí)
+  :Crear una cotización con vigencia;
+  if (¿Está vigente y se acepta?) then (no)
+    :La cotización queda VENCIDA o CANCELADA;
+    stop
+  else (sí)
+    :Convertir la cotización en orden de venta;
+  endif
+else (no)
+endif
+
+|Sistema|
+:Verificar disponibilidad y precio de cada línea;
+if (¿Todas las líneas tienen disponibilidad?) then (no)
+  :Rechazar el pedido\ny mostrar la disponibilidad real;
+  stop
+else (sí)
+endif
+:Calcular descuentos e IVA por línea;
+if (¿El descuento supera el límite del rol?) then (sí)
+  |Dirección|
+  :Revisar el descuento;
+  if (¿Autoriza?) then (no)
+    |Sistema|
+    :Rechazar el pedido;
+    stop
+  else (sí)
+  endif
+else (no)
+endif
+
+|Sistema|
+:Calcular el crédito disponible del cliente;
+if (¿Excede el crédito o tiene\nfacturas vencidas?) then (sí)
+  if (¿El pedido viene del portal?) then (sí)
+    :Rechazar con un mensaje claro;
+    stop
+  else (no)
+    |Finanzas|
+    :Revisar el exceso de crédito;
+    if (¿Autoriza?) then (no)
+      |Sistema|
+      :No confirmar la orden;
+      stop
+    else (sí)
+    endif
+  endif
+else (no)
+endif
+
+|Sistema|
+:Confirmar la orden y reservar las existencias;
+note right
+  Si la reserva falla por concurrencia,
+  se revierte la confirmación.
+end note
+if (¿Se cancela antes de la remisión?) then (sí)
+  :Cancelar la orden y liberar la reserva;
+  stop
+else (no)
+endif
+
+|Almacenista|
+:Preparar el pedido y emitir la remisión;
+
+|Sistema|
+:Registrar la salida de inventario;
+:Generar el asiento de costo de ventas;
+:Generar la factura interna\ncon la leyenda de documento interno;
+:Generar el asiento de venta;
+:Dar de alta el envío con el adaptador\nde transportista simulado;
+
+|Cliente o ejecutivo de ventas|
+:Consultar el seguimiento del pedido;
+
+|Finanzas|
+:Registrar el pago total o parcial;
+
+|Sistema|
+:Generar el asiento de cobro;
+:Recalcular el crédito disponible;
+if (¿El saldo de la factura es cero?) then (sí)
+  :Factura PAGADA;
+else (no)
+  :Factura PARCIAL;
+endif
+stop
+@enduml

@@ -1,0 +1,30 @@
+@startuml gestion-maestra
+title Vista de casos de uso — Gestión Maestra
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #444444
+}
+
+actor "Gerente de compras" as GC
+actor "Ejecutivo de ventas" as EV
+actor "RR. HH." as RH
+actor "Almacenista" as AL
+
+rectangle "Gestión Maestra" {
+  usecase "CU-01 Gestionar productos y\nclasificación" as CU01
+  usecase "CU-02 Gestionar proveedores" as CU02
+  usecase "CU-03 Gestionar clientes" as CU03
+  usecase "CU-04 Gestionar empleados" as CU04
+  usecase "CU-05 Gestionar almacenes y rutas\nde entrega" as CU05
+}
+
+GC -- CU01
+GC -- CU02
+EV -- CU03
+RH -- CU04
+AL -- CU05
+
+@enduml
