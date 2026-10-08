@@ -1,0 +1,64 @@
+@startuml autenticacion
+title Vista de procesos — Autenticación, sesión y autorización (JWT)
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor "Usuario" as U
+participant "Angular\n(interceptor HTTP)" as UI
+participant "Servicios REST\n(filtro JWT)" as FIL
+participant "Autenticación\n(componente)" as AUT
+participant "Seguridad\n(usuarios y roles)" as SEG
+participant "Auditoría" as AUD
+participant "Lógica de negocio\n(servicio de módulo)" as NEG
+database "PostgreSQL" as DB
+
+== 1. Inicio de sesión (RF-046.1) ==
+U -> UI : credenciales
+UI -> FIL : POST /api/v1/auth/login
+FIL -> AUT : autenticar(usuario, contraseña)
+AUT -> SEG : cargar usuario, roles y permisos
+SEG -> DB : SELECT usuario
+alt cuenta bloqueada o usuario inactivo (RN-S03, RN-S09)
+  AUT --> UI : 401 o 423 sin revelar el motivo exacto
+else credenciales inválidas
+  AUT -> DB : incrementar intentos fallidos (bloqueo a los 5)
+  AUT -> AUD : registrar inicio de sesión fallido
+  AUT --> UI : 401
+else credenciales válidas
+  AUT -> AUT : verificar BCrypt (RN-S01)
+  AUT -> DB : reiniciar intentos; guardar token de renovación (solo su hash)
+  AUT -> AUD : registrar inicio de sesión exitoso
+  AUT --> UI : token de acceso JWT (15 min) en el cuerpo;\ntoken de renovación en cookie HttpOnly (7 días)
+end
+
+== 2. Petición protegida ==
+U -> UI : operación
+UI -> FIL : petición con Authorization: Bearer
+FIL -> FIL : validar firma, vigencia y claims (roles y permisos)
+alt token inválido o vencido
+  FIL --> UI : 401
+else token válido
+  FIL -> NEG : invocar con el usuario autenticado
+  NEG -> NEG : verificar permiso (@PreAuthorize)\ny segregación de funciones (RN-S11)
+  alt sin permiso
+    NEG --> UI : 403
+  else con permiso
+    NEG --> UI : resultado
+  end
+end
+
+== 3. Renovación con rotación (RN-S02) ==
+UI -> FIL : POST /api/v1/auth/refresh (cookie)
+FIL -> AUT : renovar(token de renovación)
+AUT -> DB : validar vigencia; invalidar el token usado
+AUT -> DB : guardar token nuevo (hash)
+AUT --> UI : nuevo token de acceso y nueva cookie
+
+== 4. Cierre de sesión ==
+U -> UI : cerrar sesión
+UI -> FIL : POST /api/v1/auth/logout
+FIL -> AUT : revocar(token de renovación)
+AUT -> DB : marcar token revocado
+AUT --> UI : 204 y cookie eliminada
+@enduml

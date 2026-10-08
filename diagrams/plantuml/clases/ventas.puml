@@ -1,0 +1,159 @@
+@startuml ventas
+title Diagrama de clases — Ventas (incluye el canal del portal)
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+left to right direction
+class Cotizacion {
+  - numero : String
+  - fecha : LocalDate
+  - fechaVigencia : LocalDate
+  - estado : EstadoCotizacion
+  - total : BigDecimal
+  --
+  + convertirEnOrden() : OrdenVenta
+  + estaVencida() : Boolean
+}
+class DetalleCotizacion {
+  - cantidad : Integer
+  - precioUnitario : BigDecimal
+  - descuentoPct : BigDecimal
+  - tasaIva : BigDecimal
+}
+class OrdenVenta {
+  - numero : String
+  - fecha : Instant
+  - canal : CanalVenta
+  - estado : EstadoOrdenVenta
+  - total : BigDecimal
+  --
+  + confirmar()
+  + cancelar()
+  + calcularTotal() : BigDecimal
+}
+class DetalleOV {
+  - cantidad : Integer
+  - precioUnitario : BigDecimal
+  - descuentoPct : BigDecimal
+  - tasaIva : BigDecimal
+  --
+  + subtotal() : BigDecimal
+  + importeIva() : BigDecimal
+}
+class Remision {
+  - numero : String
+  - fecha : Instant
+}
+class DetalleRemision {
+  - cantidad : Integer
+  - costoUnitario : BigDecimal
+}
+class Factura {
+  - numero : String
+  - fecha : LocalDate
+  - fechaVencimiento : LocalDate
+  - montoBase : BigDecimal
+  - impuestos : BigDecimal
+  --
+  + total() : BigDecimal
+  + saldo() : BigDecimal
+  + estado() : EstadoFactura
+}
+class Pago {
+  - monto : BigDecimal
+  - fecha : LocalDate
+  - medio : MedioPago
+  - referencia : String
+}
+class Envio {
+  - estado : EstadoEnvio
+  - referenciaTransportista : String
+  - fechaCreacion : Instant
+  --
+  + avanzarEstado(nuevo : EstadoEnvio)
+}
+class HistorialEstadoEnvio {
+  - estado : EstadoEnvio
+  - fecha : Instant
+}
+class ComisionVendedor {
+  - porcentaje : BigDecimal
+  - vigenteDesde : LocalDate
+  - vigenteHasta : LocalDate
+}
+class Cliente <<Gestión Maestra>>
+class Producto <<Gestión Maestra>>
+class Almacen <<Gestión Maestra>>
+class Empleado <<Gestión Maestra>>
+class RutaEntrega <<Gestión Maestra>>
+enum EstadoCotizacion {
+  BORRADOR
+  VIGENTE
+  ACEPTADA
+  VENCIDA
+  CANCELADA
+}
+enum CanalVenta {
+  INTERNO
+  PORTAL
+}
+enum EstadoOrdenVenta {
+  BORRADOR
+  CONFIRMADA
+  REMITIDA
+  FACTURADA
+  CANCELADA
+}
+enum EstadoFactura {
+  EMITIDA
+  PARCIAL
+  PAGADA
+  VENCIDA
+}
+enum EstadoEnvio {
+  PENDIENTE
+  EN_RUTA
+  ENTREGADO
+  INCIDENCIA
+}
+enum MedioPago {
+  EFECTIVO
+  TRANSFERENCIA
+  CHEQUE
+  TARJETA
+}
+Cotizacion "*" ..> "1" Cliente : ref. por id
+Cotizacion "*" ..> "1" Empleado : vendedor
+Cotizacion "1" *-- "1..*" DetalleCotizacion
+DetalleCotizacion "*" ..> "1" Producto
+OrdenVenta "*" ..> "1" Cliente : ref. por id
+OrdenVenta "*" ..> "0..1" Empleado : vendedor
+OrdenVenta "*" --> "0..1" Cotizacion : origen
+OrdenVenta "*" ..> "0..1" Almacen : despacho
+OrdenVenta "1" *-- "1..*" DetalleOV
+DetalleOV "*" ..> "1" Producto
+Remision "*" --> "1" OrdenVenta
+Remision "*" ..> "1" Almacen
+Remision "1" *-- "1..*" DetalleRemision
+DetalleRemision "*" --> "1" DetalleOV
+Factura "0..1" --> "1" Remision
+Pago "*" --> "1" Factura
+Envio "*" --> "1" OrdenVenta
+Envio "*" ..> "0..1" RutaEntrega
+Envio "1" *-- "1..*" HistorialEstadoEnvio
+ComisionVendedor "*" ..> "1" Empleado
+Cotizacion --> EstadoCotizacion
+OrdenVenta --> CanalVenta
+OrdenVenta --> EstadoOrdenVenta
+Factura ..> EstadoFactura : estado derivado
+Envio --> EstadoEnvio
+Pago --> MedioPago
+note bottom of Factura
+  Inmutable. El saldo y el estado se derivan de los pagos (RN-V10).
+  Documento interno sin validez fiscal (RN-V09).
+end note
+note bottom of OrdenVenta
+  canal = PORTAL cuando el pedido llega por el portal de clientes.
+end note
+@enduml

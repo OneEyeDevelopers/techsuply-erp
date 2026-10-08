@@ -1,0 +1,49 @@
+@startuml inventario
+title Vista de casos de uso — Inventario
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #444444
+}
+
+actor "Almacenista" as AL
+actor "Gerente de compras" as GC
+actor "Ejecutivo de ventas" as EV
+actor "Sistema\n(eventos y tareas programadas)" as SIS <<sistema>>
+actor "Finanzas" as FI
+actor "Servidor de correo\n(SMTP)" as SMTP <<sistema externo>>
+actor "Dirección" as DI
+
+rectangle "Inventario" {
+  usecase "CU-12 Consultar existencias y\nkardex" as CU12
+  usecase "CU-13 Registrar movimientos de\ninventario" as CU13
+  usecase "CU-14 Ajustar inventario" as CU14
+  usecase "CU-15 Realizar conteo cíclico" as CU15
+  usecase "CU-16 Atender alertas de\ninventario" as CU16
+  usecase "CU-17 Analizar rotación y\nclasificación ABC" as CU17
+  usecase "CU-18 Capturar con código de\nbarras e imprimir etiquetas" as CU18
+}
+
+rectangle "Otros módulos (referencia)" #F2F2F2 {
+  usecase "CU-30 Contabilizar operaciones\n[Contabilidad]" as CU30 #E6E6E6
+}
+
+AL -- CU12
+GC -- CU12
+EV -- CU12
+AL -- CU13
+SIS -- CU13
+AL -- CU14
+FI -- CU14
+AL -- CU15
+AL -- CU16
+GC -- CU16
+SMTP -- CU16
+DI -- CU17
+GC -- CU17
+AL -- CU18
+
+CU14 ..> CU30 : <<include>>
+@enduml
