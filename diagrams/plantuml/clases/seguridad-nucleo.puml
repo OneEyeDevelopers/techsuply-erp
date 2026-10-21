@@ -1,0 +1,170 @@
+@startuml seguridad-nucleo
+title Diagrama de clases — Seguridad y núcleo compartido
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+left to right direction
+class Usuario {
+  - username : String
+  - correo : String
+  - passwordHash : String
+  - tipo : TipoUsuario
+  - activo : Boolean
+  - intentosFallidos : Integer
+  - bloqueadoHasta : Instant
+  - ultimoAcceso : Instant
+  --
+  + registrarIntentoFallido()
+  + bloquear()
+  + reiniciarIntentos()
+}
+class Rol {
+  - codigo : String
+  - nombre : String
+  - descripcion : String
+}
+class Permiso {
+  - area : String
+  - accion : AccionPermiso
+  - descripcion : String
+}
+class TokenRenovacion {
+  - tokenHash : String
+  - emitidoEn : Instant
+  - venceEn : Instant
+  - revocadoEn : Instant
+  --
+  + rotar() : TokenRenovacion
+  + revocar()
+}
+class TokenRecuperacion {
+  - tokenHash : String
+  - emitidoEn : Instant
+  - venceEn : Instant
+  - usadoEn : Instant
+}
+class Autorizacion {
+  - accion : AccionAutorizable
+  - entidadTipo : String
+  - entidadId : Long
+  - estado : EstadoAutorizacion
+  - motivo : String
+  - fechaSolicitud : Instant
+  - fechaResolucion : Instant
+  --
+  + autorizar(usuario : Usuario)
+  + rechazar(usuario : Usuario, motivo : String)
+  + validarSegregacion()
+}
+class RegistroAuditoria {
+  - tablaOrigen : String
+  - registroId : Long
+  - identificadorUsuario : String
+  - accion : AccionAuditoria
+  - fecha : Instant
+  - valoresAnteriores : String
+  - valoresNuevos : String
+}
+class Notificacion {
+  - canal : CanalNotificacion
+  - destinatarioExterno : String
+  - asunto : String
+  - cuerpo : String
+  - estado : EstadoNotificacion
+  - fechaCreacion : Instant
+  - fechaEnvio : Instant
+  --
+  + marcarEnviada()
+  + marcarLeida()
+}
+class ParametroConfiguracion {
+  - ambito : String
+  - clave : String
+  - valor : String
+  - descripcion : String
+}
+class Secuencia {
+  - tipoDocumento : String
+  - prefijo : String
+  - ultimoNumero : Long
+  --
+  + siguiente() : Long
+}
+class Empleado <<Gestión Maestra>>
+class Cliente <<Gestión Maestra>>
+enum TipoUsuario {
+  INTERNO
+  CLIENTE
+  SISTEMA
+}
+enum AccionPermiso {
+  CONSULTAR
+  EDITAR
+  AUTORIZAR
+}
+enum EstadoAutorizacion {
+  PENDIENTE
+  AUTORIZADA
+  RECHAZADA
+}
+enum AccionAutorizable {
+  APROBAR_REQUISICION
+  DIFERENCIA_PRECIO_RECEPCION
+  AJUSTE_INVENTARIO
+  AJUSTE_CONTEO
+  DESCUENTO_EXCEDIDO
+  EXCESO_CREDITO
+  CAMBIO_LIMITE_CREDITO
+  PRESUPUESTO_EXCEDIDO
+  REAPERTURA_PERIODO
+  APROBAR_NOMINA
+  CAMBIO_SALARIO
+}
+enum AccionAuditoria {
+  CREAR
+  MODIFICAR
+  BAJA_LOGICA
+  AUTORIZAR
+  LOGIN_EXITOSO
+  LOGIN_FALLIDO
+  CAMBIO_ROL
+  CIERRE_PERIODO
+  REAPERTURA_PERIODO
+}
+enum CanalNotificacion {
+  EMAIL
+  SMS
+  APP
+}
+enum EstadoNotificacion {
+  PENDIENTE
+  ENVIADA
+  FALLIDA
+  LEIDA
+}
+Usuario "*" -- "*" Rol : usuarios_roles
+Rol "*" -- "*" Permiso : roles_permisos
+Usuario "1" *-- "*" TokenRenovacion
+Usuario "1" *-- "*" TokenRecuperacion
+Usuario "*" ..> "0..1" Empleado : usuario interno
+Usuario "*" ..> "0..1" Cliente : usuario del portal
+Autorizacion "*" --> "1" Usuario : solicitada por
+Autorizacion "*" --> "0..1" Usuario : autorizada por
+RegistroAuditoria "*" --> "0..1" Usuario
+Notificacion "*" --> "0..1" Usuario
+Notificacion "*" --> "0..1" Rol
+Usuario --> TipoUsuario
+Permiso --> AccionPermiso
+Autorizacion --> EstadoAutorizacion
+Autorizacion --> AccionAutorizable
+RegistroAuditoria --> AccionAuditoria
+Notificacion --> CanalNotificacion
+Notificacion --> EstadoNotificacion
+note bottom of Autorizacion
+  El autorizador es distinto del solicitante (RN-S11).
+end note
+note bottom of RegistroAuditoria
+  Solo escritura para la cuenta de la aplicación (RN-S06).
+end note
+@enduml

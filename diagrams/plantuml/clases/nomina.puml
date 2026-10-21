@@ -1,0 +1,78 @@
+@startuml nomina
+title Diagrama de clases — Nómina y RR. HH. (submódulo de Contabilidad)
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+left to right direction
+class PeriodoNomina {
+  - fechaInicio : LocalDate
+  - fechaFin : LocalDate
+  - estado : EstadoNomina
+  - fechaAprobacion : Instant
+  - fechaPago : Instant
+  --
+  + calcular()
+  + aprobar(usuario : Usuario)
+  + registrarPago()
+}
+class ReciboNomina {
+  - diasPeriodo : Integer
+  - faltas : Integer
+  - salarioDiario : BigDecimal
+  - percepcionesBrutas : BigDecimal
+  - descuentoFaltas : BigDecimal
+  - retencion : BigDecimal
+  --
+  + neto() : BigDecimal
+}
+class Asistencia {
+  - fecha : LocalDate
+  - tipo : TipoAsistencia
+}
+class Vacaciones {
+  - fechaInicio : LocalDate
+  - fechaFin : LocalDate
+  - dias : Integer
+  - estado : EstadoVacaciones
+  - motivo : String
+  --
+  + aprobar()
+}
+class DiasVacacionesAntiguedad {
+  - aniosAntiguedad : Integer
+  - dias : Integer
+}
+class Empleado <<Gestión Maestra>>
+class Departamento <<Gestión Maestra>>
+class Asiento <<Contabilidad>>
+enum EstadoNomina {
+  BORRADOR
+  APROBADA
+  PAGADA
+}
+enum TipoAsistencia {
+  ASISTENCIA
+  FALTA_JUSTIFICADA
+  FALTA_INJUSTIFICADA
+}
+enum EstadoVacaciones {
+  SOLICITADA
+  APROBADA
+  RECHAZADA
+}
+PeriodoNomina "1" *-- "*" ReciboNomina
+ReciboNomina "*" ..> "1" Empleado : ref. por id
+ReciboNomina "*" ..> "1" Departamento : instantánea
+Asistencia "*" ..> "1" Empleado
+Vacaciones "*" ..> "1" Empleado
+Vacaciones ..> DiasVacacionesAntiguedad : consulta
+Asiento ..> PeriodoNomina : generado por eventos
+PeriodoNomina --> EstadoNomina
+Asistencia --> TipoAsistencia
+Vacaciones --> EstadoVacaciones
+note bottom of ReciboNomina
+  neto = percepcionesBrutas - descuentoFaltas - retencion (RN-H04).
+  Quien calcula la nómina no la aprueba (RN-H09).
+end note
+@enduml

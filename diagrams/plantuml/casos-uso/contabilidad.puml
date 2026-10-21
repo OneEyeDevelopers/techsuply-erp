@@ -1,0 +1,44 @@
+@startuml contabilidad
+title Vista de casos de uso — Contabilidad
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #444444
+}
+
+actor "Finanzas" as FI
+actor "Dirección" as DI
+actor "Sistema\n(eventos y tareas programadas)" as SIS <<sistema>>
+actor "Auditor" as AU
+actor "Gerente de compras" as GC
+
+rectangle "Contabilidad" {
+  usecase "CU-29 Administrar plan de cuentas\ny periodos" as CU29
+  usecase "CU-30 Contabilizar operaciones" as CU30
+  usecase "CU-31 Registrar asientos manuales" as CU31
+  usecase "CU-32 Consultar mayor y balance de\nprueba" as CU32
+  usecase "CU-33 Emitir estados financieros" as CU33
+  usecase "CU-34 Controlar presupuesto" as CU34
+  usecase "CU-35 Emitir reportes fiscales\ninternos" as CU35
+}
+
+FI -- CU29
+DI -- CU29
+SIS -- CU30
+FI -- CU31
+FI -- CU32
+AU -- CU32
+FI -- CU33
+DI -- CU33
+FI -- CU34
+GC -- CU34
+FI -- CU35
+
+
+note bottom of CU30
+  La contabilización la ejecuta el actor Sistema
+  mediante eventos de dominio (SRS 4.5.2).
+end note
+@enduml
