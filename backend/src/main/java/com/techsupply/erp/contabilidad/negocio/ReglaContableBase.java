@@ -1,7 +1,8 @@
 package com.techsupply.erp.contabilidad.negocio;
 
+import com.techsupply.erp.comun.eventos.EventoContable;
+import com.techsupply.erp.comun.eventos.PartidaContableEvento;
 import com.techsupply.erp.contabilidad.dominio.OrigenAsiento;
-import com.techsupply.erp.contabilidad.dominio.PartidaAsiento;
 import java.util.List;
 
 abstract class ReglaContableBase implements ReglaContable {
@@ -14,11 +15,11 @@ abstract class ReglaContableBase implements ReglaContable {
 
     @Override
     public boolean soporta(EventoContable evento) {
-        return evento != null && evento.origen() == origen;
+        return evento != null && OrigenAsiento.valueOf(evento.origen()) == origen;
     }
 
     @Override
-    public List<PartidaAsiento> generarPartidas(EventoContable evento) {
+    public List<PartidaContableEvento> generarPartidas(EventoContable evento) {
         if (!soporta(evento)) {
             throw new IllegalArgumentException("La regla no soporta el evento recibido");
         }

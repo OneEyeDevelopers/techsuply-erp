@@ -19,7 +19,7 @@ import java.util.UUID;
 @Table(name = "tokens_renovacion")
 public class TokenRenovacion {
 
-    private static final Duration VIGENCIA = Duration.ofDays(30);
+    private static final Duration VIGENCIA = Duration.ofDays(7);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

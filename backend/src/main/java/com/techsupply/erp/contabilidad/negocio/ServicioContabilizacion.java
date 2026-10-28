@@ -1,6 +1,7 @@
 package com.techsupply.erp.contabilidad.negocio;
 
 import com.techsupply.erp.contabilidad.dominio.Asiento;
+import com.techsupply.erp.comun.eventos.EventoContable;
 
 public class ServicioContabilizacion {
 

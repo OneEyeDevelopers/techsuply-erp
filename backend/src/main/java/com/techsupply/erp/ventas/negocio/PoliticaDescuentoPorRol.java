@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 
 public class PoliticaDescuentoPorRol implements PoliticaDescuento {
 
-    private static final BigDecimal MAXIMO_SIN_AUTORIZACION = BigDecimal.TEN;
+    private static final BigDecimal MAXIMO_SIN_AUTORIZACION = BigDecimal.valueOf(5);
 
     @Override
     public BigDecimal calcular(DetalleOV linea, Usuario usuario) {

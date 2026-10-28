@@ -1,0 +1,45 @@
+package com.techsupply.erp.componentes.autenticacion;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import java.time.Instant;
+import java.util.Map;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ServicioSesiones {
+
+    private final UsuarioSesionPort usuarios;
+    private final BCryptPasswordEncoder passwordEncoder;
+    private final ProveedorJwt jwt;
+    private final ServicioAuditoria auditoria;
+
+    public ServicioSesiones(UsuarioSesionPort usuarios, BCryptPasswordEncoder passwordEncoder,
+            ProveedorJwt jwt, ServicioAuditoria auditoria) {
+        this.usuarios = usuarios;
+        this.passwordEncoder = passwordEncoder;
+        this.jwt = jwt;
+        this.auditoria = auditoria;
+    }
+
+    @Transactional
+    public String autenticar(String username, String password) {
+        UsuarioSesionPort.UsuarioSesion usuario = usuarios.buscar(username)
+                .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
+        Instant ahora = Instant.now();
+        if (!usuario.activo() || usuario.bloqueado()) {
+            throw new IllegalStateException("Usuario bloqueado o inactivo");
+        }
+        if (!passwordEncoder.matches(password, usuario.passwordHash())) {
+            usuarios.registrarFallo(usuario);
+            auditoria.registrar(usuario, null, null, AccionAuditoria.LOGIN_FALLIDO);
+            throw new IllegalArgumentException("Credenciales inválidas");
+        }
+        usuarios.registrarAcceso(usuario, ahora);
+        auditoria.registrar(usuario, null, null, AccionAuditoria.LOGIN_EXITOSO);
+        return jwt.emitir(usuario.username(), Map.of("roles", usuario.roles().stream()
+                .map(rol -> "ROLE_" + rol).reduce((a, b) -> a + "," + b).orElse("")));
+    }
+}

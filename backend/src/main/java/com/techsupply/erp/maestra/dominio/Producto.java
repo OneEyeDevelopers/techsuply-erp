@@ -82,5 +82,7 @@ public class Producto {
     public Long getId() {
         return id;
     }
+    public BigDecimal getPrecio() { return precio; }
+    public BigDecimal getTasaIva() { return tasaIva; }
     public boolean isActivo() { return activo; }
 }

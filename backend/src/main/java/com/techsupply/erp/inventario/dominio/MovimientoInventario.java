@@ -1,10 +1,5 @@
 package com.techsupply.erp.inventario.dominio;
 
-import com.techsupply.erp.compras.dominio.DevolucionProveedor;
-import com.techsupply.erp.compras.dominio.Recepcion;
-import com.techsupply.erp.maestra.dominio.Almacen;
-import com.techsupply.erp.maestra.dominio.Producto;
-import com.techsupply.erp.ventas.dominio.Remision;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -15,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+import jakarta.persistence.Column;
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -25,12 +21,10 @@ public class MovimientoInventario {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "producto_id")
-    private Producto producto;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "almacen_id")
-    private Almacen almacen;
+    @Column(name = "producto_id", nullable = false)
+    private Long productoId;
+    @Column(name = "almacen_id", nullable = false)
+    private Long almacenId;
     @Enumerated(EnumType.STRING)
     private TipoMovimiento tipo;
     @Enumerated(EnumType.STRING)
@@ -40,46 +34,43 @@ public class MovimientoInventario {
     private Instant fecha;
     @Transient
     private Existencia existencia;
-    @ManyToOne
-    @JoinColumn(name = "recepcion_id")
-    private Recepcion recepcion;
-    @ManyToOne
-    @JoinColumn(name = "remision_id")
-    private Remision remision;
+    @Column(name = "recepcion_id")
+    private Long recepcionId;
+    @Column(name = "remision_id")
+    private Long remisionId;
     @ManyToOne
     @JoinColumn(name = "ajuste_inventario_id")
     private AjusteInventario ajusteInventario;
-    @ManyToOne
-    @JoinColumn(name = "devolucion_proveedor_id")
-    private DevolucionProveedor devolucionProveedor;
+    @Column(name = "devolucion_proveedor_id")
+    private Long devolucionProveedorId;
 
     protected MovimientoInventario() {
     }
 
-    public MovimientoInventario(Producto producto, Almacen almacen, TipoMovimiento tipo,
+    public MovimientoInventario(Long productoId, Long almacenId, TipoMovimiento tipo,
             MotivoMovimiento motivo, int cantidad, BigDecimal costoUnitario, Instant fecha,
-            Existencia existencia, Recepcion recepcion, Remision remision,
-            AjusteInventario ajusteInventario, DevolucionProveedor devolucionProveedor) {
-        if (producto == null || almacen == null || tipo == null || motivo == null
+            Existencia existencia, Long recepcionId, Long remisionId,
+            AjusteInventario ajusteInventario, Long devolucionProveedorId) {
+        if (productoId == null || almacenId == null || tipo == null || motivo == null
                 || fecha == null || costoUnitario == null || costoUnitario.signum() < 0
                 || cantidad <= 0) {
             throw new IllegalArgumentException("Datos de movimiento incompletos o inválidos");
         }
-        if (contarOrigenes(recepcion, remision, ajusteInventario, devolucionProveedor) != 1) {
+        if (contarOrigenes(recepcionId, remisionId, ajusteInventario, devolucionProveedorId) != 1) {
             throw new IllegalArgumentException("El movimiento debe tener exactamente un origen");
         }
-        this.producto = producto;
-        this.almacen = almacen;
+        this.productoId = productoId;
+        this.almacenId = almacenId;
         this.tipo = tipo;
         this.motivo = motivo;
         this.cantidad = cantidad;
         this.costoUnitario = costoUnitario;
         this.fecha = fecha;
         this.existencia = existencia;
-        this.recepcion = recepcion;
-        this.remision = remision;
+        this.recepcionId = recepcionId;
+        this.remisionId = remisionId;
         this.ajusteInventario = ajusteInventario;
-        this.devolucionProveedor = devolucionProveedor;
+        this.devolucionProveedorId = devolucionProveedorId;
     }
 
     private static int contarOrigenes(Object... origenes) {
@@ -93,6 +84,11 @@ public class MovimientoInventario {
     }
 
     public TipoMovimiento getTipo() { return tipo; }
+    public Long getProductoId() { return productoId; }
+    public Long getAlmacenId() { return almacenId; }
+    public Long getRecepcionId() { return recepcionId; }
+    public Long getRemisionId() { return remisionId; }
+    public Long getDevolucionProveedorId() { return devolucionProveedorId; }
     public MotivoMovimiento getMotivo() { return motivo; }
     public int getCantidad() { return cantidad; }
     public BigDecimal getCostoUnitario() { return costoUnitario; }

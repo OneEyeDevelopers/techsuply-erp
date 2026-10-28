@@ -15,7 +15,7 @@ CREATE TABLE lineas_producto (
     id BIGSERIAL PRIMARY KEY,
     codigo VARCHAR(20) NOT NULL UNIQUE,
     nombre VARCHAR(100) NOT NULL,
-    nivel SMALLINT NOT NULL CHECK (nivel BETWEEN 1 AND 3),
+    nivel INTEGER NOT NULL CHECK (nivel BETWEEN 1 AND 3),
     prefijo_sku VARCHAR(6) UNIQUE,
     linea_padre_id BIGINT,
     departamento_id BIGINT,
@@ -32,7 +32,7 @@ CREATE TABLE proveedores (
     telefono VARCHAR(30),
     correo VARCHAR(150),
     direccion VARCHAR(300),
-    dias_credito SMALLINT NOT NULL CHECK (dias_credito >= 0),
+    dias_credito INTEGER NOT NULL CHECK (dias_credito >= 0),
     activo BOOLEAN NOT NULL
 );
 
@@ -102,7 +102,7 @@ CREATE TABLE clientes (
     correo VARCHAR(150),
     direccion VARCHAR(300),
     limite_credito NUMERIC(14,2) NOT NULL CHECK (limite_credito >= 0),
-    plazo_credito_dias SMALLINT NOT NULL DEFAULT 30 CHECK (plazo_credito_dias >= 0),
+    plazo_credito_dias INTEGER NOT NULL DEFAULT 30 CHECK (plazo_credito_dias >= 0),
     zona_entrega_id BIGINT,
     ejecutivo_ventas_id BIGINT,
     activo BOOLEAN NOT NULL
@@ -128,7 +128,7 @@ CREATE TABLE usuarios (
     empleado_id BIGINT UNIQUE,
     cliente_id BIGINT,
     activo BOOLEAN NOT NULL,
-    intentos_fallidos SMALLINT NOT NULL DEFAULT 0 CHECK (intentos_fallidos >= 0),
+    intentos_fallidos INTEGER NOT NULL DEFAULT 0 CHECK (intentos_fallidos >= 0),
     bloqueado_hasta TIMESTAMPTZ,
     ultimo_acceso TIMESTAMPTZ,
     CHECK ((tipo = 'INTERNO' AND empleado_id IS NOT NULL AND cliente_id IS NULL) OR 
@@ -300,6 +300,7 @@ CREATE TABLE cuentas_por_pagar (
     monto NUMERIC(14,2) NOT NULL CHECK (monto > 0),
     fecha_emision DATE NOT NULL,
     fecha_vencimiento DATE NOT NULL,
+    estado VARCHAR(10) NOT NULL CHECK (estado IN ('PENDIENTE', 'PARCIAL', 'PAGADA')),
     CHECK (fecha_vencimiento >= fecha_emision)
 );
 
@@ -332,7 +333,7 @@ CREATE TABLE conteos (
     numero VARCHAR(20) NOT NULL UNIQUE,
     almacen_id BIGINT NOT NULL,
     fecha DATE NOT NULL,
-    clase_abc CHAR(1) CHECK (clase_abc IN ('A', 'B', 'C')),
+    clase_abc VARCHAR(1) CHECK (clase_abc IN ('A', 'B', 'C')),
     estado VARCHAR(10) NOT NULL CHECK (estado IN ('PROGRAMADO', 'CAPTURADO', 'CERRADO')),
     usuario_id BIGINT NOT NULL
 );
@@ -512,7 +513,7 @@ CREATE TABLE cuentas_contables (
     nombre VARCHAR(150) NOT NULL,
     tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ACTIVO', 'PASIVO', 'CAPITAL', 'INGRESOS', 'COSTOS', 'GASTOS')),
     naturaleza VARCHAR(9) NOT NULL CHECK (naturaleza IN ('DEUDORA', 'ACREEDORA')),
-    nivel SMALLINT NOT NULL CHECK (nivel >= 1),
+    nivel INTEGER NOT NULL CHECK (nivel >= 1),
     cuenta_padre_id BIGINT,
     acepta_movimientos BOOLEAN NOT NULL,
     activa BOOLEAN NOT NULL
@@ -520,8 +521,8 @@ CREATE TABLE cuentas_contables (
 
 CREATE TABLE periodos_contables (
     id BIGSERIAL PRIMARY KEY,
-    anio SMALLINT NOT NULL,
-    mes SMALLINT NOT NULL CHECK (mes BETWEEN 1 AND 12),
+    anio INTEGER NOT NULL,
+    mes INTEGER NOT NULL CHECK (mes BETWEEN 1 AND 12),
     estado VARCHAR(8) NOT NULL CHECK (estado IN ('ABIERTO', 'CERRADO')),
     cerrado_por_usuario_id BIGINT,
     fecha_cierre TIMESTAMPTZ,
@@ -545,7 +546,7 @@ CREATE TABLE asientos_contables (
 CREATE TABLE partidas_asiento (
     id BIGSERIAL PRIMARY KEY,
     asiento_id BIGINT NOT NULL,
-    linea SMALLINT NOT NULL CHECK (linea >= 1),
+    linea INTEGER NOT NULL CHECK (linea >= 1),
     cuenta_contable_id BIGINT NOT NULL,
     debe NUMERIC(14,2) NOT NULL CHECK (debe >= 0),
     haber NUMERIC(14,2) NOT NULL CHECK (haber >= 0),
@@ -557,8 +558,8 @@ CREATE TABLE presupuestos (
     id BIGSERIAL PRIMARY KEY,
     departamento_id BIGINT NOT NULL,
     cuenta_contable_id BIGINT NOT NULL,
-    anio SMALLINT NOT NULL,
-    mes SMALLINT NOT NULL CHECK (mes BETWEEN 1 AND 12),
+    anio INTEGER NOT NULL,
+    mes INTEGER NOT NULL CHECK (mes BETWEEN 1 AND 12),
     monto NUMERIC(14,2) NOT NULL CHECK (monto >= 0),
     CONSTRAINT uk_presupuestos UNIQUE (departamento_id, cuenta_contable_id, anio, mes)
 );
@@ -582,8 +583,8 @@ CREATE TABLE recibos_nomina (
     periodo_nomina_id BIGINT NOT NULL,
     empleado_id BIGINT NOT NULL,
     departamento_id BIGINT NOT NULL,
-    dias_periodo SMALLINT NOT NULL CHECK (dias_periodo > 0),
-    faltas SMALLINT NOT NULL CHECK (faltas >= 0),
+    dias_periodo INTEGER NOT NULL CHECK (dias_periodo > 0),
+    faltas INTEGER NOT NULL CHECK (faltas >= 0),
     salario_diario NUMERIC(14,2) NOT NULL CHECK (salario_diario >= 0),
     percepciones_brutas NUMERIC(14,2) NOT NULL CHECK (percepciones_brutas >= 0),
     descuento_faltas NUMERIC(14,2) NOT NULL CHECK (descuento_faltas >= 0),
@@ -606,7 +607,7 @@ CREATE TABLE vacaciones (
     empleado_id BIGINT NOT NULL,
     fecha_inicio DATE NOT NULL,
     fecha_fin DATE NOT NULL,
-    dias SMALLINT NOT NULL CHECK (dias > 0),
+    dias INTEGER NOT NULL CHECK (dias > 0),
     estado VARCHAR(10) NOT NULL CHECK (estado IN ('SOLICITADA', 'APROBADA', 'RECHAZADA')),
     motivo VARCHAR(300),
     registrada_por_usuario_id BIGINT NOT NULL,
@@ -615,8 +616,8 @@ CREATE TABLE vacaciones (
 
 CREATE TABLE dias_vacaciones_antiguedad (
     id BIGSERIAL PRIMARY KEY,
-    anios_antiguedad SMALLINT NOT NULL UNIQUE CHECK (anios_antiguedad >= 1),
-    dias SMALLINT NOT NULL CHECK (dias > 0)
+    anios_antiguedad INTEGER NOT NULL UNIQUE CHECK (anios_antiguedad >= 1),
+    dias INTEGER NOT NULL CHECK (dias > 0)
 );
 
 -- ===== NÚCLEO COMPARTIDO =====

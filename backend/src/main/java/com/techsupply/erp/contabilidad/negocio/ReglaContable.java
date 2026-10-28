@@ -1,9 +1,10 @@
 package com.techsupply.erp.contabilidad.negocio;
 
-import com.techsupply.erp.contabilidad.dominio.PartidaAsiento;
+import com.techsupply.erp.comun.eventos.EventoContable;
+import com.techsupply.erp.comun.eventos.PartidaContableEvento;
 import java.util.List;
 
 public interface ReglaContable {
     boolean soporta(EventoContable evento);
-    List<PartidaAsiento> generarPartidas(EventoContable evento);
+    List<PartidaContableEvento> generarPartidas(EventoContable evento);
 }
