@@ -1,0 +1,93 @@
+@startuml compras
+title Diagrama de actividad — Compras: de la requisición a la recepción (Flujo A)
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFFFFF
+
+|Sistema|
+start
+:Una salida deja la existencia total\nen el umbral mínimo o por debajo;
+if (¿Existe una requisición PENDIENTE\no APROBADA del producto?) then (sí)
+  :No se genera otra requisición;
+  stop
+else (no)
+  :Crear requisición PENDIENTE;
+  :Avisar al gerente de compras;
+endif
+
+|Gerente de compras|
+:Revisar la requisición;
+if (¿Se aprueba?) then (no)
+  :Rechazar con motivo;
+  |Sistema|
+  :Requisición RECHAZADA;
+  stop
+else (sí)
+  |Sistema|
+  :Requisición APROBADA;
+endif
+
+:Proponer el proveedor principal\ny el último precio histórico;
+:Crear la orden de compra en BORRADOR;
+:Requisición CONVERTIDA;
+
+|Gerente de compras|
+:Revisar la orden y pedir su emisión;
+
+|Sistema|
+:Consultar el presupuesto del departamento;
+if (¿Se excede el presupuesto?) then (sí)
+  |Finanzas|
+  :Revisar la solicitud;
+  if (¿Autoriza?) then (no)
+    |Sistema|
+    :La orden permanece en BORRADOR;
+    stop
+  else (sí)
+  endif
+else (no)
+endif
+
+|Sistema|
+:Emitir la orden con número consecutivo;
+:Generar el PDF y enviarlo por correo\nal proveedor;
+:Registrar el precio en el histórico del proveedor;
+
+repeat
+  |Almacenista|
+  :Registrar la recepción contra la orden\nlínea por línea con su estado de calidad;
+  |Sistema|
+  :Validar que la cantidad no exceda lo pendiente;
+  if (¿El precio recibido difiere del de la orden?) then (sí)
+    |Gerente de compras|
+    :Revisar la diferencia de precio;
+    if (¿Autoriza?) then (no)
+      |Almacenista|
+      :Corregir o cancelar la recepción;
+      stop
+    else (sí)
+    endif
+  else (no)
+  endif
+  |Sistema|
+  :Confirmar en una sola transacción;
+  note right
+    Entrada de inventario con costo promedio,
+    asiento contable, cuenta por pagar y bitácora.
+    Si algo falla, todo se revierte.
+  end note
+  if (¿Hay unidades rechazadas?) then (sí)
+    |Almacenista|
+    :Registrar la devolución al proveedor;
+    |Sistema|
+    :Registrar la salida de inventario\ny el contraasiento;
+  else (no)
+  endif
+repeat while (¿Quedan unidades pendientes?) is (sí) not (no)
+
+|Sistema|
+:Orden RECIBIDA;
+
+|Finanzas|
+:Pagar la cuenta por pagar\n(opcional, prioridad Could);
+stop
+@enduml

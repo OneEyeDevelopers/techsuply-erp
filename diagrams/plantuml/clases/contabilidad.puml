@@ -1,0 +1,104 @@
+@startuml contabilidad
+title Diagrama de clases — Contabilidad
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+left to right direction
+class CuentaContable {
+  - codigo : String
+  - nombre : String
+  - tipo : TipoCuenta
+  - naturaleza : Naturaleza
+  - nivel : Integer
+  - aceptaMovimientos : Boolean
+  - activa : Boolean
+  --
+  + esDetalle() : Boolean
+}
+class PeriodoContable {
+  - anio : Integer
+  - mes : Integer
+  - estado : EstadoPeriodo
+  - fechaCierre : Instant
+  --
+  + cerrar(usuario : Usuario)
+  + reabrir(usuario : Usuario, motivo : String)
+  + admiteAsientos() : Boolean
+}
+class Asiento {
+  - numero : String
+  - fecha : LocalDate
+  - descripcion : String
+  - origenTipo : OrigenAsiento
+  - origenId : Long
+  - origenNumero : String
+  --
+  + estaBalanceado() : Boolean
+  + contraasiento() : Asiento
+}
+class PartidaAsiento {
+  - linea : Integer
+  - debe : BigDecimal
+  - haber : BigDecimal
+}
+class Presupuesto {
+  - anio : Integer
+  - mes : Integer
+  - monto : BigDecimal
+  --
+  + porcentajeEjercido(real : BigDecimal, comprometido : BigDecimal) : BigDecimal
+}
+class Departamento <<Gestión Maestra>>
+class Recepcion <<Compras>>
+class Factura <<Ventas>>
+class Pago <<Ventas>>
+class PeriodoNomina <<Nómina y RR. HH.>>
+enum TipoCuenta {
+  ACTIVO
+  PASIVO
+  CAPITAL
+  INGRESOS
+  COSTOS
+  GASTOS
+}
+enum Naturaleza {
+  DEUDORA
+  ACREEDORA
+}
+enum EstadoPeriodo {
+  ABIERTO
+  CERRADO
+}
+enum OrigenAsiento {
+  RECEPCION
+  DEVOLUCION_PROVEEDOR
+  PAGO_PROVEEDOR
+  REMISION
+  FACTURA
+  PAGO_CLIENTE
+  AJUSTE_INVENTARIO
+  NOMINA_APROBADA
+  NOMINA_PAGADA
+  MANUAL
+}
+CuentaContable "*" --> "0..1" CuentaContable : cuenta padre
+Asiento "1" *-- "2..*" PartidaAsiento
+PartidaAsiento "*" --> "1" CuentaContable
+Asiento "*" --> "1" PeriodoContable
+Asiento "0..1" --> "0..1" Asiento : contraasiento de
+Asiento ..> Recepcion : documento origen
+Asiento ..> Factura : documento origen
+Asiento ..> Pago : documento origen
+Asiento ..> PeriodoNomina : documento origen
+Presupuesto "*" --> "1" CuentaContable
+Presupuesto "*" ..> "1" Departamento
+CuentaContable --> TipoCuenta
+CuentaContable --> Naturaleza
+PeriodoContable --> EstadoPeriodo
+Asiento --> OrigenAsiento
+note bottom of Asiento
+  Inmutable. Suma de debe = suma de haber (RN-F01).
+  Otros orígenes: remisión, devolución, pago a proveedor y ajuste.
+end note
+@enduml

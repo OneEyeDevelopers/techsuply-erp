@@ -1,0 +1,134 @@
+@startuml compras
+title Diagrama de clases — Compras
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+left to right direction
+class Requisicion {
+  - numero : String
+  - fecha : Instant
+  - estado : EstadoRequisicion
+  - motivoRechazo : String
+  --
+  + aprobar(usuario : Usuario)
+  + rechazar(usuario : Usuario, motivo : String)
+  + convertirEnOrden() : OrdenCompra
+}
+class DetalleRequisicion {
+  - cantidad : Integer
+}
+class OrdenCompra {
+  - numero : String
+  - fecha : Instant
+  - estado : EstadoOrdenCompra
+  - total : BigDecimal
+  --
+  + emitir()
+  + cancelar()
+  + calcularTotal() : BigDecimal
+}
+class DetalleOC {
+  - cantidad : Integer
+  - precioUnitario : BigDecimal
+  - tasaIva : BigDecimal
+  --
+  + cantidadPendiente() : Integer
+}
+class Recepcion {
+  - numero : String
+  - fecha : Instant
+  - estado : EstadoRecepcion
+  --
+  + requiereAutorizacion() : Boolean
+  + confirmar()
+}
+class DetalleRecepcion {
+  - cantidad : Integer
+  - precioUnitarioRecibido : BigDecimal
+  - estadoCalidad : EstadoCalidad
+  - motivoRechazo : String
+}
+class DevolucionProveedor {
+  - numero : String
+  - cantidad : Integer
+  - motivo : String
+  - fecha : Instant
+}
+class CuentaPorPagar {
+  - monto : BigDecimal
+  - fechaEmision : LocalDate
+  - fechaVencimiento : LocalDate
+  --
+  + saldo() : BigDecimal
+  + estado() : EstadoCuentaPorPagar
+}
+class PagoProveedor {
+  - monto : BigDecimal
+  - fecha : LocalDate
+  - medio : MedioPago
+  - referencia : String
+}
+class Proveedor <<Gestión Maestra>>
+class Producto <<Gestión Maestra>>
+class Almacen <<Gestión Maestra>>
+class Departamento <<Gestión Maestra>>
+class Usuario <<Seguridad>>
+enum EstadoRequisicion {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  CONVERTIDA
+}
+enum EstadoOrdenCompra {
+  BORRADOR
+  EMITIDA
+  PARCIALMENTE_RECIBIDA
+  RECIBIDA
+  CANCELADA
+}
+enum EstadoRecepcion {
+  PENDIENTE_AUTORIZACION
+  CONFIRMADA
+}
+enum EstadoCalidad {
+  ACEPTADA
+  RECHAZADA
+  EN_INSPECCION
+}
+enum EstadoCuentaPorPagar {
+  PENDIENTE
+  PARCIAL
+  PAGADA
+}
+enum MedioPago {
+  EFECTIVO
+  TRANSFERENCIA
+  CHEQUE
+  TARJETA
+}
+Requisicion "1" *-- "1..*" DetalleRequisicion
+DetalleRequisicion "*" ..> "1" Producto : ref. por id
+Requisicion "*" ..> "1" Usuario : creada por
+OrdenCompra "*" ..> "1" Proveedor : ref. por id
+OrdenCompra "*" --> "0..1" Requisicion : origen
+OrdenCompra "*" ..> "1" Departamento : imputación
+OrdenCompra "1" *-- "1..*" DetalleOC
+DetalleOC "*" ..> "1" Producto : ref. por id
+Recepcion "*" --> "1" OrdenCompra
+Recepcion "*" ..> "1" Almacen : ref. por id
+Recepcion "1" *-- "1..*" DetalleRecepcion
+DetalleRecepcion "*" --> "1" DetalleOC
+DevolucionProveedor "*" --> "1" DetalleRecepcion
+CuentaPorPagar "0..1" --> "1" Recepcion
+PagoProveedor "*" --> "1" CuentaPorPagar
+Requisicion --> EstadoRequisicion
+OrdenCompra --> EstadoOrdenCompra
+Recepcion --> EstadoRecepcion
+DetalleRecepcion --> EstadoCalidad
+PagoProveedor --> MedioPago
+note bottom of CuentaPorPagar
+  El proveedor, el saldo y el estado se derivan
+  de la recepción, los pagos y las devoluciones.
+end note
+@enduml

@@ -1,0 +1,60 @@
+@startuml patrones-capas
+title Patrones de diseño por capas — MVC, DAO/Repository, Fachada y DTO (ejemplo: Compras)
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+
+package "Capa 2: Servicios REST (compras/rest) — Controlador" {
+  class OrdenCompraController <<Controller>> {
+    + crear(solicitud : OrdenCompraSolicitud) : OrdenCompraRespuesta
+    + emitir(id : Long) : OrdenCompraRespuesta
+  }
+  class OrdenCompraSolicitud <<DTO>>
+  class OrdenCompraRespuesta <<DTO>>
+  class OrdenCompraMapper <<Mapper>>
+}
+package "Capa 3: Lógica de negocio (compras/negocio) — Modelo" {
+  class OrdenCompraService <<Service>> {
+    + crearDesdeRequisicion(requisicionId : Long) : OrdenCompra
+    + emitir(id : Long) : OrdenCompra
+  }
+  class ReglasOrdenCompra
+}
+package "Capa 4: Acceso a datos (compras/datos) — DAO/Repository" {
+  interface OrdenCompraRepository <<Repository>> {
+    + buscarPorId(id : Long) : OrdenCompra
+    + buscar(filtro : Specification) : Page<OrdenCompra>
+  }
+}
+package "Modelo de dominio (compras/dominio)" {
+  class OrdenCompra
+  class DetalleOC
+}
+package "Contrato público (compras/api)" {
+  interface ComprasApi <<Fachada>>
+}
+package "Capa 5: Persistencia" {
+  class "ordenes_compra\ndetalles_oc" as TablasOC <<tablas>>
+}
+class "Vista: aplicación Angular\n(funcionalidad compras)" as Vista <<View>>
+
+Vista ..> OrdenCompraController : HTTP JSON
+OrdenCompraController --> OrdenCompraSolicitud
+OrdenCompraController --> OrdenCompraRespuesta
+OrdenCompraController --> OrdenCompraMapper
+OrdenCompraController --> OrdenCompraService
+OrdenCompraService --> OrdenCompraRepository
+OrdenCompraService --> ReglasOrdenCompra
+OrdenCompraRepository ..> OrdenCompra
+OrdenCompra "1" *-- "1..*" DetalleOC
+OrdenCompraRepository ..> TablasOC : JPA / Hibernate
+ComprasApi <|.. OrdenCompraService
+class OtroModulo <<p. ej. Reportería>>
+OtroModulo ..> ComprasApi : solo usa la fachada
+
+note bottom of OrdenCompraController
+  Controlador: valida, convierte y delega.
+  No accede a repositorios (regla AR-01).
+end note
+@enduml
