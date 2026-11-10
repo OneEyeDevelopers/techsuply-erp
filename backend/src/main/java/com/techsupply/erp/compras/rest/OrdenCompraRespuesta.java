@@ -7,13 +7,15 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 
 public record OrdenCompraRespuesta(
         Long id,
         String numero,
         Instant fecha,
         EstadoOrdenCompra estado,
-        BigDecimal total) implements JsonConvertible {
+        BigDecimal total,
+        List<DetalleOCDto> detalles) implements JsonConvertible {
 
     @Override
     public Map<String, Object> toMap() {
@@ -23,6 +25,7 @@ public record OrdenCompraRespuesta(
         valores.put("fecha", fecha);
         valores.put("estado", estado);
         valores.put("total", total);
+        valores.put("detalles", detalles);
         return valores;
     }
 

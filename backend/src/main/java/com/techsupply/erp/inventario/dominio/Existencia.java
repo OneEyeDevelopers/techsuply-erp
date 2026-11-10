@@ -113,4 +113,6 @@ public class Existencia {
     public int getCantidadReservada() { return cantidadReservada; }
     public BigDecimal getCostoPromedio() { return costoPromedio; }
     public Integer getVersion() { return version; }
+    public Producto getProducto() { return producto; }
+    public Almacen getAlmacen() { return almacen; }
 }

@@ -54,5 +54,25 @@ public class Proveedor {
         return registro;
     }
 
+    public void actualizarDatos(String nombre, Integer diasCredito) {
+        if (nombre == null || nombre.isBlank() || diasCredito == null || diasCredito < 0) {
+            throw new IllegalArgumentException("Datos de proveedor incompletos o inválidos");
+        }
+        this.nombre = nombre;
+        this.diasCredito = diasCredito;
+    }
+
+    public void darDeBaja() {
+        activo = false;
+    }
+
     public Long getId() { return id; }
+    public String getNombre() { return nombre; }
+    public String getIdentificadorFiscal() { return identificadorFiscal; }
+    public String getContacto() { return contacto; }
+    public String getTelefono() { return telefono; }
+    public String getCorreo() { return correo; }
+    public String getDireccion() { return direccion; }
+    public Integer getDiasCredito() { return diasCredito; }
+    public boolean isActivo() { return activo; }
 }

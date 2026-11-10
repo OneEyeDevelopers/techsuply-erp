@@ -51,7 +51,7 @@ public class Recepcion {
         this.ordenCompra = ordenCompra;
         this.almacen = almacen;
         this.fecha = Instant.now();
-        this.estado = EstadoRecepcion.PENDIENTE_AUTORIZACION;
+        this.estado = EstadoRecepcion.RECIBIDA;
     }
 
     public void agregarDetalle(DetalleRecepcion detalle) {
@@ -76,6 +76,9 @@ public class Recepcion {
     public Long getId() {
         return id;
     }
+    public Instant getFecha() { return fecha; }
     public EstadoRecepcion getEstado() { return estado; }
+    public OrdenCompra getOrdenCompra() { return ordenCompra; }
+    public Almacen getAlmacen() { return almacen; }
     public List<DetalleRecepcion> getDetalles() { return List.copyOf(detalles); }
 }

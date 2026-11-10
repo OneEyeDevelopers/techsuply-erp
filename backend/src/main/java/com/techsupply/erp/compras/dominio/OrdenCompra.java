@@ -55,6 +55,17 @@ public class OrdenCompra {
         this.total = BigDecimal.ZERO;
     }
 
+    public OrdenCompra(String numero, Long proveedorId) {
+        if (numero == null || numero.isBlank() || proveedorId == null) {
+            throw new IllegalArgumentException("Datos de orden de compra incompletos");
+        }
+        this.numero = numero;
+        this.proveedorId = proveedorId;
+        this.fecha = Instant.now();
+        this.estado = EstadoOrdenCompra.BORRADOR;
+        this.total = BigDecimal.ZERO;
+    }
+
     public OrdenCompra(String numero, Long proveedorId, Long departamentoId) {
         if (numero == null || numero.isBlank() || proveedorId == null || departamentoId == null) {
             throw new IllegalArgumentException("Datos de orden de compra incompletos");
@@ -83,6 +94,13 @@ public class OrdenCompra {
         estado = EstadoOrdenCompra.EMITIDA;
     }
 
+    public void enviar() {
+        if (estado != EstadoOrdenCompra.BORRADOR || detalles.isEmpty()) {
+            throw new IllegalStateException("La orden de compra no está lista para enviarse");
+        }
+        estado = EstadoOrdenCompra.ENVIADA;
+    }
+
     public void cancelar() {
         if (estado == EstadoOrdenCompra.RECIBIDA || estado == EstadoOrdenCompra.CANCELADA) {
             throw new IllegalStateException("La orden de compra no puede cancelarse");
@@ -105,4 +123,15 @@ public class OrdenCompra {
     public Long getCreadaPorUsuarioId() { return creadaPorUsuarioId; }
     public List<DetalleOC> getDetalles() { return List.copyOf(detalles); }
     public List<Recepcion> getRecepciones() { return List.copyOf(recepciones); }
+    public void agregarRecepcion(Recepcion recepcion) {
+        if (recepcion == null) {
+            throw new IllegalArgumentException("La recepción es obligatoria");
+        }
+        recepciones.add(recepcion);
+    }
+
+    public void actualizarEstadoRecepcion() {
+        boolean completa = detalles.stream().allMatch(detalle -> detalle.cantidadPendiente() == 0);
+        estado = completa ? EstadoOrdenCompra.RECIBIDA : EstadoOrdenCompra.PARCIALMENTE_RECIBIDA;
+    }
 }

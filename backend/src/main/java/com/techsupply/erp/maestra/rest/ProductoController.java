@@ -1,0 +1,57 @@
+package com.techsupply.erp.maestra.rest;
+
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.maestra.api.ProductoDto;
+import com.techsupply.erp.maestra.api.ProductoInputDto;
+import com.techsupply.erp.maestra.negocio.ProductoService;
+import jakarta.validation.Valid;
+import java.lang.Long;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/productos")
+public class ProductoController {
+
+    private final ProductoService servicio;
+
+    public ProductoController(ProductoService servicio) {
+        this.servicio = servicio;
+    }
+
+    @GetMapping
+    public ResultadoPaginado<ProductoDto> listar(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return servicio.listar(page, size);
+    }
+
+    @PostMapping
+    public ProductoDto crear(@Valid @RequestBody ProductoInputDto dto) {
+        return servicio.crear(dto);
+    }
+
+    @GetMapping("/{id}")
+    public ProductoDto obtener(@PathVariable Long id) {
+        return servicio.obtenerPorId(id);
+    }
+
+    @PutMapping("/{id}")
+    public ProductoDto actualizar(@PathVariable Long id, @Valid @RequestBody ProductoInputDto dto) {
+        return servicio.actualizar(id, dto);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        servicio.bajaLogica(id);
+        return ResponseEntity.noContent().build();
+    }
+}

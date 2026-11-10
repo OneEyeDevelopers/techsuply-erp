@@ -13,6 +13,7 @@ import jakarta.persistence.Transient;
 import jakarta.persistence.Column;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "movimientos_inventario")

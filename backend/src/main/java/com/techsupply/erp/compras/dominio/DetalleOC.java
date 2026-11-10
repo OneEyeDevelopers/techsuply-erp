@@ -10,6 +10,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.UUID;
 
 @Entity
 @Table(name = "detalles_oc")
@@ -41,12 +42,23 @@ public class DetalleOC {
         this.tasaIva = tasaIva;
     }
 
-    BigDecimal subtotal() {
+    public BigDecimal subtotal() {
         return precioUnitario.multiply(BigDecimal.valueOf(cantidad)).setScale(2, RoundingMode.HALF_UP);
     }
 
-    BigDecimal importeIva() {
+    public BigDecimal subtotal(int cantidad) {
+        if (cantidad <= 0 || cantidad > this.cantidad) {
+            throw new IllegalArgumentException("La cantidad recibida es inválida");
+        }
+        return precioUnitario.multiply(BigDecimal.valueOf(cantidad)).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal importeIva() {
         return subtotal().multiply(tasaIva).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal importeIva(int cantidad) {
+        return subtotal(cantidad).multiply(tasaIva).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
     public int cantidadPendiente() {
@@ -64,6 +76,7 @@ public class DetalleOC {
     }
 
     void asignarOrdenCompra(OrdenCompra ordenCompra) { this.ordenCompra = ordenCompra; }
+    public Long getId() { return id; }
     public int getCantidad() { return cantidad; }
     public BigDecimal getPrecioUnitario() { return precioUnitario; }
     public BigDecimal getTasaIva() { return tasaIva; }

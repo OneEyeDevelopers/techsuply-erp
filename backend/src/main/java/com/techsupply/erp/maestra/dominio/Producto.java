@@ -63,6 +63,24 @@ public class Producto {
         activo = false;
     }
 
+    public void actualizarDatos(String sku, String descripcion, String unidadMedida,
+            BigDecimal precio, BigDecimal tasaIva, LineaProducto lineaProducto) {
+        if (sku == null || sku.isBlank() || descripcion == null || descripcion.isBlank()
+                || unidadMedida == null || unidadMedida.isBlank() || lineaProducto == null) {
+            throw new IllegalArgumentException("Datos de producto incompletos");
+        }
+        validarNoNegativo(precio, "El precio no puede ser negativo");
+        if (tasaIva == null || tasaIva.signum() < 0 || tasaIva.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new IllegalArgumentException("La tasa de IVA debe estar entre 0 y 100");
+        }
+        this.sku = sku;
+        this.descripcion = descripcion;
+        this.unidadMedida = unidadMedida;
+        this.precio = precio;
+        this.tasaIva = tasaIva;
+        this.lineaProducto = lineaProducto;
+    }
+
     public BigDecimal margen(BigDecimal costoPromedio) {
         validarNoNegativo(costoPromedio, "El costo promedio no puede ser negativo");
         if (precio.signum() == 0) {
@@ -82,7 +100,16 @@ public class Producto {
     public Long getId() {
         return id;
     }
+    public String getSku() { return sku; }
+    public String getDescripcion() { return descripcion; }
+    public String getUnidadMedida() { return unidadMedida; }
     public BigDecimal getPrecio() { return precio; }
     public BigDecimal getTasaIva() { return tasaIva; }
     public boolean isActivo() { return activo; }
+    public Integer getUmbralMinimo() { return umbralMinimo; }
+    public Integer getCantidadReorden() { return cantidadReorden; }
+    public Integer getStockSeguridad() { return stockSeguridad; }
+    public String getCodigoAnterior() { return codigoAnterior; }
+    public LineaProducto getLineaProducto() { return lineaProducto; }
+    public Proveedor getProveedorPrincipal() { return proveedorPrincipal; }
 }

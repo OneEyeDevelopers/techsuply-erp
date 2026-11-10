@@ -37,7 +37,26 @@ public class Almacen {
         this.activo = true;
     }
 
+    public void actualizarDatos(String codigo, String nombre, Integer capacidad) {
+        if (codigo == null || codigo.isBlank() || nombre == null || nombre.isBlank()
+                || capacidad == null || capacidad <= 0) {
+            throw new IllegalArgumentException("Datos de almacén incompletos o inválidos");
+        }
+        this.codigo = codigo;
+        this.nombre = nombre;
+        this.capacidad = capacidad;
+    }
+
+    public void darDeBaja() {
+        activo = false;
+    }
+
     public Long getId() {
         return id;
     }
+    public String getCodigo() { return codigo; }
+    public String getNombre() { return nombre; }
+    public String getUbicacion() { return ubicacion; }
+    public Integer getCapacidad() { return capacidad; }
+    public boolean isActivo() { return activo; }
 }
