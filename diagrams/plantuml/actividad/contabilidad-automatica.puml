@@ -1,0 +1,36 @@
+@startuml contabilidad-automatica
+title Diagrama de actividad — Contabilidad: asiento automático
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFFFFF
+
+|Módulo operativo|
+start
+:Registrar una transacción\n(recepción, remisión, factura, pago o ajuste);
+:Publicar el evento de dominio;
+
+|Sistema contable|
+:Elegir la regla contable del evento;
+:Generar las partidas con cargos y abonos;
+if (¿El periodo de la fecha está abierto?) then (no)
+  :Rechazar el asiento;
+  |Módulo operativo|
+  :Revertir toda la operación origen;
+  stop
+else (sí)
+endif
+|Sistema contable|
+if (¿La suma de debe es igual\na la suma de haber?) then (no)
+  :Rechazar el asiento;
+  |Módulo operativo|
+  :Revertir toda la operación origen;
+  stop
+else (sí)
+endif
+|Sistema contable|
+:Asignar el número consecutivo;
+:Guardar el asiento con la referencia\nal documento origen;
+:Registrar la bitácora de auditoría;
+|Módulo operativo|
+:Confirmar la operación;
+stop
+@enduml

@@ -1,0 +1,105 @@
+@startuml contabilidad
+title Vista de procesos — Contabilidad: asientos automáticos, periodos y nómina
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor "Finanzas" as FI
+actor "Dirección" as DI
+actor "RR. HH." as RH
+participant "Angular\n(Presentación)" as UI
+participant "Módulo operativo\n(Compras, Inventario o Ventas)" as OP
+participant "Contabilidad\n(Servicios REST)" as CR
+participant "Contabilidad\n(Lógica de negocio)" as CN
+participant "FabricaAsientos\ny ReglaContable" as FAB
+participant "Nómina y RR. HH.\n(submódulo)" as NOM
+participant "Auditoría" as AUD
+database "PostgreSQL" as DB
+
+== 1. Asiento automático desde un evento operativo (RF-029) ==
+OP -> CN : <<evento síncrono>> evento operativo\n(por ejemplo FacturaEmitida)
+CN -> FAB : crear(evento)
+FAB -> FAB : elegir la ReglaContable del evento (tabla 4.5.2)
+FAB --> CN : asiento con sus partidas
+CN -> DB : consultar el periodo de la fecha
+alt periodo CERRADO (RN-F06)
+  CN --> OP : error: se revierte toda la operación origen
+else periodo ABIERTO
+  CN -> CN : verificar suma de debe = suma de haber (RN-F01)
+  alt asiento desbalanceado
+    CN --> OP : error: se revierte toda la operación origen
+  else asiento balanceado
+    CN -> DB : numerar con la tabla de secuencias (bloqueo, RN-F05)
+    CN -> DB : INSERT asiento y partidas con la referencia al origen (RN-F04)
+    AUD -> DB : registrar en la bitácora (misma transacción)
+    CN --> OP : asiento registrado (RN-F02)
+  end
+end
+
+== 2. Asiento manual (RF-029.1) ==
+FI -> UI : capturar asiento manual
+UI -> CR : POST /api/v1/asientos-manuales
+CR -> CN : registrar(asiento, usuario)
+CN -> CN : validar rol de Finanzas (RN-F13),\ndescripción obligatoria, balance y periodo abierto
+alt validación correcta
+  CN -> DB : INSERT asiento (origen MANUAL) y partidas
+  CR --> UI : 201
+else validación fallida
+  CR --> UI : 422 con detalle por campo
+end
+
+== 3. Consulta de mayor, balance y estados (RF-030 a RF-032, RF-034) ==
+FI -> UI : consultar mayor, balance de prueba o estados financieros
+UI -> CR : GET /api/v1/contabilidad/balance-prueba?periodo=
+CR -> CN : consultar(periodo)
+CN -> DB : agregar partidas por cuenta (SQL)
+DB --> CN : saldos
+CN --> CR : balance de prueba (debe = haber)
+CR --> UI : 200 y exportación a PDF o CSV
+FI -> UI : seguir un asiento hasta su documento origen
+UI -> CR : GET /api/v1/asientos/{id}
+CR --> UI : asiento con tipo, número e identificador del origen
+
+== 4. Cierre y reapertura de periodo (RF-029.2) ==
+FI -> UI : cerrar periodo
+UI -> CR : POST /api/v1/periodos/{id}/cierre
+CR -> CN : cerrar(periodo, usuario)
+CN -> DB : UPDATE periodo (CERRADO)
+CN -> AUD : <<evento síncrono>> CIERRE_PERIODO
+CR --> UI : 200
+FI -> UI : solicitar reapertura con motivo
+UI -> CR : POST /api/v1/periodos/{id}/reapertura
+CR -> CN : solicitarReapertura(periodo, motivo)
+CN -> DB : INSERT autorización PENDIENTE
+DI -> UI : autorizar la reapertura
+UI -> CR : POST /api/v1/autorizaciones/{id}/resolucion
+alt autoriza un usuario distinto de quien solicitó (RN-S11)
+  CN -> DB : UPDATE periodo (ABIERTO)
+  CN -> AUD : <<evento síncrono>> REAPERTURA_PERIODO con motivo
+  CR --> UI : 200
+else el mismo usuario intenta autorizar
+  CR --> UI : 403
+end
+
+== 5. Nómina a contabilidad (RF-036) ==
+RH -> UI : calcular nómina del periodo
+UI -> NOM : POST /api/v1/nomina/periodos/{id}/calculo
+NOM -> DB : INSERT recibos; periodo BORRADOR
+FI -> UI : aprobar nómina
+UI -> NOM : POST /api/v1/nomina/periodos/{id}/aprobacion
+alt el aprobador calculó la nómina (RN-H09)
+  NOM --> UI : 403
+else aprobador distinto
+  NOM -> DB : UPDATE periodo (APROBADA)
+  NOM -> CN : <<evento síncrono>> NominaAprobada
+  CN -> FAB : crear(evento)
+  CN -> DB : asiento: cargo Sueldos y salarios,\nabono Sueldos por pagar y Retenciones por pagar
+  NOM --> UI : 200
+end
+FI -> UI : registrar pago de la nómina
+UI -> NOM : POST /api/v1/nomina/periodos/{id}/pago
+NOM -> DB : UPDATE periodo (PAGADA)
+NOM -> CN : <<evento síncrono>> NominaPagada
+CN -> DB : asiento: cargo Sueldos por pagar,\nabono Bancos y caja
+NOM --> UI : 200
+@enduml

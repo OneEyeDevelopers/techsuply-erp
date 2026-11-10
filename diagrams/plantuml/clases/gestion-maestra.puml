@@ -1,0 +1,118 @@
+@startuml gestion-maestra
+title Diagrama de clases — Gestión Maestra
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+left to right direction
+class Producto {
+  - sku : String
+  - descripcion : String
+  - unidadMedida : String
+  - precio : BigDecimal
+  - tasaIva : BigDecimal
+  - umbralMinimo : Integer
+  - cantidadReorden : Integer
+  - stockSeguridad : Integer
+  - codigoAnterior : String
+  - activo : Boolean
+  --
+  + darDeBaja()
+  + margen(costoPromedio : BigDecimal) : BigDecimal
+}
+class LineaProducto {
+  - codigo : String
+  - nombre : String
+  - nivel : Integer
+  - prefijoSku : String
+  - activo : Boolean
+  --
+  + raiz() : LineaProducto
+}
+class Proveedor {
+  - nombre : String
+  - identificadorFiscal : String
+  - contacto : String
+  - telefono : String
+  - correo : String
+  - direccion : String
+  - diasCredito : Integer
+  - activo : Boolean
+  --
+  + registrarPrecio(producto : Producto, precio : BigDecimal)
+}
+class HistorialPrecioProveedor {
+  - precio : BigDecimal
+  - fecha : Instant
+}
+class Cliente {
+  - nombre : String
+  - identificadorFiscal : String
+  - contacto : String
+  - telefono : String
+  - correo : String
+  - direccion : String
+  - limiteCredito : BigDecimal
+  - plazoCreditoDias : Integer
+  - activo : Boolean
+}
+class Departamento {
+  - codigo : String
+  - nombre : String
+  - activo : Boolean
+}
+class Empleado {
+  - numeroEmpleado : String
+  - nombre : String
+  - apellidos : String
+  - fechaNacimiento : LocalDate
+  - telefono : String
+  - correo : String
+  - direccion : String
+  - fechaIngreso : LocalDate
+  - activo : Boolean
+  --
+  + antiguedadEnAnios() : Integer
+}
+class HistorialEmpleado {
+  - puesto : String
+  - tipoContrato : String
+  - salarioMensual : BigDecimal
+  - vigenteDesde : LocalDate
+  - vigenteHasta : LocalDate
+  --
+  + estaVigente() : Boolean
+}
+class Almacen {
+  - codigo : String
+  - nombre : String
+  - ubicacion : String
+  - capacidad : Integer
+  - activo : Boolean
+}
+class RutaEntrega {
+  - codigo : String
+  - nombre : String
+  - transportista : String
+  - activo : Boolean
+}
+class ZonaEntrega {
+  - codigo : String
+  - nombre : String
+  - activo : Boolean
+}
+Producto "*" --> "1" LineaProducto : pertenece a
+LineaProducto "*" --> "0..1" LineaProducto : padre
+LineaProducto "*" --> "0..1" Departamento : imputa compras a
+Producto "*" --> "0..1" Proveedor : proveedor principal
+Proveedor "1" *-- "*" HistorialPrecioProveedor
+HistorialPrecioProveedor "*" --> "1" Producto
+Empleado "1" *-- "*" HistorialEmpleado
+HistorialEmpleado "*" --> "1" Departamento
+Cliente "*" --> "0..1" ZonaEntrega
+Cliente "*" --> "0..1" Empleado : ejecutivo asignado
+RutaEntrega "1" o-- "*" ZonaEntrega
+note bottom of HistorialEmpleado
+  El salario se guarda cifrado (pgcrypto, RN-M06).
+end note
+@enduml

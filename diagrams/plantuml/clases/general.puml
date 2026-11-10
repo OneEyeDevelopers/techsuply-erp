@@ -1,0 +1,85 @@
+@startuml general
+title Diagrama de clases — Visión general de los agregados principales
+hide circle
+hide members
+skinparam shadowing false
+skinparam packageStyle rectangle
+left to right direction
+
+package "Gestión Maestra" {
+  class Producto
+  class Proveedor
+  class Cliente
+  class Empleado
+  class Almacen
+}
+package "Compras" {
+  class Requisicion
+  class OrdenCompra
+  class Recepcion
+  class CuentaPorPagar
+}
+package "Inventario" {
+  class Existencia
+  class MovimientoInventario
+  class AjusteInventario
+}
+package "Ventas" {
+  class OrdenVenta
+  class Remision
+  class Factura
+  class Pago
+  class Envio
+}
+package "Contabilidad" {
+  class CuentaContable
+  class PeriodoContable
+  class Asiento
+  class PartidaAsiento
+  package "Nómina y RR. HH. (submódulo)" {
+    class PeriodoNomina
+    class ReciboNomina
+  }
+}
+package "Seguridad" {
+  class Usuario
+  class Rol
+  class Autorizacion
+  class RegistroAuditoria
+}
+
+Producto "*" --> "0..1" Proveedor : principal
+Cliente "*" --> "0..1" Empleado : ejecutivo
+OrdenCompra "*" --> "1" Proveedor
+OrdenCompra "*" --> "0..1" Requisicion : origen
+Recepcion "*" --> "1" OrdenCompra
+CuentaPorPagar "1" --> "1" Recepcion
+Existencia "*" --> "1" Producto
+Existencia "*" --> "1" Almacen
+MovimientoInventario ..> Existencia : actualiza
+MovimientoInventario ..> Recepcion : origen
+MovimientoInventario ..> Remision : origen
+MovimientoInventario ..> AjusteInventario : origen
+OrdenVenta "*" --> "1" Cliente
+Remision "*" --> "1" OrdenVenta
+Factura "1" --> "1" Remision
+Pago "*" --> "1" Factura
+Envio "*" --> "1" OrdenVenta
+Asiento "1" *-- "2..*" PartidaAsiento
+PartidaAsiento "*" --> "1" CuentaContable
+Asiento "*" --> "1" PeriodoContable
+Asiento ..> Recepcion : documento origen
+Asiento ..> Factura : documento origen
+Asiento ..> Pago : documento origen
+Asiento ..> PeriodoNomina : documento origen
+ReciboNomina "*" --> "1" PeriodoNomina
+ReciboNomina "*" --> "1" Empleado
+Usuario "*" -- "*" Rol
+Autorizacion "*" --> "1" Usuario : solicita
+RegistroAuditoria "*" --> "0..1" Usuario
+
+note bottom of Existencia
+  Se muestran solo los agregados principales.
+  Los detalles de cada módulo están en los diagramas siguientes.
+end note
+@enduml

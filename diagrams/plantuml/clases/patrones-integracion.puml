@@ -1,0 +1,98 @@
+@startuml patrones-integracion
+title Patrones de diseño en eventos e integraciones — Observer y Adapter
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+
+package "Observer: eventos de dominio (comun.eventos)" {
+  interface EventoDominio
+  class StockBajoDetectado
+  class RecepcionConfirmada
+  class OrdenConfirmada
+  class RemisionEmitida
+  class FacturaEmitida
+  class PagoRegistrado
+  class NominaAprobada
+  class NominaPagada
+  EventoDominio <|.. StockBajoDetectado
+  EventoDominio <|.. RecepcionConfirmada
+  EventoDominio <|.. OrdenConfirmada
+  EventoDominio <|.. RemisionEmitida
+  EventoDominio <|.. FacturaEmitida
+  EventoDominio <|.. PagoRegistrado
+  EventoDominio <|.. NominaAprobada
+  EventoDominio <|.. NominaPagada
+  class PublicadorEventos {
+    + publicar(evento : EventoDominio)
+  }
+}
+
+package "Escuchas síncronas (misma transacción)" {
+  class EscuchaInventario <<síncrono>>
+  class EscuchaContabilidad <<síncrono>>
+  class EscuchaCompras <<síncrono>>
+}
+package "Escuchas asíncronas (tras el commit)" {
+  class EscuchaNotificaciones <<asíncrono>>
+}
+
+PublicadorEventos ..> EventoDominio : publica
+EscuchaCompras ..> StockBajoDetectado : crea requisición
+EscuchaInventario ..> RecepcionConfirmada : entrada
+EscuchaInventario ..> OrdenConfirmada : reserva
+EscuchaInventario ..> RemisionEmitida : salida
+EscuchaContabilidad ..> RecepcionConfirmada : asiento
+EscuchaContabilidad ..> RemisionEmitida : asiento de costo
+EscuchaContabilidad ..> FacturaEmitida : asiento de venta
+EscuchaContabilidad ..> PagoRegistrado : asiento de cobro
+EscuchaContabilidad ..> NominaAprobada : asiento
+EscuchaContabilidad ..> NominaPagada : asiento
+EscuchaNotificaciones ..> StockBajoDetectado : alerta
+EscuchaNotificaciones ..> RecepcionConfirmada : aviso
+
+package "Adapter: puertos y adaptadores" {
+  interface TransportistaGateway <<puerto>> {
+    + crearEnvio(orden : OrdenVenta, ruta : RutaEntrega) : String
+    + consultarEstado(referencia : String) : EstadoEnvio
+    + cancelarEnvio(referencia : String)
+  }
+  class TransportistaSimulado <<simulado>>
+  interface NotificadorEmail <<puerto>> {
+    + enviar(destinatario : String, asunto : String, cuerpo : String)
+  }
+  class NotificadorEmailSmtp
+  interface NotificadorSms <<puerto>> {
+    + enviar(telefono : String, texto : String)
+  }
+  class NotificadorSmsSimulado <<simulado>>
+  interface NotificadorApp <<puerto>> {
+    + publicar(destino : String, texto : String)
+  }
+  class NotificadorAppInterno
+  interface GeneradorPdf <<puerto>> {
+    + generar(plantilla : String, datos : Object) : byte[]
+  }
+  class GeneradorPdfHtml
+  TransportistaGateway <|.. TransportistaSimulado
+  NotificadorEmail <|.. NotificadorEmailSmtp
+  NotificadorSms <|.. NotificadorSmsSimulado
+  NotificadorApp <|.. NotificadorAppInterno
+  GeneradorPdf <|.. GeneradorPdfHtml
+}
+
+class ServicioEnvios <<servicio de Ventas>>
+class ServicioNotificaciones <<componente Notificaciones>>
+class GeneradorDocumentos <<componente Generador de reportes>>
+ServicioEnvios --> TransportistaGateway
+ServicioNotificaciones --> NotificadorEmail
+ServicioNotificaciones --> NotificadorSms
+ServicioNotificaciones --> NotificadorApp
+GeneradorDocumentos --> GeneradorPdf
+EscuchaNotificaciones --> ServicioNotificaciones
+
+note bottom of TransportistaSimulado
+  Elementos simulados establecidos por el SRS (DA-08).
+  Se reemplazan implementando el puerto con otro adaptador.
+end note
+@enduml

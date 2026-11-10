@@ -1,0 +1,125 @@
+@startuml inventario
+title Diagrama de clases — Inventario
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+left to right direction
+class Existencia {
+  - cantidadFisica : Integer
+  - cantidadReservada : Integer
+  - costoPromedio : BigDecimal
+  - version : Integer
+  --
+  + disponible() : Integer
+  + reservar(cantidad : Integer)
+  + liberar(cantidad : Integer)
+  + registrarEntrada(cantidad : Integer, costo : BigDecimal)
+  + registrarSalida(cantidad : Integer)
+}
+class MovimientoInventario {
+  - tipo : TipoMovimiento
+  - motivo : MotivoMovimiento
+  - cantidad : Integer
+  - costoUnitario : BigDecimal
+  - fecha : Instant
+}
+class AjusteInventario {
+  - numero : String
+  - tipo : TipoAjuste
+  - cantidad : Integer
+  - motivo : String
+  - estado : EstadoAjuste
+  - fecha : Instant
+  --
+  + aplicar()
+  + rechazar()
+}
+class Conteo {
+  - numero : String
+  - fecha : LocalDate
+  - claseAbc : String
+  - estado : EstadoConteo
+  --
+  + cerrar()
+}
+class DetalleConteo {
+  - cantidadSistema : Integer
+  - cantidadContada : Integer
+  --
+  + diferencia() : Integer
+}
+class Alerta {
+  - tipo : TipoAlerta
+  - estado : EstadoAlerta
+  - fechaGeneracion : Instant
+  - fechaResolucion : Instant
+  --
+  + resolver()
+}
+class Producto <<Gestión Maestra>>
+class Almacen <<Gestión Maestra>>
+class Recepcion <<Compras>>
+class DevolucionProveedor <<Compras>>
+class Remision <<Ventas>>
+enum TipoMovimiento {
+  ENTRADA
+  SALIDA
+}
+enum MotivoMovimiento {
+  COMPRA
+  VENTA
+  AJUSTE_POSITIVO
+  AJUSTE_NEGATIVO
+  DEVOLUCION_COMPRA
+}
+enum TipoAjuste {
+  POSITIVO
+  NEGATIVO
+}
+enum EstadoAjuste {
+  PENDIENTE
+  APLICADO
+  RECHAZADO
+}
+enum EstadoConteo {
+  PROGRAMADO
+  CAPTURADO
+  CERRADO
+}
+enum TipoAlerta {
+  STOCK_BAJO
+  OBSOLETO
+}
+enum EstadoAlerta {
+  ACTIVA
+  RESUELTA
+}
+Existencia "*" ..> "1" Producto : ref. por id
+Existencia "*" ..> "1" Almacen : ref. por id
+MovimientoInventario "*" ..> "1" Producto
+MovimientoInventario "*" ..> "1" Almacen
+MovimientoInventario ..> Existencia : actualiza
+MovimientoInventario ..> Recepcion : origen (COMPRA)
+MovimientoInventario ..> Remision : origen (VENTA)
+MovimientoInventario ..> DevolucionProveedor : origen (DEVOLUCION_COMPRA)
+MovimientoInventario "*" --> "0..1" AjusteInventario : origen (AJUSTE)
+AjusteInventario "*" ..> "1" Producto
+AjusteInventario "*" ..> "1" Almacen
+AjusteInventario "*" --> "0..1" DetalleConteo : origina
+Conteo "1" *-- "1..*" DetalleConteo
+Conteo "*" ..> "1" Almacen
+DetalleConteo "*" ..> "1" Producto
+Alerta "*" ..> "1" Producto
+MovimientoInventario --> TipoMovimiento
+MovimientoInventario --> MotivoMovimiento
+AjusteInventario --> TipoAjuste
+AjusteInventario --> EstadoAjuste
+Conteo --> EstadoConteo
+Alerta --> TipoAlerta
+Alerta --> EstadoAlerta
+note bottom of MovimientoInventario
+  Inmutable: una corrección es un movimiento contrario (RN-I03).
+  Exactamente un origen es no nulo.
+end note
+@enduml

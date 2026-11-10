@@ -1,0 +1,980 @@
+// TechSupply ERP — Modelo entidad-relación normalizado (DBML)
+// Fuente: docs/database/modelo-er.md
+// Los CHECK y los índices parciales no existen en DBML: se indican en las notas de columna y de tabla.
+
+Project techsupply_erp {
+  database_type: 'PostgreSQL'
+  Note: 'Modelo lógico de TechSupply ERP: 59 tablas en 3FN. Los estados y tipos son dominios de valores (CHECK) descritos en las notas.'
+}
+
+// ===== Gestión Maestra =====
+Table lineas_producto [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  codigo varchar(20) [not null, unique, note: 'Código de la línea']
+  nombre varchar(100) [not null, note: 'Nombre']
+  nivel smallint [not null, note: '1 a 3 · 1 línea, 2 familia, 3 subfamilia']
+  prefijo_sku varchar(6) [unique, note: 'Prefijo del SKU; solo en el nivel 1']
+  linea_padre_id bigint [note: 'Nivel superior']
+  departamento_id bigint [note: 'Departamento al que se imputan las compras (DA-30)']
+  activo boolean [not null, note: 'Baja lógica']
+  Note: '''Clasificación jerárquica de productos (línea, familia, subfamilia). Requisitos: RF-007, RN-M01. Registro inmutable: no.
+- Nivel 1: sin línea padre y con prefijo_sku. Nivel 2 o 3: con línea padre y sin prefijo_sku.'''
+}
+
+Table productos [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  sku varchar(20) [not null, unique, note: 'Código único; lo asigna el sistema (RN-M01)']
+  descripcion varchar(200) [not null, note: 'Descripción del producto']
+  unidad_medida varchar(20) [not null, note: 'Unidad de medida (por defecto, pieza)']
+  precio numeric(14,2) [not null, note: '>= 0 · Precio de lista sin IVA (DA-25)']
+  tasa_iva numeric(5,2) [not null, note: '0 a 100 · Tasa de IVA en porcentaje (por defecto, 16)']
+  linea_producto_id bigint [not null, note: 'Línea, familia o subfamilia asignada']
+  proveedor_principal_id bigint [note: 'Proveedor principal (RN-M03)']
+  umbral_minimo int [note: '>= 0 · Punto de reorden (RF-001.2)']
+  cantidad_reorden int [note: '> 0 · Cantidad sugerida de reposición']
+  stock_seguridad int [note: '>= 0 · Stock de seguridad']
+  codigo_anterior varchar(30) [note: 'Código del sistema anterior (migración)']
+  activo boolean [not null, note: 'Baja lógica (RF-001.1)']
+  Note: '''Catálogo centralizado de productos. Requisitos: RF-001, RF-001.1, RF-001.2, RF-007, RN-M01, RN-M03. Registro inmutable: no.'''
+}
+
+Table proveedores [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  nombre varchar(150) [not null, note: 'Razón social o nombre']
+  identificador_fiscal varchar(20) [unique, note: 'Identificador fiscal opcional (RN-M08)']
+  contacto varchar(100) [note: 'Persona de contacto']
+  telefono varchar(30) [note: 'Teléfono']
+  correo varchar(150) [note: 'Correo para enviar órdenes de compra']
+  direccion varchar(300) [note: 'Dirección']
+  dias_credito smallint [not null, note: '>= 0 · Condiciones de pago, en días (RN-C08)']
+  activo boolean [not null, note: 'Baja lógica']
+  Note: '''Catálogo de proveedores. Requisitos: RF-002, RN-M08. Registro inmutable: no.'''
+}
+
+Table historial_precios_proveedor [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  proveedor_id bigint [not null, note: 'Proveedor']
+  producto_id bigint [not null, note: 'Producto']
+  precio numeric(14,2) [not null, note: '>= 0 · Precio registrado']
+  fecha timestamptz [not null, note: 'Fecha y hora del registro']
+  orden_compra_id bigint [note: 'Orden que originó el precio']
+  recepcion_id bigint [note: 'Recepción que originó el precio']
+  Note: '''Histórico de precios por proveedor y producto. Requisitos: RF-002. Registro inmutable: sí.
+- Exactamente uno de orden_compra_id y recepcion_id es no nulo.'''
+}
+
+Table clientes [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  nombre varchar(150) [not null, note: 'Nombre o razón social']
+  identificador_fiscal varchar(20) [unique, note: 'Identificador fiscal opcional (RN-M08)']
+  contacto varchar(100) [note: 'Persona de contacto']
+  telefono varchar(30) [note: 'Teléfono']
+  correo varchar(150) [note: 'Correo']
+  direccion varchar(300) [note: 'Dirección de entrega y facturación']
+  limite_credito numeric(14,2) [not null, note: '>= 0 · Límite de crédito (RN-M05)']
+  plazo_credito_dias smallint [not null, note: '>= 0 · Plazo de crédito en días (por defecto, 30)']
+  zona_entrega_id bigint [note: 'Zona de entrega']
+  ejecutivo_ventas_id bigint [note: 'Ejecutivo de ventas asignado']
+  activo boolean [not null, note: 'Baja lógica']
+  Note: '''Catálogo de clientes. Requisitos: RF-003, RN-M05, RN-M08. Registro inmutable: no.'''
+}
+
+Table departamentos [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  codigo varchar(20) [not null, unique, note: 'Código del departamento']
+  nombre varchar(100) [not null, note: 'Nombre']
+  activo boolean [not null, note: 'Baja lógica']
+  Note: '''Catálogo de departamentos. Requisitos: RF-004, RF-033, RF-038. Registro inmutable: no.'''
+}
+
+Table empleados [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero_empleado varchar(20) [not null, unique, note: 'Número de empleado']
+  nombre varchar(100) [not null, note: 'Nombre']
+  apellidos varchar(100) [not null, note: 'Apellidos']
+  fecha_nacimiento date [note: 'Fecha de nacimiento']
+  telefono varchar(30) [note: 'Teléfono']
+  correo varchar(150) [note: 'Correo']
+  direccion varchar(300) [note: 'Dirección']
+  fecha_ingreso date [not null, note: 'Fecha de ingreso (base de la antigüedad)']
+  activo boolean [not null, note: 'Baja lógica']
+  Note: '''Datos personales de los empleados. Requisitos: RF-004. Registro inmutable: no.'''
+}
+
+Table historial_empleado [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  empleado_id bigint [not null, note: 'Empleado']
+  puesto varchar(100) [not null, note: 'Puesto']
+  departamento_id bigint [not null, note: 'Departamento']
+  tipo_contrato varchar(30) [not null, note: 'Tipo de contrato']
+  salario_mensual bytea [not null, note: 'Salario cifrado con pgcrypto (AD-20, RN-M06)']
+  vigente_desde date [not null, note: 'Inicio de la vigencia']
+  vigente_hasta date [note: 'Fin de la vigencia; nulo si es el vigente']
+  indexes {
+    (empleado_id, vigente_desde) [unique]
+  }
+  Note: '''Puesto, departamento, contrato y salario con su vigencia. Requisitos: RF-004, RN-M06, RN-M09. Registro inmutable: no.
+- vigente_hasta es nulo o mayor que vigente_desde.
+- Único por (empleado_id, vigente_desde).
+- Un empleado tiene como máximo un registro vigente (vigente_hasta nulo) y las vigencias no se traslapan (DM-16).'''
+}
+
+Table almacenes [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  codigo varchar(20) [not null, unique, note: 'Código del almacén']
+  nombre varchar(100) [not null, note: 'Nombre']
+  ubicacion varchar(200) [note: 'Ubicación']
+  capacidad int [note: '> 0 · Capacidad']
+  activo boolean [not null, note: 'Baja lógica']
+  Note: '''Catálogo de almacenes. Requisitos: RF-005, RN-M07. Registro inmutable: no.'''
+}
+
+Table rutas_entrega [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  codigo varchar(20) [not null, unique, note: 'Código de la ruta']
+  nombre varchar(100) [not null, note: 'Nombre']
+  transportista varchar(100) [note: 'Transportista asignado (simulado)']
+  activo boolean [not null, note: 'Baja lógica']
+  Note: '''Rutas de entrega. Requisitos: RF-006. Registro inmutable: no.'''
+}
+
+Table zonas_entrega [headercolor: #2E86C1] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  codigo varchar(20) [not null, unique, note: 'Código de la zona']
+  nombre varchar(100) [not null, note: 'Nombre']
+  ruta_entrega_id bigint [note: 'Ruta que atiende la zona']
+  activo boolean [not null, note: 'Baja lógica']
+  Note: '''Zonas de entrega atendidas por una ruta. Requisitos: RF-006. Registro inmutable: no.'''
+}
+
+// ===== Compras =====
+Table requisiciones [headercolor: #28B463] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo']
+  fecha timestamptz [not null, note: 'Fecha de creación']
+  estado varchar(12) [not null, note: 'PENDIENTE, APROBADA, RECHAZADA, CONVERTIDA · Estado (DA-16)']
+  motivo_rechazo varchar(300) [note: 'Motivo si se rechaza']
+  creada_por_usuario_id bigint [not null, note: 'Usuario que la crea; el sistema en las automáticas']
+  Note: '''Requisiciones de compra. Requisitos: RF-008, RF-008.1, RN-C02. Registro inmutable: no.
+- motivo_rechazo es obligatorio cuando estado es RECHAZADA.'''
+}
+
+Table detalles_requisicion [headercolor: #28B463] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  requisicion_id bigint [not null, note: 'Requisición']
+  producto_id bigint [not null, note: 'Producto']
+  cantidad int [not null, note: '> 0 · Cantidad solicitada']
+  indexes {
+    (requisicion_id, producto_id) [unique]
+  }
+  Note: '''Líneas de una requisición. Requisitos: RF-008. Registro inmutable: no.
+- Único por (requisicion_id, producto_id).'''
+}
+
+Table ordenes_compra [headercolor: #28B463] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo (RN-C03)']
+  proveedor_id bigint [not null, note: 'Proveedor']
+  requisicion_id bigint [note: 'Requisición de origen; nulo en órdenes manuales']
+  departamento_id bigint [not null, note: 'Departamento al que se imputa (DA-30)']
+  fecha timestamptz [not null, note: 'Fecha de creación']
+  estado varchar(24) [not null, note: 'BORRADOR, EMITIDA, PARCIALMENTE_RECIBIDA, RECIBIDA, CANCELADA · Estado (DA-17)']
+  total numeric(14,2) [not null, note: '>= 0 · Total con IVA; instantánea (DN-02)']
+  creada_por_usuario_id bigint [not null, note: 'Usuario que la crea']
+  Note: '''Órdenes de compra. Requisitos: RF-009, RF-009.1, RN-C03, RN-C04, RN-C05. Registro inmutable: no.'''
+}
+
+Table detalles_oc [headercolor: #28B463] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  orden_compra_id bigint [not null, note: 'Orden de compra']
+  producto_id bigint [not null, note: 'Producto']
+  cantidad int [not null, note: '> 0 · Cantidad pedida']
+  precio_unitario numeric(14,2) [not null, note: '>= 0 · Precio unitario sin IVA (DN-06)']
+  tasa_iva numeric(5,2) [not null, note: '0 a 100 · Tasa de IVA aplicada (DN-06)']
+  indexes {
+    (orden_compra_id, producto_id) [unique]
+  }
+  Note: '''Líneas de la orden de compra. Requisitos: RF-009, RN-C04. Registro inmutable: no.
+- Único por (orden_compra_id, producto_id).'''
+}
+
+Table recepciones [headercolor: #28B463] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo']
+  orden_compra_id bigint [not null, note: 'Orden contra la que se recibe']
+  almacen_id bigint [not null, note: 'Almacén que recibe']
+  fecha timestamptz [not null, note: 'Fecha de recepción']
+  estado varchar(24) [not null, note: 'PENDIENTE_AUTORIZACION, CONFIRMADA · Pendiente si hay diferencia de precio (RN-C07)']
+  registrada_por_usuario_id bigint [not null, note: 'Almacenista que la registra']
+  Note: '''Recepciones de bienes contra una orden de compra. Requisitos: RF-010, RN-C06, RN-C07. Registro inmutable: no.'''
+}
+
+Table detalles_recepcion [headercolor: #28B463] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  recepcion_id bigint [not null, note: 'Recepción']
+  detalle_oc_id bigint [not null, note: 'Línea de la orden que se recibe']
+  cantidad int [not null, note: '> 0 · Cantidad recibida en ese estado de calidad']
+  precio_unitario_recibido numeric(14,2) [not null, note: '>= 0 · Precio con el que llegó la mercancía']
+  estado_calidad varchar(14) [not null, note: 'ACEPTADA, RECHAZADA, EN_INSPECCION · Estado de calidad (sección 1.3 del SRS)']
+  motivo_rechazo varchar(300) [note: 'Motivo si se rechaza']
+  indexes {
+    (recepcion_id, detalle_oc_id, estado_calidad) [unique]
+  }
+  Note: '''Líneas recibidas, con su estado de calidad. Requisitos: RF-010, RN-C06. Registro inmutable: no.
+- Único por (recepcion_id, detalle_oc_id, estado_calidad): una línea con unidades en distintos estados se registra en varias filas.
+- motivo_rechazo es obligatorio cuando estado_calidad es RECHAZADA (CA-010-4).'''
+}
+
+Table devoluciones_proveedor [headercolor: #28B463] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo']
+  detalle_recepcion_id bigint [not null, note: 'Línea recibida que se devuelve']
+  cantidad int [not null, note: '> 0 · Cantidad devuelta']
+  motivo varchar(300) [not null, note: 'Motivo']
+  fecha timestamptz [not null, note: 'Fecha']
+  registrada_por_usuario_id bigint [not null, note: 'Usuario que la registra']
+  Note: '''Devoluciones de mercancía al proveedor. Requisitos: RF-011. Registro inmutable: sí.
+- La suma devuelta por detalle_recepcion_id no excede su cantidad.'''
+}
+
+Table cuentas_por_pagar [headercolor: #28B463] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  recepcion_id bigint [not null, unique, note: 'Recepción de origen']
+  monto numeric(14,2) [not null, note: '> 0 · Monto total con IVA']
+  fecha_emision date [not null, note: 'Fecha de emisión']
+  fecha_vencimiento date [not null, note: '>= fecha_emision · Vencimiento según los días de crédito del proveedor']
+  Note: '''Cuentas por pagar generadas por cada recepción aceptada. Requisitos: RF-013, RN-C08. Registro inmutable: sí.
+- Única por recepcion_id: una cuenta por recepción.
+- El proveedor, el saldo y el estado se derivan (tabla 8.3).'''
+}
+
+Table pagos_proveedor [headercolor: #28B463] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  cuenta_por_pagar_id bigint [not null, note: 'Cuenta que se paga']
+  monto numeric(14,2) [not null, note: '> 0 · Monto pagado']
+  fecha date [not null, note: 'Fecha de pago']
+  medio varchar(14) [not null, note: 'EFECTIVO, TRANSFERENCIA, CHEQUE, TARJETA · Medio de pago']
+  referencia varchar(60) [note: 'Referencia del pago']
+  registrado_por_usuario_id bigint [not null, note: 'Usuario que lo registra']
+  Note: '''Pagos a proveedores (prioridad Could). Requisitos: RF-013.1. Registro inmutable: sí.
+- La suma de pagos no excede el monto de la cuenta, descontadas las devoluciones (CA-013.1-2).'''
+}
+
+// ===== Inventario =====
+Table existencias [headercolor: #D68910] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  producto_id bigint [not null, note: 'Producto']
+  almacen_id bigint [not null, note: 'Almacén']
+  cantidad_fisica int [not null, note: '>= 0 · Existencia física (RN-I02)']
+  cantidad_reservada int [not null, note: '>= 0 · Existencia reservada por pedidos confirmados']
+  costo_promedio numeric(14,4) [not null, note: '>= 0 · Costo promedio ponderado (RN-F07)']
+  version int [not null, note: 'Control de concurrencia']
+  indexes {
+    (producto_id, almacen_id) [unique]
+  }
+  Note: '''Existencia por producto y almacén. Requisitos: RF-014.1, RF-014.2, RN-I01, RN-I02, RN-I04, RN-F07. Registro inmutable: no.
+- Única por (producto_id, almacen_id).
+- cantidad_reservada <= cantidad_fisica (RN-I04).
+- Se actualiza con bloqueo pesimista de fila (AD-13); resumen mantenido, ver DN-01.'''
+}
+
+Table movimientos_inventario [headercolor: #D68910] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  producto_id bigint [not null, note: 'Producto']
+  almacen_id bigint [not null, note: 'Almacén']
+  tipo varchar(8) [not null, note: 'ENTRADA, SALIDA · Tipo']
+  motivo varchar(20) [not null, note: 'COMPRA, VENTA, AJUSTE_POSITIVO, AJUSTE_NEGATIVO, DEVOLUCION_COMPRA · Motivo (sección 4.3.1 del SRS)']
+  cantidad int [not null, note: '> 0 · Cantidad']
+  costo_unitario numeric(14,4) [not null, note: '>= 0 · Costo unitario al momento (DN-04)']
+  fecha timestamptz [not null, note: 'Fecha y hora']
+  usuario_id bigint [not null, note: 'Usuario que lo origina']
+  recepcion_id bigint [note: 'Origen: recepción']
+  remision_id bigint [note: 'Origen: remisión']
+  ajuste_inventario_id bigint [note: 'Origen: ajuste']
+  devolucion_proveedor_id bigint [note: 'Origen: devolución a proveedor']
+  Note: '''Movimientos de inventario inmutables (kardex). Requisitos: RF-014, RN-I01, RN-I03. Registro inmutable: sí.
+- Exactamente una de las cuatro claves de origen es no nula.
+- COMPRA y AJUSTE_POSITIVO son ENTRADA; VENTA, AJUSTE_NEGATIVO y DEVOLUCION_COMPRA son SALIDA.
+- El motivo coincide con el origen: COMPRA con recepción, VENTA con remisión, AJUSTE_* con ajuste y DEVOLUCION_COMPRA con devolución.
+- El saldo acumulado del kardex se calcula con una función de ventana.'''
+}
+
+Table conteos [headercolor: #D68910] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo']
+  almacen_id bigint [not null, note: 'Almacén contado']
+  fecha date [not null, note: 'Fecha programada']
+  clase_abc char(1) [note: 'A, B, C · Clase de productos que se cuenta']
+  estado varchar(10) [not null, note: 'PROGRAMADO, CAPTURADO, CERRADO · Estado']
+  usuario_id bigint [not null, note: 'Responsable']
+  Note: '''Conteos cíclicos. Requisitos: RF-016, RN-I09. Registro inmutable: no.'''
+}
+
+Table detalles_conteo [headercolor: #D68910] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  conteo_id bigint [not null, note: 'Conteo']
+  producto_id bigint [not null, note: 'Producto']
+  cantidad_sistema int [not null, note: '>= 0 · Existencia del sistema al contar (DN-07)']
+  cantidad_contada int [note: '>= 0 · Cantidad capturada; la diferencia se deriva']
+  indexes {
+    (conteo_id, producto_id) [unique]
+  }
+  Note: '''Líneas de un conteo. Requisitos: RF-016. Registro inmutable: no.
+- Único por (conteo_id, producto_id).'''
+}
+
+Table ajustes_inventario [headercolor: #D68910] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo']
+  almacen_id bigint [not null, note: 'Almacén']
+  producto_id bigint [not null, note: 'Producto']
+  tipo varchar(8) [not null, note: 'POSITIVO, NEGATIVO · Sentido del ajuste']
+  cantidad int [not null, note: '> 0 · Cantidad']
+  motivo varchar(300) [not null, note: 'Motivo obligatorio (CA-015-1)']
+  estado varchar(10) [not null, note: 'PENDIENTE, APLICADO, RECHAZADO · Pendiente hasta su autorización (CA-015-3)']
+  detalle_conteo_id bigint [note: 'Línea de conteo que lo origina']
+  fecha timestamptz [not null, note: 'Fecha de captura']
+  solicitado_por_usuario_id bigint [not null, note: 'Usuario que lo captura']
+  Note: '''Ajustes de inventario pendientes o aplicados. Requisitos: RF-015, RF-016, RN-I06. Registro inmutable: no.'''
+}
+
+Table alertas [headercolor: #D68910] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  tipo varchar(10) [not null, note: 'STOCK_BAJO, OBSOLETO · Tipo de alerta']
+  producto_id bigint [not null, note: 'Producto']
+  estado varchar(8) [not null, note: 'ACTIVA, RESUELTA · Estado']
+  fecha_generacion timestamptz [not null, note: 'Fecha de generación']
+  fecha_resolucion timestamptz [note: 'Fecha de resolución']
+  indexes {
+    (producto_id, tipo) [name: 'ux_alertas_parcial', note: 'Único solo mientras estado = ACTIVA (índice parcial)']
+  }
+  Note: '''Alertas de stock bajo y de stock obsoleto. Requisitos: RF-017, RN-I07, RN-I08. Registro inmutable: no.
+- Única por (producto_id, tipo) mientras estado = ACTIVA (índice único parcial, RN-I07).'''
+}
+
+// ===== Ventas =====
+Table cotizaciones [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo']
+  cliente_id bigint [not null, note: 'Cliente']
+  vendedor_id bigint [not null, note: 'Ejecutivo de ventas']
+  fecha date [not null, note: 'Fecha']
+  fecha_vigencia date [not null, note: '>= fecha · Vigencia (por defecto, 15 días)']
+  estado varchar(10) [not null, note: 'BORRADOR, VIGENTE, ACEPTADA, VENCIDA, CANCELADA · Estado']
+  total numeric(14,2) [not null, note: '>= 0 · Total con IVA; instantánea (DN-02)']
+  Note: '''Cotizaciones. Requisitos: RF-020. Registro inmutable: no.'''
+}
+
+Table detalles_cotizacion [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  cotizacion_id bigint [not null, note: 'Cotización']
+  producto_id bigint [not null, note: 'Producto']
+  cantidad int [not null, note: '> 0 · Cantidad']
+  precio_unitario numeric(14,2) [not null, note: '>= 0 · Precio unitario sin IVA (DN-06)']
+  descuento_pct numeric(5,2) [not null, note: '0 a 100 · Porcentaje de descuento']
+  tasa_iva numeric(5,2) [not null, note: '0 a 100 · Tasa de IVA (DN-06)']
+  indexes {
+    (cotizacion_id, producto_id) [unique]
+  }
+  Note: '''Líneas de la cotización. Requisitos: RF-020. Registro inmutable: no.
+- Único por (cotizacion_id, producto_id).'''
+}
+
+Table ordenes_venta [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo']
+  cliente_id bigint [not null, note: 'Cliente']
+  vendedor_id bigint [note: 'Vendedor; puede ser nulo en pedidos del portal']
+  cotizacion_id bigint [note: 'Cotización de origen']
+  almacen_id bigint [note: 'Almacén de despacho, asignado al confirmar']
+  canal varchar(8) [not null, note: 'INTERNO, PORTAL · Canal de captura']
+  fecha timestamptz [not null, note: 'Fecha']
+  estado varchar(10) [not null, note: 'BORRADOR, CONFIRMADA, REMITIDA, FACTURADA, CANCELADA · Estado']
+  total numeric(14,2) [not null, note: '>= 0 · Total con IVA; instantánea (DN-02)']
+  creada_por_usuario_id bigint [not null, note: 'Usuario que la crea']
+  Note: '''Órdenes de venta. Requisitos: RF-021, RF-021.1, RN-V01, RN-V03. Registro inmutable: no.
+- almacen_id es obligatorio cuando estado no es BORRADOR.'''
+}
+
+Table detalles_ov [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  orden_venta_id bigint [not null, note: 'Orden de venta']
+  producto_id bigint [not null, note: 'Producto']
+  cantidad int [not null, note: '> 0 · Cantidad']
+  precio_unitario numeric(14,2) [not null, note: '>= 0 · Precio fijado al confirmar, sin IVA (RN-V01)']
+  descuento_pct numeric(5,2) [not null, note: '0 a 100 · Porcentaje de descuento']
+  tasa_iva numeric(5,2) [not null, note: '0 a 100 · Tasa de IVA (DN-06)']
+  indexes {
+    (orden_venta_id, producto_id) [unique]
+  }
+  Note: '''Líneas de la orden de venta. Requisitos: RF-021, RF-024, RN-V01, RN-V04. Registro inmutable: no.
+- Único por (orden_venta_id, producto_id).'''
+}
+
+Table remisiones [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo']
+  orden_venta_id bigint [not null, note: 'Orden de venta']
+  almacen_id bigint [not null, note: 'Almacén de salida']
+  fecha timestamptz [not null, note: 'Fecha de emisión']
+  emitida_por_usuario_id bigint [not null, note: 'Almacenista que la emite']
+  Note: '''Remisiones de salida de mercancía. Requisitos: RF-023, RN-V08. Registro inmutable: sí.'''
+}
+
+Table detalles_remision [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  remision_id bigint [not null, note: 'Remisión']
+  detalle_ov_id bigint [not null, note: 'Línea de la orden que se surte']
+  cantidad int [not null, note: '> 0 · Cantidad entregada']
+  costo_unitario numeric(14,4) [not null, note: '>= 0 · Costo promedio al salir (DN-04)']
+  indexes {
+    (remision_id, detalle_ov_id) [unique]
+  }
+  Note: '''Líneas de la remisión. Requisitos: RF-023, RN-F07. Registro inmutable: sí.
+- Único por (remision_id, detalle_ov_id).'''
+}
+
+Table facturas [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo']
+  remision_id bigint [not null, unique, note: 'Remisión que se factura']
+  fecha date [not null, note: 'Fecha de emisión']
+  fecha_vencimiento date [not null, note: '>= fecha · Emisión más plazo de crédito (RN-V11)']
+  monto_base numeric(14,2) [not null, note: '>= 0 · Base sin IVA; instantánea (DN-03)']
+  impuestos numeric(14,2) [not null, note: '>= 0 · IVA; instantánea (DN-03)']
+  Note: '''Facturas internas, sin validez fiscal. Requisitos: RF-023, RN-V08, RN-V09, RN-V10, RN-V11. Registro inmutable: sí.
+- Única por remision_id: una factura por remisión (RN-V08).
+- La orden de venta y el cliente se derivan de la remisión; el saldo y el estado, de los pagos (tabla 8.3).'''
+}
+
+Table pagos [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  factura_id bigint [not null, note: 'Factura que se paga']
+  monto numeric(14,2) [not null, note: '> 0 · Monto pagado']
+  fecha date [not null, note: 'Fecha de pago']
+  medio varchar(14) [not null, note: 'EFECTIVO, TRANSFERENCIA, CHEQUE, TARJETA · Medio de pago']
+  referencia varchar(60) [note: 'Referencia del pago']
+  registrado_por_usuario_id bigint [not null, note: 'Usuario que lo registra']
+  Note: '''Pagos de clientes. Requisitos: RF-025.1, RN-V10. Registro inmutable: sí.
+- La suma de pagos de una factura no excede su total (CA-025.1-2).'''
+}
+
+Table envios [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  orden_venta_id bigint [not null, note: 'Orden de venta']
+  ruta_entrega_id bigint [note: 'Ruta asignada']
+  estado varchar(10) [not null, note: 'PENDIENTE, EN_RUTA, ENTREGADO, INCIDENCIA · Estado actual']
+  referencia_transportista varchar(60) [note: 'Referencia devuelta por el adaptador']
+  fecha_creacion timestamptz [not null, note: 'Fecha de alta']
+  Note: '''Envíos de pedidos. Requisitos: RF-026, RN-V14. Registro inmutable: no.'''
+}
+
+Table historial_estados_envio [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  envio_id bigint [not null, note: 'Envío']
+  estado varchar(10) [not null, note: 'PENDIENTE, EN_RUTA, ENTREGADO, INCIDENCIA · Estado alcanzado']
+  fecha timestamptz [not null, note: 'Fecha y hora del cambio']
+  Note: '''Fechas de cada cambio de estado de un envío. Requisitos: RF-026, CA-026-2. Registro inmutable: sí.'''
+}
+
+Table comisiones_vendedor [headercolor: #8E44AD] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  empleado_id bigint [not null, note: 'Vendedor']
+  porcentaje numeric(5,2) [not null, note: '0 a 100 · Porcentaje sobre la venta neta cobrada']
+  vigente_desde date [not null, note: 'Inicio de la vigencia']
+  vigente_hasta date [note: 'Fin de la vigencia']
+  indexes {
+    (empleado_id, vigente_desde) [unique]
+  }
+  Note: '''Porcentaje de comisión de cada vendedor (prioridad Could). Requisitos: RF-024.1, RN-V12. Registro inmutable: no.
+- Único por (empleado_id, vigente_desde).'''
+}
+
+// ===== Contabilidad =====
+Table cuentas_contables [headercolor: #C0392B] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  codigo varchar(20) [not null, unique, note: 'Código de la cuenta']
+  nombre varchar(150) [not null, note: 'Nombre']
+  tipo varchar(10) [not null, note: 'ACTIVO, PASIVO, CAPITAL, INGRESOS, COSTOS, GASTOS · Tipo']
+  naturaleza varchar(9) [not null, note: 'DEUDORA, ACREEDORA · Naturaleza']
+  nivel smallint [not null, note: '>= 1 · Nivel en la jerarquía']
+  cuenta_padre_id bigint [note: 'Cuenta superior']
+  acepta_movimientos boolean [not null, note: 'Verdadero solo en cuentas de detalle (CA-028-2)']
+  activa boolean [not null, note: 'Baja lógica']
+  Note: '''Plan de cuentas jerárquico. Requisitos: RF-028. Registro inmutable: no.'''
+}
+
+Table periodos_contables [headercolor: #C0392B] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  anio smallint [not null, note: 'Año']
+  mes smallint [not null, note: '1 a 12 · Mes']
+  estado varchar(8) [not null, note: 'ABIERTO, CERRADO · Estado']
+  cerrado_por_usuario_id bigint [note: 'Usuario que cerró el periodo']
+  fecha_cierre timestamptz [note: 'Fecha del cierre']
+  indexes {
+    (anio, mes) [unique]
+  }
+  Note: '''Periodos contables mensuales. Requisitos: RF-029.2, RN-F06. Registro inmutable: no.
+- Único por (anio, mes).'''
+}
+
+Table asientos_contables [headercolor: #C0392B] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  numero varchar(20) [not null, unique, note: 'Número consecutivo (RN-F05)']
+  fecha date [not null, note: 'Fecha contable']
+  periodo_contable_id bigint [not null, note: 'Periodo al que pertenece']
+  descripcion varchar(300) [not null, note: 'Descripción obligatoria']
+  origen_tipo varchar(24) [not null, note: 'RECEPCION, DEVOLUCION_PROVEEDOR, PAGO_PROVEEDOR, REMISION, FACTURA, PAGO_CLIENTE, AJUSTE_INVENTARIO, NOMINA_APROBADA, NOMINA_PAGADA, MANUAL · Tipo del documento origen (RN-F04)']
+  origen_id bigint [note: 'Identificador del documento origen (DN-08)']
+  origen_numero varchar(30) [note: 'Número del documento origen']
+  contraasiento_de_id bigint [unique, note: 'Asiento que corrige (RN-F03)']
+  usuario_id bigint [not null, note: 'Usuario que lo origina']
+  Note: '''Encabezado de los asientos contables. Requisitos: RF-029, RF-029.1, RF-034, RN-F01 a RN-F05. Registro inmutable: sí.
+- origen_id es nulo si y solo si origen_tipo es MANUAL.
+- contraasiento_de_id es único: un asiento se corrige una sola vez.
+- Se rechaza el asiento si su periodo está CERRADO (RN-F06).'''
+}
+
+Table partidas_asiento [headercolor: #C0392B] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  asiento_id bigint [not null, note: 'Asiento']
+  linea smallint [not null, note: '>= 1 · Número de línea']
+  cuenta_contable_id bigint [not null, note: 'Cuenta de detalle']
+  debe numeric(14,2) [not null, note: '>= 0 · Cargo']
+  haber numeric(14,2) [not null, note: '>= 0 · Abono']
+  indexes {
+    (asiento_id, linea) [unique]
+  }
+  Note: '''Partidas (cargos y abonos) de un asiento. Requisitos: RF-029, RN-F01. Registro inmutable: sí.
+- Único por (asiento_id, linea).
+- Exactamente una de debe y haber es mayor que cero.
+- Por asiento, la suma de debe es igual a la suma de haber: restricción diferida al confirmar (RN-F01).
+- La cuenta debe aceptar movimientos.'''
+}
+
+Table presupuestos [headercolor: #C0392B] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  departamento_id bigint [not null, note: 'Departamento']
+  cuenta_contable_id bigint [not null, note: 'Cuenta presupuestada']
+  anio smallint [not null, note: 'Año']
+  mes smallint [not null, note: '1 a 12 · Mes']
+  monto numeric(14,2) [not null, note: '>= 0 · Monto presupuestado']
+  indexes {
+    (departamento_id, cuenta_contable_id, anio, mes) [unique]
+  }
+  Note: '''Presupuesto por departamento, cuenta y mes. Requisitos: RF-033, RN-F10, DA-30. Registro inmutable: no.
+- Único por (departamento_id, cuenta_contable_id, anio, mes).'''
+}
+
+// ===== Nómina y RR. HH. (submódulo) =====
+Table periodos_nomina [headercolor: #E74C3C] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  fecha_inicio date [not null, note: 'Inicio del periodo']
+  fecha_fin date [not null, note: '>= fecha_inicio · Fin del periodo']
+  estado varchar(10) [not null, note: 'BORRADOR, APROBADA, PAGADA · Estado']
+  calculado_por_usuario_id bigint [not null, note: 'Usuario de RR. HH. que calculó']
+  fecha_aprobacion timestamptz [note: 'Fecha de aprobación']
+  fecha_pago timestamptz [note: 'Fecha de pago']
+  indexes {
+    (fecha_inicio, fecha_fin) [unique]
+  }
+  Note: '''Periodos de nómina. Requisitos: RF-036, RN-H05, RN-H09. Registro inmutable: no.
+- Único por (fecha_inicio, fecha_fin).
+- La aprobación la registra la tabla autorizaciones, con aprobador distinto de quien calculó (RN-S11).'''
+}
+
+Table recibos_nomina [headercolor: #E74C3C] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  periodo_nomina_id bigint [not null, note: 'Periodo']
+  empleado_id bigint [not null, note: 'Empleado']
+  departamento_id bigint [not null, note: 'Departamento vigente en el periodo (DN-05)']
+  dias_periodo smallint [not null, note: '> 0 · Días del periodo (15 en el quincenal)']
+  faltas smallint [not null, note: '>= 0 · Faltas injustificadas']
+  salario_diario numeric(14,2) [not null, note: '>= 0 · Salario mensual entre 30 (DN-05, RN-H01)']
+  percepciones_brutas numeric(14,2) [not null, note: '>= 0 · Días del periodo por salario diario']
+  descuento_faltas numeric(14,2) [not null, note: '>= 0 · Faltas por salario diario (RN-H02)']
+  retencion numeric(14,2) [not null, note: '>= 0 · Retención configurable (RN-H03)']
+  indexes {
+    (periodo_nomina_id, empleado_id) [unique]
+  }
+  Note: '''Recibo de nómina por empleado y periodo. Requisitos: RF-036, RF-038, RN-H01 a RN-H04, RN-H08. Registro inmutable: no.
+- Único por (periodo_nomina_id, empleado_id).
+- faltas <= dias_periodo.
+- El neto se deriva: percepciones_brutas − descuento_faltas − retencion (RN-H04).'''
+}
+
+Table asistencias [headercolor: #E74C3C] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  empleado_id bigint [not null, note: 'Empleado']
+  fecha date [not null, note: 'Fecha']
+  tipo varchar(20) [not null, note: 'ASISTENCIA, FALTA_JUSTIFICADA, FALTA_INJUSTIFICADA · Tipo de registro']
+  registrada_por_usuario_id bigint [not null, note: 'Usuario de RR. HH.']
+  indexes {
+    (empleado_id, fecha) [unique]
+  }
+  Note: '''Registro de asistencias y faltas. Requisitos: RF-037. Registro inmutable: no.
+- Único por (empleado_id, fecha).'''
+}
+
+Table vacaciones [headercolor: #E74C3C] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  empleado_id bigint [not null, note: 'Empleado']
+  fecha_inicio date [not null, note: 'Inicio']
+  fecha_fin date [not null, note: '>= fecha_inicio · Fin']
+  dias smallint [not null, note: '> 0 · Días solicitados']
+  estado varchar(10) [not null, note: 'SOLICITADA, APROBADA, RECHAZADA · Estado']
+  motivo varchar(300) [note: 'Motivo o comentario']
+  registrada_por_usuario_id bigint [not null, note: 'Usuario de RR. HH.']
+  Note: '''Solicitudes y periodos de vacaciones. Requisitos: RF-037, RN-H07. Registro inmutable: no.
+- El saldo (días ganados menos tomados) se deriva; no se aprueba una solicitud mayor al saldo (CA-037-1).'''
+}
+
+Table dias_vacaciones_antiguedad [headercolor: #E74C3C] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  anios_antiguedad smallint [not null, unique, note: '>= 1 · Años de antigüedad']
+  dias smallint [not null, note: '> 0 · Días de vacaciones que corresponden']
+  Note: '''Tabla configurable de días de vacaciones por antigüedad. Requisitos: RF-037, RN-H07. Registro inmutable: no.'''
+}
+
+// ===== Seguridad =====
+Table usuarios [headercolor: #566573] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  username varchar(60) [not null, unique, note: 'Nombre de usuario']
+  correo varchar(150) [not null, unique, note: 'Correo (recuperación de contraseña)']
+  password_hash varchar(100) [not null, note: 'Hash BCrypt (RN-S01)']
+  tipo varchar(8) [not null, note: 'INTERNO, CLIENTE, SISTEMA · Tipo de usuario']
+  empleado_id bigint [unique, note: 'Empleado vinculado (usuarios internos)']
+  cliente_id bigint [note: 'Cliente vinculado (usuarios del portal)']
+  activo boolean [not null, note: 'Baja lógica (RN-S09)']
+  intentos_fallidos smallint [not null, note: '>= 0 · Intentos consecutivos fallidos (RN-S03)']
+  bloqueado_hasta timestamptz [note: 'Fin del bloqueo temporal']
+  ultimo_acceso timestamptz [note: 'Último inicio de sesión exitoso']
+  Note: '''Usuarios internos, de portal y del sistema. Requisitos: RF-046, RF-046.1, RN-S01, RN-S03, RN-S09, RN-S10. Registro inmutable: no.
+- INTERNO exige empleado_id y no cliente_id; CLIENTE exige cliente_id y no empleado_id; SISTEMA no tiene ninguno (RN-S10).
+- empleado_id es único cuando no es nulo.'''
+}
+
+Table roles [headercolor: #566573] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  codigo varchar(20) [not null, unique, note: 'ADMIN, DIRECCION, COMPRAS, ALMACEN, VENTAS, FINANZAS, RRHH, AUDITOR, CLIENTE']
+  nombre varchar(60) [not null, note: 'Nombre del rol']
+  descripcion varchar(200) [note: 'Descripción']
+  Note: '''Roles de usuario. Requisitos: RF-044. Registro inmutable: no.'''
+}
+
+Table permisos [headercolor: #566573] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  area varchar(40) [not null, note: 'Área de la matriz 4.8.1 del SRS']
+  accion varchar(10) [not null, note: 'CONSULTAR, EDITAR, AUTORIZAR · Acción']
+  descripcion varchar(200) [note: 'Descripción']
+  indexes {
+    (area, accion) [unique]
+  }
+  Note: '''Permisos por área y acción. Requisitos: RF-044. Registro inmutable: no.
+- Único por (area, accion).'''
+}
+
+Table usuarios_roles [headercolor: #566573] {
+  usuario_id bigint [not null, note: 'Usuario']
+  rol_id bigint [not null, note: 'Rol']
+  indexes {
+    (usuario_id, rol_id) [pk]
+  }
+  Note: '''Asignación de roles a usuarios. Requisitos: RF-044, RF-046. Registro inmutable: no.
+- Clave primaria compuesta (usuario_id, rol_id).'''
+}
+
+Table roles_permisos [headercolor: #566573] {
+  rol_id bigint [not null, note: 'Rol']
+  permiso_id bigint [not null, note: 'Permiso']
+  indexes {
+    (rol_id, permiso_id) [pk]
+  }
+  Note: '''Permisos concedidos a cada rol. Requisitos: RF-044. Registro inmutable: no.
+- Clave primaria compuesta (rol_id, permiso_id).'''
+}
+
+Table tokens_renovacion [headercolor: #566573] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  usuario_id bigint [not null, note: 'Usuario']
+  token_hash varchar(100) [not null, unique, note: 'Hash del token; nunca el token (RN-S08)']
+  emitido_en timestamptz [not null, note: 'Fecha de emisión']
+  vence_en timestamptz [not null, note: '> emitido_en · Vencimiento (7 días)']
+  revocado_en timestamptz [note: 'Fecha de revocación']
+  reemplazado_por_id bigint [note: 'Token que lo sustituyó en la rotación']
+  Note: '''Tokens de renovación de sesión. Requisitos: RF-046.1, RN-S02. Registro inmutable: no.'''
+}
+
+Table tokens_recuperacion [headercolor: #566573] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  usuario_id bigint [not null, note: 'Usuario']
+  token_hash varchar(100) [not null, unique, note: 'Hash del token']
+  emitido_en timestamptz [not null, note: 'Fecha de emisión']
+  vence_en timestamptz [not null, note: '> emitido_en · Vencimiento (1 hora)']
+  usado_en timestamptz [note: 'Fecha de uso']
+  Note: '''Enlaces temporales de recuperación de contraseña. Requisitos: RF-046.2, AD-25. Registro inmutable: no.'''
+}
+
+Table autorizaciones [headercolor: #566573] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  accion varchar(32) [not null, note: 'APROBAR_REQUISICION, DIFERENCIA_PRECIO_RECEPCION, AJUSTE_INVENTARIO, AJUSTE_CONTEO, DESCUENTO_EXCEDIDO, EXCESO_CREDITO, CAMBIO_LIMITE_CREDITO, PRESUPUESTO_EXCEDIDO, REAPERTURA_PERIODO, APROBAR_NOMINA, CAMBIO_SALARIO · Acción de la tabla 4.8.3']
+  entidad_tipo varchar(40) [not null, note: 'Tipo de entidad afectada (DN-08)']
+  entidad_id bigint [not null, note: 'Identificador de la entidad afectada (DN-08)']
+  solicitado_por_usuario_id bigint [not null, note: 'Quien captura la operación']
+  autorizado_por_usuario_id bigint [note: 'Quien autoriza']
+  estado varchar(10) [not null, note: 'PENDIENTE, AUTORIZADA, RECHAZADA · Estado']
+  motivo varchar(300) [note: 'Motivo']
+  fecha_solicitud timestamptz [not null, note: 'Fecha de la solicitud']
+  fecha_resolucion timestamptz [note: 'Fecha de la resolución']
+  Note: '''Registro de solicitudes y autorizaciones de operaciones. Requisitos: RF-044.1, RN-S11, SRS 4.8.3. Registro inmutable: no.
+- autorizado_por_usuario_id es distinto de solicitado_por_usuario_id (RN-S11).'''
+}
+
+Table auditoria [headercolor: #566573] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  tabla_origen varchar(60) [not null, note: 'Tabla o evento auditado (DN-08)']
+  registro_id bigint [note: 'Registro afectado (DN-08)']
+  usuario_id bigint [note: 'Usuario; nulo si no se identificó']
+  identificador_usuario varchar(60) [note: 'Nombre de usuario intentado en un inicio de sesión fallido']
+  accion varchar(24) [not null, note: 'CREAR, MODIFICAR, BAJA_LOGICA, AUTORIZAR, LOGIN_EXITOSO, LOGIN_FALLIDO, CAMBIO_ROL, CIERRE_PERIODO, REAPERTURA_PERIODO · Acción']
+  fecha timestamptz [not null, note: 'Fecha y hora']
+  valores_anteriores jsonb [note: 'Valores antes del cambio']
+  valores_nuevos jsonb [note: 'Valores después del cambio']
+  Note: '''Bitácora de auditoría de solo escritura. Requisitos: RF-045, RN-S06 a RN-S08. Registro inmutable: sí.
+- Nunca guarda contraseñas ni tokens (RN-S08).'''
+}
+
+// ===== Núcleo compartido =====
+Table notificaciones [headercolor: #7F8C8D] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  canal varchar(5) [not null, note: 'EMAIL, SMS, APP · Canal']
+  usuario_id bigint [note: 'Usuario destinatario']
+  rol_id bigint [note: 'Rol destinatario']
+  destinatario_externo varchar(150) [note: 'Correo o teléfono de un destinatario externo']
+  asunto varchar(200) [not null, note: 'Asunto']
+  cuerpo text [not null, note: 'Contenido']
+  estado varchar(10) [not null, note: 'PENDIENTE, ENVIADA, FALLIDA, LEIDA · Estado']
+  fecha_creacion timestamptz [not null, note: 'Fecha de creación']
+  fecha_envio timestamptz [note: 'Fecha de envío']
+  Note: '''Notificaciones por correo, SMS y en la aplicación. Requisitos: Componente Notificaciones, RF-008, RF-017. Registro inmutable: no.
+- Al menos uno de usuario_id, rol_id y destinatario_externo es no nulo.'''
+}
+
+Table parametros_configuracion [headercolor: #7F8C8D] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  ambito varchar(40) [not null, note: 'Ámbito del parámetro (inventario, ventas, nómina)']
+  clave varchar(100) [not null, note: 'Clave']
+  valor varchar(200) [not null, note: 'Valor']
+  descripcion varchar(200) [note: 'Descripción']
+  indexes {
+    (ambito, clave) [unique]
+  }
+  Note: '''Parámetros configurables del sistema. Requisitos: DA-25, RN-I06, RN-V05, RN-V07. Registro inmutable: no.
+- Único por (ambito, clave).'''
+}
+
+Table secuencias [headercolor: #7F8C8D] {
+  id bigint [pk, increment, not null, note: 'Identificador']
+  tipo_documento varchar(30) [not null, unique, note: 'Tipo de documento numerado']
+  prefijo varchar(10) [note: 'Prefijo del número']
+  ultimo_numero bigint [not null, note: '>= 0 · Último número asignado; se bloquea la fila (AD-14)']
+  Note: '''Numeración consecutiva de documentos. Requisitos: RN-C03, RN-F05, RN-V08, AD-14 del SAD. Registro inmutable: no.'''
+}
+
+// ===== Relaciones =====
+// Gestión Maestra
+Ref: lineas_producto.linea_padre_id > lineas_producto.id
+Ref: lineas_producto.departamento_id > departamentos.id
+Ref: productos.linea_producto_id > lineas_producto.id
+Ref: productos.proveedor_principal_id > proveedores.id
+Ref: historial_precios_proveedor.proveedor_id > proveedores.id
+Ref: historial_precios_proveedor.producto_id > productos.id
+Ref: historial_precios_proveedor.orden_compra_id > ordenes_compra.id
+Ref: historial_precios_proveedor.recepcion_id > recepciones.id
+Ref: clientes.zona_entrega_id > zonas_entrega.id
+Ref: clientes.ejecutivo_ventas_id > empleados.id
+Ref: historial_empleado.empleado_id > empleados.id
+Ref: historial_empleado.departamento_id > departamentos.id
+Ref: zonas_entrega.ruta_entrega_id > rutas_entrega.id
+// Compras
+Ref: requisiciones.creada_por_usuario_id > usuarios.id
+Ref: detalles_requisicion.requisicion_id > requisiciones.id
+Ref: detalles_requisicion.producto_id > productos.id
+Ref: ordenes_compra.proveedor_id > proveedores.id
+Ref: ordenes_compra.requisicion_id > requisiciones.id
+Ref: ordenes_compra.departamento_id > departamentos.id
+Ref: ordenes_compra.creada_por_usuario_id > usuarios.id
+Ref: detalles_oc.orden_compra_id > ordenes_compra.id
+Ref: detalles_oc.producto_id > productos.id
+Ref: recepciones.orden_compra_id > ordenes_compra.id
+Ref: recepciones.almacen_id > almacenes.id
+Ref: recepciones.registrada_por_usuario_id > usuarios.id
+Ref: detalles_recepcion.recepcion_id > recepciones.id
+Ref: detalles_recepcion.detalle_oc_id > detalles_oc.id
+Ref: devoluciones_proveedor.detalle_recepcion_id > detalles_recepcion.id
+Ref: devoluciones_proveedor.registrada_por_usuario_id > usuarios.id
+Ref: cuentas_por_pagar.recepcion_id - recepciones.id
+Ref: pagos_proveedor.cuenta_por_pagar_id > cuentas_por_pagar.id
+Ref: pagos_proveedor.registrado_por_usuario_id > usuarios.id
+// Inventario
+Ref: existencias.producto_id > productos.id
+Ref: existencias.almacen_id > almacenes.id
+Ref: movimientos_inventario.producto_id > productos.id
+Ref: movimientos_inventario.almacen_id > almacenes.id
+Ref: movimientos_inventario.usuario_id > usuarios.id
+Ref: movimientos_inventario.recepcion_id > recepciones.id
+Ref: movimientos_inventario.remision_id > remisiones.id
+Ref: movimientos_inventario.ajuste_inventario_id > ajustes_inventario.id
+Ref: movimientos_inventario.devolucion_proveedor_id > devoluciones_proveedor.id
+Ref: conteos.almacen_id > almacenes.id
+Ref: conteos.usuario_id > usuarios.id
+Ref: detalles_conteo.conteo_id > conteos.id
+Ref: detalles_conteo.producto_id > productos.id
+Ref: ajustes_inventario.almacen_id > almacenes.id
+Ref: ajustes_inventario.producto_id > productos.id
+Ref: ajustes_inventario.detalle_conteo_id > detalles_conteo.id
+Ref: ajustes_inventario.solicitado_por_usuario_id > usuarios.id
+Ref: alertas.producto_id > productos.id
+// Ventas
+Ref: cotizaciones.cliente_id > clientes.id
+Ref: cotizaciones.vendedor_id > empleados.id
+Ref: detalles_cotizacion.cotizacion_id > cotizaciones.id
+Ref: detalles_cotizacion.producto_id > productos.id
+Ref: ordenes_venta.cliente_id > clientes.id
+Ref: ordenes_venta.vendedor_id > empleados.id
+Ref: ordenes_venta.cotizacion_id > cotizaciones.id
+Ref: ordenes_venta.almacen_id > almacenes.id
+Ref: ordenes_venta.creada_por_usuario_id > usuarios.id
+Ref: detalles_ov.orden_venta_id > ordenes_venta.id
+Ref: detalles_ov.producto_id > productos.id
+Ref: remisiones.orden_venta_id > ordenes_venta.id
+Ref: remisiones.almacen_id > almacenes.id
+Ref: remisiones.emitida_por_usuario_id > usuarios.id
+Ref: detalles_remision.remision_id > remisiones.id
+Ref: detalles_remision.detalle_ov_id > detalles_ov.id
+Ref: facturas.remision_id - remisiones.id
+Ref: pagos.factura_id > facturas.id
+Ref: pagos.registrado_por_usuario_id > usuarios.id
+Ref: envios.orden_venta_id > ordenes_venta.id
+Ref: envios.ruta_entrega_id > rutas_entrega.id
+Ref: historial_estados_envio.envio_id > envios.id
+Ref: comisiones_vendedor.empleado_id > empleados.id
+// Contabilidad
+Ref: cuentas_contables.cuenta_padre_id > cuentas_contables.id
+Ref: periodos_contables.cerrado_por_usuario_id > usuarios.id
+Ref: asientos_contables.periodo_contable_id > periodos_contables.id
+Ref: asientos_contables.contraasiento_de_id - asientos_contables.id
+Ref: asientos_contables.usuario_id > usuarios.id
+Ref: partidas_asiento.asiento_id > asientos_contables.id
+Ref: partidas_asiento.cuenta_contable_id > cuentas_contables.id
+Ref: presupuestos.departamento_id > departamentos.id
+Ref: presupuestos.cuenta_contable_id > cuentas_contables.id
+// Nómina y RR. HH. (submódulo)
+Ref: periodos_nomina.calculado_por_usuario_id > usuarios.id
+Ref: recibos_nomina.periodo_nomina_id > periodos_nomina.id
+Ref: recibos_nomina.empleado_id > empleados.id
+Ref: recibos_nomina.departamento_id > departamentos.id
+Ref: asistencias.empleado_id > empleados.id
+Ref: asistencias.registrada_por_usuario_id > usuarios.id
+Ref: vacaciones.empleado_id > empleados.id
+Ref: vacaciones.registrada_por_usuario_id > usuarios.id
+// Seguridad
+Ref: usuarios.empleado_id - empleados.id
+Ref: usuarios.cliente_id > clientes.id
+Ref: usuarios_roles.usuario_id > usuarios.id
+Ref: usuarios_roles.rol_id > roles.id
+Ref: roles_permisos.rol_id > roles.id
+Ref: roles_permisos.permiso_id > permisos.id
+Ref: tokens_renovacion.usuario_id > usuarios.id
+Ref: tokens_renovacion.reemplazado_por_id > tokens_renovacion.id
+Ref: tokens_recuperacion.usuario_id > usuarios.id
+Ref: autorizaciones.solicitado_por_usuario_id > usuarios.id
+Ref: autorizaciones.autorizado_por_usuario_id > usuarios.id
+Ref: auditoria.usuario_id > usuarios.id
+// Núcleo compartido
+Ref: notificaciones.usuario_id > usuarios.id
+Ref: notificaciones.rol_id > roles.id
+
+// ===== Grupos por módulo =====
+TableGroup "Gestión Maestra" {
+  lineas_producto
+  productos
+  proveedores
+  historial_precios_proveedor
+  clientes
+  departamentos
+  empleados
+  historial_empleado
+  almacenes
+  rutas_entrega
+  zonas_entrega
+}
+
+TableGroup "Compras" {
+  requisiciones
+  detalles_requisicion
+  ordenes_compra
+  detalles_oc
+  recepciones
+  detalles_recepcion
+  devoluciones_proveedor
+  cuentas_por_pagar
+  pagos_proveedor
+}
+
+TableGroup "Inventario" {
+  existencias
+  movimientos_inventario
+  conteos
+  detalles_conteo
+  ajustes_inventario
+  alertas
+}
+
+TableGroup "Ventas" {
+  cotizaciones
+  detalles_cotizacion
+  ordenes_venta
+  detalles_ov
+  remisiones
+  detalles_remision
+  facturas
+  pagos
+  envios
+  historial_estados_envio
+  comisiones_vendedor
+}
+
+TableGroup "Contabilidad" {
+  cuentas_contables
+  periodos_contables
+  asientos_contables
+  partidas_asiento
+  presupuestos
+}
+
+TableGroup "Nómina y RR. HH. (submódulo)" {
+  periodos_nomina
+  recibos_nomina
+  asistencias
+  vacaciones
+  dias_vacaciones_antiguedad
+}
+
+TableGroup "Seguridad" {
+  usuarios
+  roles
+  permisos
+  usuarios_roles
+  roles_permisos
+  tokens_renovacion
+  tokens_recuperacion
+  autorizaciones
+  auditoria
+}
+
+TableGroup "Núcleo compartido" {
+  notificaciones
+  parametros_configuracion
+  secuencias
+}

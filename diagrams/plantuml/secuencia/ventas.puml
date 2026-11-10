@@ -1,0 +1,94 @@
+@startuml ventas
+title Vista de procesos — Flujo B: pedido a cobro (con pedido desde el portal)
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor "Cliente (portal)" as CL
+actor "Almacenista" as AL
+actor "Finanzas" as FI
+participant "Portal de clientes\n(Angular /portal)" as POR
+participant "Ventas\n(Servicios REST)" as VR
+participant "Seguridad\n(Autenticación)" as SEG
+participant "Ventas\n(Lógica de negocio)" as VN
+participant "Gestión Maestra" as MAE
+participant "Inventario" as INV
+participant "Contabilidad" as CON
+participant "TransportistaGateway\n(simulado)" as TRA
+participant "Notificaciones" as NOT
+database "PostgreSQL" as DB
+
+== 1. Pedido desde el portal (RF-027.3) ==
+CL -> POR : enviar pedido
+POR -> VR : POST /api/v1/portal/pedidos (Bearer JWT)
+VR -> SEG : validar token y rol CLIENTE;\nresolver el cliente del usuario
+SEG --> VR : cliente autorizado
+VR -> VN : crearPedido(cliente, líneas, canal=PORTAL)
+VN -> MAE : precios y datos de producto y cliente
+VN -> INV : consultar disponibilidad por línea (RF-022)
+alt línea sin disponibilidad (RN-V02)
+  VN --> VR : rechazo con la disponibilidad real
+  VR --> POR : 409 pedido rechazado
+else disponibilidad suficiente
+  VN -> VN : calcular descuentos e impuestos\n(estrategias, RN-V04)
+  VN -> VN : calcular crédito disponible (RN-V06, RN-V07)
+  alt excede el crédito o hay facturas vencidas
+    VN --> VR : rechazo por crédito
+    VR --> POR : 409 con mensaje claro (CA-027.3-2)
+  else dentro del crédito
+    VN -> DB : INSERT orden de venta (CONFIRMADA); precio fijado (RN-V01);\nalmacén de despacho asignado
+    VN -> INV : <<evento síncrono>> OrdenConfirmada
+    INV -> DB : bloqueo de existencia; reserva
+    alt la reserva falla por concurrencia
+      INV --> VN : existencia insuficiente
+      VN --> VR : rollback de la confirmación (CA-014-4)
+    else reserva correcta
+      VR --> POR : 201 pedido confirmado
+    end
+  end
+end
+
+== 2. Remisión y factura (RF-023) ==
+AL -> VR : POST /api/v1/remisiones (orden CONFIRMADA)
+VR -> VN : emitirRemision(orden, almacén)
+VN -> DB : INSERT remisión; orden REMITIDA
+VN -> INV : <<evento síncrono>> RemisionEmitida
+INV -> DB : movimiento SALIDA (VENTA); libera reserva;\nevalúa umbral mínimo
+VN -> CON : <<evento síncrono>> RemisionEmitida
+CON -> DB : asiento de costo:\ncargo Costo de ventas, abono Inventarios
+VN -> VN : fábrica de documentos genera la factura\n(numeración, vencimiento, leyenda RN-V09)
+VN -> DB : INSERT factura
+VN -> CON : <<evento síncrono>> FacturaEmitida
+CON -> DB : asiento de venta:\ncargo Clientes, abono Ventas e IVA trasladado
+note over VN, DB
+  Remisión, salida, asientos y factura se confirman
+  en una sola transacción (RN-F02).
+end note
+
+== 3. Envío y seguimiento (RF-026) ==
+VN -> TRA : crearEnvio(orden, dirección, ruta)
+TRA --> VN : envío PENDIENTE
+VN -> NOT : <<evento asíncrono tras commit>> aviso al cliente
+loop simulación controlada (tarea programada)
+  TRA --> VN : estado EN_RUTA, ENTREGADO o INCIDENCIA
+  VN -> NOT : <<evento asíncrono>> notificación de cambio de estado
+end
+
+== 4. Pago (RF-025.1) ==
+FI -> VR : POST /api/v1/pagos (factura, monto, medio)
+VR -> VN : registrarPago(factura, monto)
+alt monto mayor al saldo
+  VN --> VR : rechazo (CA-025.1-2)
+else monto válido
+  VN -> DB : INSERT pago; factura PARCIAL o PAGADA
+  VN -> CON : <<evento síncrono>> PagoRegistrado
+  CON -> DB : asiento de cobro:\ncargo Bancos y caja, abono Clientes
+  VN -> VN : recalcular crédito disponible
+  VR --> FI : 201 pago registrado
+end
+
+== 5. Consulta del cliente (RF-027.4) ==
+CL -> POR : consultar pedidos, facturas y saldo
+POR -> VR : GET /api/v1/portal/pedidos y /portal/facturas
+VR --> POR : solo datos del propio cliente (RN-V13)
+@enduml
