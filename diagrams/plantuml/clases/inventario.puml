@@ -41,12 +41,16 @@ class Conteo {
   - claseAbc : String
   - estado : EstadoConteo
   --
+  + agregarDetalle(detalle : DetalleConteo)
+  + capturar()
   + cerrar()
 }
 class DetalleConteo {
   - cantidadSistema : Integer
   - cantidadContada : Integer
   --
+  + capturar(cantidadContada : Integer)
+  + estaCapturado() : Boolean
   + diferencia() : Integer
 }
 class Alerta {
@@ -95,22 +99,22 @@ enum EstadoAlerta {
   ACTIVA
   RESUELTA
 }
-Existencia "*" ..> "1" Producto : ref. por id
-Existencia "*" ..> "1" Almacen : ref. por id
-MovimientoInventario "*" ..> "1" Producto
-MovimientoInventario "*" ..> "1" Almacen
+Existencia "*" --> "1" Producto
+Existencia "*" --> "1" Almacen
+MovimientoInventario "*" ..> "1" Producto : ref. por id
+MovimientoInventario "*" ..> "1" Almacen : ref. por id
 MovimientoInventario ..> Existencia : actualiza
 MovimientoInventario ..> Recepcion : origen (COMPRA)
 MovimientoInventario ..> Remision : origen (VENTA)
 MovimientoInventario ..> DevolucionProveedor : origen (DEVOLUCION_COMPRA)
 MovimientoInventario "*" --> "0..1" AjusteInventario : origen (AJUSTE)
-AjusteInventario "*" ..> "1" Producto
-AjusteInventario "*" ..> "1" Almacen
+AjusteInventario "*" --> "1" Producto
+AjusteInventario "*" --> "1" Almacen
 AjusteInventario "*" --> "0..1" DetalleConteo : origina
 Conteo "1" *-- "1..*" DetalleConteo
-Conteo "*" ..> "1" Almacen
-DetalleConteo "*" ..> "1" Producto
-Alerta "*" ..> "1" Producto
+Conteo "*" --> "1" Almacen
+DetalleConteo "*" --> "1" Producto
+Alerta "*" --> "1" Producto
 MovimientoInventario --> TipoMovimiento
 MovimientoInventario --> MotivoMovimiento
 AjusteInventario --> TipoAjuste
