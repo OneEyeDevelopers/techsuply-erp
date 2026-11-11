@@ -1,60 +1,33 @@
 @startuml despliegue
-title Vista de despliegue — TechSupply ERP (Docker Compose)
+title Vista de despliegue — TechSupply ERP
 skinparam shadowing false
 skinparam defaultTextAlignment center
 
 node "Estación de trabajo del usuario" as WS {
-  artifact "Navegador web\n(Chrome, Firefox o Edge)" as BR
-  node "Lector de códigos de barras USB\n(se comporta como teclado)" as LEC <<hardware real>>
+  artifact "Cliente HTTP\n(navegador con Swagger UI)" as BR
 }
 
-node "Servidor Docker\n(Docker Compose)" as HOST {
+node "Servidor" as HOST {
 
-  node "frontend (contenedor)" as CF {
-    artifact "Nginx\n(TLS 1.2 o superior, proxy inverso)" as NGX
-    artifact "Aplicación Angular compilada\n(aplicación interna y /portal)" as ANG
-  }
-
-  node "backend (contenedor)" as CB {
-    artifact "TechSupply ERP\n(Spring Boot, monolito modular)" as APPJAR
+  node "backend (contenedor Docker,\neclipse-temurin:25-jre)" as CB {
+    artifact "TechSupply ERP\n(Spring Boot, monolito modular)\napp.jar" as APPJAR
     component "Swagger UI y OpenAPI 3" as SWG
     component "TransportistaGateway\n(adaptador simulado)" as TRA <<simulado>>
     component "NotificadorSms\n(adaptador simulado)" as SMS <<simulado>>
-    component "Tareas programadas\n(simulación de envíos, obsolescencia)" as JOB
   }
 
-  node "db (contenedor)" as CD {
-    database "PostgreSQL\n(esquema ERP, auditoría)" as PG
+  node "PostgreSQL" as CD {
+    database "techsupply_erp\n(database_creation.sql y seeder.sql)" as PG
   }
-
-  node "mailpit (contenedor, desarrollo)" as CM {
-    artifact "Servidor SMTP de pruebas" as MP
-  }
-
-  storage "Volumen de datos\nde PostgreSQL" as VOL
 }
 
-BR --> NGX : HTTPS 443
-LEC --> BR : eventos de teclado (USB)
-NGX --> ANG : sirve archivos estáticos
-NGX --> APPJAR : HTTP /api/v1 (red interna de Docker)
-APPJAR --> PG : JDBC 5432 (usuario de aplicación)
-APPJAR --> MP : SMTP 1025
+BR --> APPJAR : HTTP 8080 /api/v1 (Bearer JWT)
+APPJAR --> PG : JDBC 5432 (DB_URL, DB_USERNAME, DB_PASSWORD)
 APPJAR ..> TRA
 APPJAR ..> SMS
 APPJAR ..> SWG
-APPJAR ..> JOB
-PG --> VOL
-
-note bottom of HOST
-  SAT: no hay conexión. Los reportes de IVA y retenciones
-  son documentos internos en PDF y CSV (SRS 4.5, DA-09).
-  Migraciones Flyway: las ejecuta el usuario migrador al arrancar el backend.
-  Pruebas de carga con k6: se ejecutan fuera del runtime, contra este mismo entorno.
-end note
 
 legend right
-  <<simulado>> = elemento establecido como simulación por el SRS (DA-08).
-  Todo lo demás es real dentro del alcance del proyecto.
+  <<simulado>> = adaptador que simula la integración externa.
 endlegend
 @enduml
