@@ -28,26 +28,27 @@ package "Observer: eventos de dominio (comun.eventos)" {
   }
 }
 
-package "Escuchas síncronas (misma transacción)" {
+package "Escuchas síncronas (@EventListener)" {
   class EscuchaInventario <<síncrono>>
   class EscuchaContabilidad <<síncrono>>
   class EscuchaCompras <<síncrono>>
 }
-package "Escuchas asíncronas (tras el commit)" {
-  class EscuchaNotificaciones <<asíncrono>>
+package "Escuchas tras el commit (AFTER_COMMIT)" {
+  class EscuchaNotificaciones <<tras commit>>
+  class ServicioNotificacionesAsync <<@Async>>
 }
 
 PublicadorEventos ..> EventoDominio : publica
-EscuchaCompras ..> StockBajoDetectado : crea requisición
-EscuchaInventario ..> RecepcionConfirmada : entrada
-EscuchaInventario ..> OrdenConfirmada : reserva
-EscuchaInventario ..> RemisionEmitida : salida
-EscuchaContabilidad ..> RecepcionConfirmada : asiento
-EscuchaContabilidad ..> RemisionEmitida : asiento de costo
-EscuchaContabilidad ..> FacturaEmitida : asiento de venta
-EscuchaContabilidad ..> PagoRegistrado : asiento de cobro
-EscuchaContabilidad ..> NominaAprobada : asiento
-EscuchaContabilidad ..> NominaPagada : asiento
+EscuchaCompras ..> StockBajoDetectado
+EscuchaInventario ..> RecepcionConfirmada
+EscuchaInventario ..> OrdenConfirmada
+EscuchaInventario ..> RemisionEmitida
+EscuchaContabilidad ..> RecepcionConfirmada
+EscuchaContabilidad ..> RemisionEmitida
+EscuchaContabilidad ..> FacturaEmitida
+EscuchaContabilidad ..> PagoRegistrado
+EscuchaContabilidad ..> NominaAprobada
+EscuchaContabilidad ..> NominaPagada
 EscuchaNotificaciones ..> StockBajoDetectado : alerta
 EscuchaNotificaciones ..> RecepcionConfirmada : aviso
 
@@ -57,7 +58,7 @@ package "Adapter: puertos y adaptadores" {
     + consultarEstado(referencia : String) : EstadoEnvio
     + cancelarEnvio(referencia : String)
   }
-  class TransportistaSimulado <<simulado>>
+  class TransportistaGatewaySimulado <<simulado>>
   interface NotificadorEmail <<puerto>> {
     + enviar(destinatario : String, asunto : String, cuerpo : String)
   }
@@ -71,10 +72,10 @@ package "Adapter: puertos y adaptadores" {
   }
   class NotificadorAppInterno
   interface GeneradorPdf <<puerto>> {
-    + generar(plantilla : String, datos : Object) : byte[]
+    + generar(plantilla : String, modelo : Object) : byte[]
   }
   class GeneradorPdfHtml
-  TransportistaGateway <|.. TransportistaSimulado
+  TransportistaGateway <|.. TransportistaGatewaySimulado
   NotificadorEmail <|.. NotificadorEmailSmtp
   NotificadorSms <|.. NotificadorSmsSimulado
   NotificadorApp <|.. NotificadorAppInterno
@@ -83,15 +84,16 @@ package "Adapter: puertos y adaptadores" {
 
 class ServicioEnvios <<servicio de Ventas>>
 class ServicioNotificaciones <<componente Notificaciones>>
-class GeneradorDocumentos <<componente Generador de reportes>>
+class GeneradorDocumentos <<servicio de Reportería>>
 ServicioEnvios --> TransportistaGateway
-ServicioNotificaciones --> NotificadorEmail
 ServicioNotificaciones --> NotificadorSms
 ServicioNotificaciones --> NotificadorApp
 GeneradorDocumentos --> GeneradorPdf
 EscuchaNotificaciones --> ServicioNotificaciones
+ServicioNotificacionesAsync --> NotificadorSms
+ServicioNotificacionesAsync --> NotificadorApp
 
-note bottom of TransportistaSimulado
+note bottom of TransportistaGatewaySimulado
   Elementos simulados establecidos por el SRS (DA-08).
   Se reemplazan implementando el puerto con otro adaptador.
 end note
