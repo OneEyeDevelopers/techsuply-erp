@@ -37,18 +37,20 @@ package "Strategy: ventas" {
 package "Strategy: contabilidad y nómina" {
   interface ReglaContable <<Strategy>> {
     + soporta(evento : EventoContable) : Boolean
-    + generarPartidas(evento : EventoContable) : List<PartidaAsiento>
+    + generarPartidas(evento : EventoContable) : List<PartidaContableEvento>
   }
+  abstract class ReglaContableBase
   class ReglaRecepcionCompra
   class ReglaFacturaVenta
   class ReglaCostoVenta
   class ReglaCobroCliente
   class ReglaNomina
-  ReglaContable <|.. ReglaRecepcionCompra
-  ReglaContable <|.. ReglaFacturaVenta
-  ReglaContable <|.. ReglaCostoVenta
-  ReglaContable <|.. ReglaCobroCliente
-  ReglaContable <|.. ReglaNomina
+  ReglaContable <|.. ReglaContableBase
+  ReglaContableBase <|-- ReglaRecepcionCompra
+  ReglaContableBase <|-- ReglaFacturaVenta
+  ReglaContableBase <|-- ReglaCostoVenta
+  ReglaContableBase <|-- ReglaCobroCliente
+  ReglaContableBase <|-- ReglaNomina
   interface CalculoNomina <<Strategy>> {
     + calcular(empleado : Empleado, periodo : PeriodoNomina) : ReciboNomina
   }
@@ -79,13 +81,12 @@ ServicioOrdenesVenta --> CalculadoraComision
 ServicioContabilizacion --> FabricaAsientos
 FabricaAsientos --> ReglaContable : elige según el evento
 FabricaDocumentosVenta ..> Secuencia : numeración consecutiva
-FabricaAsientos ..> Secuencia
 ServicioNomina --> CalculoNomina
 ServicioReportes --> ExportadorReporte
 
 note bottom of FabricaAsientos
-  Concentra las invariantes del asiento:
-  balanceado, periodo abierto y referencia al origen.
-  Una regla contable por cada evento de la tabla 4.5.2 del SRS.
+  Elige la regla según el origen del evento y crea el Asiento,
+  que valida el balance y el periodo abierto.
+  Número del asiento: <origen>-<origenId>.
 end note
 @enduml

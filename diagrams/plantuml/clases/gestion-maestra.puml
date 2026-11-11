@@ -17,6 +17,7 @@ class Producto {
   - codigoAnterior : String
   - activo : Boolean
   --
+  + actualizarDatos(...)
   + darDeBaja()
   + margen(costoPromedio : BigDecimal) : BigDecimal
 }
@@ -40,6 +41,8 @@ class Proveedor {
   - activo : Boolean
   --
   + registrarPrecio(producto : Producto, precio : BigDecimal)
+  + actualizarDatos(nombre : String, diasCredito : Integer)
+  + darDeBaja()
 }
 class HistorialPrecioProveedor {
   - precio : BigDecimal
@@ -89,6 +92,9 @@ class Almacen {
   - ubicacion : String
   - capacidad : Integer
   - activo : Boolean
+  --
+  + actualizarDatos(codigo : String, nombre : String, capacidad : Integer)
+  + darDeBaja()
 }
 class RutaEntrega {
   - codigo : String
@@ -113,6 +119,7 @@ Cliente "*" --> "0..1" ZonaEntrega
 Cliente "*" --> "0..1" Empleado : ejecutivo asignado
 RutaEntrega "1" o-- "*" ZonaEntrega
 note bottom of HistorialEmpleado
-  El salario se guarda cifrado (pgcrypto, RN-M06).
+  El salario se guarda cifrado en la aplicación
+  (AES-GCM, SalarioCifradoConverter, RN-M06).
 end note
 @enduml
