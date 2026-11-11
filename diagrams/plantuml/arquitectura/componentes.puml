@@ -5,11 +5,6 @@ skinparam componentStyle rectangle
 skinparam packageStyle rectangle
 skinparam defaultTextAlignment center
 
-package "frontend/ (Angular + TypeScript)" as FE {
-  component "Aplicación interna\n(núcleo, compartido y\nfuncionalidades por módulo)" as APP
-  component "Portal de clientes\n(/portal, carga diferida)" as POR
-}
-
 package "backend/ (Spring Boot — monolito modular)" as BE {
 
   rectangle "Módulos de negocio" as MOD {
@@ -40,67 +35,62 @@ package "backend/ (Spring Boot — monolito modular)" as BE {
     component "Excepciones, configuración\ny tipos comunes" as CFG
   }
 
+  package "Integración (integracion/eventos)" as INT {
+    component "Escuchas de eventos" as ESC
+  }
+
   package "Puertos y adaptadores" as ADP {
     component "TransportistaGateway\n<<simulado>>" as TRA
     component "NotificadorEmail" as NEM
     component "NotificadorSms\n<<simulado>>" as NSM
     component "NotificadorApp" as NAP
-    component "GeneradorPdf" as PDF
+    component "GeneradorPdf\n(GeneradorPdfHtml en reporteria)" as PDF
   }
 }
 
-database "PostgreSQL\n(database/ — migraciones Flyway)" as DB
-cloud "Servidor SMTP\n(Mailpit en desarrollo)" as SMTP
+database "PostgreSQL\n(database/ — scripts SQL)" as DB
 
-' ---------- Frontend hacia backend ----------
-APP --> MOD : API REST /api/v1
-POR --> VEN : API REST /api/v1/portal
-
-' ---------- Dependencias síncronas entre módulos (fachadas públicas) ----------
+' Dependencias entre módulos (entidades y repositorios)
 COM --> MAE
+COM --> INV : existencias y movimientos
+COM --> SEG
 INV --> MAE
 VEN --> MAE
+VEN --> SEG
+CON --> MAE
+CON --> SEG
 NOM --> MAE
+NOM --> SEG
 SEG --> MAE
-VEN --> INV : disponibilidad
-COM --> CON : presupuesto
-REP ..> MAE : puertos de consulta
-REP ..> COM
-REP ..> INV
-REP ..> VEN
-REP ..> CON
-REP ..> NOM
-REP ..> SEG
 
-' ---------- Eventos de dominio ----------
-MOD ..> EVT : publican y escuchan
+' Eventos
+CON ..> EVT : EventoContable
+ESC ..> EVT : escuchan
+ESC --> NOT
 
-' ---------- Uso de componentes reutilizables ----------
-MOD --> CRUD
-MOD --> VAL
-MOD --> BUS
-MOD --> AUD
-MOD --> NOT
+' Componentes reutilizables
+MAE --> CRUD
+MAE --> VAL
+MAE --> AUD
+MAE --> BUS
+COM --> BUS
+SEG --> AUT : adaptador UsuarioSesionPort
+SEG --> AUD : adaptador RegistroAuditoriaPort
+SEG --> NOT : adaptador NotificacionPort
 REP --> GEN
-VEN --> GEN
-COM --> GEN
-SEG --> AUT
 
-' ---------- Adaptadores ----------
+' Adaptadores
 VEN --> TRA
-NOT --> NEM
 NOT --> NSM
 NOT --> NAP
 GEN --> PDF
 
-' ---------- Persistencia e integraciones ----------
+' Persistencia
 MOD --> DB : JPA / Hibernate
-AUD --> DB
-NEM --> SMTP : SMTP
 
 note right of MOD
   Las dependencias entre módulos son acíclicas.
-  Los demás intercambios se hacen con eventos
-  definidos en "Contratos de eventos de dominio".
+  Solo ComprasApi tiene implementación; los módulos
+  usan directamente entidades y repositorios ajenos.
 end note
 @enduml
