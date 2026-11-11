@@ -7,20 +7,19 @@ skinparam rectangle {
 }
 skinparam defaultTextAlignment center
 
-rectangle "1. Presentación\n(frontend/ — Angular + TypeScript)" as L1 #E8F1FB {
-  rectangle "Aplicación interna\n(funcionalidades por módulo,\nguards por rol, interceptores)" as APP
-  rectangle "Portal de clientes\n(/portal, carga diferida)" as POR
+rectangle "1. Presentación\n(clientes de la API)" as L1 #E8F1FB {
+  rectangle "Swagger UI\n(springdoc, /swagger-ui.html)" as SWG
 }
 
 rectangle "2. Servicios REST\n(backend/ — rest)" as L2 #EAF6EA {
-  rectangle "Controladores por módulo\n(/api/v1 y /api/v1/portal)" as CTRL
-  rectangle "Seguridad HTTP\n(filtro JWT, autorización por rol)" as SEC
+  rectangle "Controladores por módulo\n(/api/v1: Gestión Maestra y Compras)" as CTRL
+  rectangle "Seguridad HTTP\n(filtro JWT, autenticación obligatoria)" as SEC
   rectangle "DTO, mapeadores y validación\nde entrada" as DTO
   rectangle "Manejo uniforme de errores\ny contrato OpenAPI 3" as ERR
 }
 
 rectangle "3. Lógica de negocio\n(backend/ — negocio)" as L3 #FFF6DD {
-  rectangle "Servicios de módulo\n(Gestión Maestra, Compras, Inventario,\nVentas, Contabilidad, Nómina y RR. HH.,\nReportería, Seguridad)" as SRV
+  rectangle "Servicios de módulo\n(Gestión Maestra, Compras)" as SRV
   rectangle "Reglas, fábricas y estrategias" as REG
   rectangle "Eventos de dominio\n(publicadores y escuchas)" as EVT
   rectangle "Componentes reutilizables\n(Autenticación, Búsqueda avanzada,\nGenerador de reportes, Auditoría,\nNotificaciones, Validación, CRUD)" as CMP
@@ -30,25 +29,22 @@ rectangle "3. Lógica de negocio\n(backend/ — negocio)" as L3 #FFF6DD {
 rectangle "4. Acceso a datos\n(backend/ — datos)" as L4 #F8E8F3 {
   rectangle "Repositorios Spring Data JPA\n(DAO/Repository)" as REPO
   rectangle "Especificaciones de consulta\ny paginación" as SPEC
-  rectangle "Transacciones y bloqueos\n(@Transactional, bloqueo pesimista\nen existencias y secuencias)" as TX
-  rectangle "Caché en memoria\n(indicadores de dashboard)" as CACHE
+  rectangle "Transacciones y bloqueos\n(@Transactional, bloqueo optimista\n@Version en existencias)" as TX
 }
 
 rectangle "5. Persistencia\n(database/ — PostgreSQL)" as L5 #EDEDED {
   rectangle "Esquema relacional normalizado (3FN)\nclaves foráneas y restricciones" as ESQ
-  rectangle "Migraciones Flyway\n(creación e inicialización)" as MIG
-  rectangle "Roles de base de datos\n(migrador y aplicación)" as ROL
+  rectangle "Scripts SQL\n(database_creation.sql y seeder.sql)" as MIG
 }
 
-L1 -down-> L2 : HTTPS · JSON · JWT
+L1 -down-> L2 : HTTP · JSON · JWT
 L2 -down-> L3 : invoca servicios
 L3 -down-> L4 : usa repositorios
 L4 -down-> L5 : JPA / Hibernate · JDBC
 
 note right of L3
-  Cada módulo atraviesa las cinco capas
-  (corte vertical). La capa 3 de un módulo
-  solo llama a otro módulo mediante su
-  fachada pública o mediante eventos.
+  Cada módulo se organiza en los paquetes
+  api, rest, negocio, datos y dominio
+  (corte vertical).
 end note
 @enduml
