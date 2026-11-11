@@ -11,6 +11,7 @@ class Requisicion {
   - estado : EstadoRequisicion
   - motivoRechazo : String
   --
+  + agregarDetalle(detalle : DetalleRequisicion)
   + aprobar(usuario : Usuario)
   + rechazar(usuario : Usuario, motivo : String)
   + convertirEnOrden() : OrdenCompra
@@ -24,15 +25,21 @@ class OrdenCompra {
   - estado : EstadoOrdenCompra
   - total : BigDecimal
   --
+  + agregarDetalle(detalle : DetalleOC)
+  + enviar()
   + emitir()
   + cancelar()
   + calcularTotal() : BigDecimal
+  + agregarRecepcion(recepcion : Recepcion)
+  + actualizarEstadoRecepcion()
 }
 class DetalleOC {
   - cantidad : Integer
   - precioUnitario : BigDecimal
   - tasaIva : BigDecimal
   --
+  + subtotal() : BigDecimal
+  + importeIva() : BigDecimal
   + cantidadPendiente() : Integer
 }
 class Recepcion {
@@ -40,6 +47,7 @@ class Recepcion {
   - fecha : Instant
   - estado : EstadoRecepcion
   --
+  + agregarDetalle(detalle : DetalleRecepcion)
   + requiereAutorizacion() : Boolean
   + confirmar()
 }
@@ -59,7 +67,9 @@ class CuentaPorPagar {
   - monto : BigDecimal
   - fechaEmision : LocalDate
   - fechaVencimiento : LocalDate
+  - estado : EstadoCuentaPorPagar
   --
+  + registrarPago(pago : PagoProveedor)
   + saldo() : BigDecimal
   + estado() : EstadoCuentaPorPagar
 }
@@ -82,6 +92,7 @@ enum EstadoRequisicion {
 }
 enum EstadoOrdenCompra {
   BORRADOR
+  ENVIADA
   EMITIDA
   PARCIALMENTE_RECIBIDA
   RECIBIDA
@@ -89,6 +100,7 @@ enum EstadoOrdenCompra {
 }
 enum EstadoRecepcion {
   PENDIENTE_AUTORIZACION
+  RECIBIDA
   CONFIRMADA
 }
 enum EstadoCalidad {
@@ -108,27 +120,30 @@ enum MedioPago {
   TARJETA
 }
 Requisicion "1" *-- "1..*" DetalleRequisicion
-DetalleRequisicion "*" ..> "1" Producto : ref. por id
-Requisicion "*" ..> "1" Usuario : creada por
+DetalleRequisicion "*" --> "1" Producto
+Requisicion "*" --> "1" Usuario : creada por
 OrdenCompra "*" ..> "1" Proveedor : ref. por id
 OrdenCompra "*" --> "0..1" Requisicion : origen
-OrdenCompra "*" ..> "1" Departamento : imputación
+OrdenCompra "*" ..> "1" Departamento : ref. por id
+OrdenCompra "*" ..> "1" Usuario : creada por (ref. por id)
 OrdenCompra "1" *-- "1..*" DetalleOC
-DetalleOC "*" ..> "1" Producto : ref. por id
+DetalleOC "*" --> "1" Producto
 Recepcion "*" --> "1" OrdenCompra
-Recepcion "*" ..> "1" Almacen : ref. por id
+Recepcion "*" --> "1" Almacen
 Recepcion "1" *-- "1..*" DetalleRecepcion
 DetalleRecepcion "*" --> "1" DetalleOC
 DevolucionProveedor "*" --> "1" DetalleRecepcion
 CuentaPorPagar "0..1" --> "1" Recepcion
 PagoProveedor "*" --> "1" CuentaPorPagar
+PagoProveedor "*" --> "1" Usuario : registrado por
 Requisicion --> EstadoRequisicion
 OrdenCompra --> EstadoOrdenCompra
 Recepcion --> EstadoRecepcion
 DetalleRecepcion --> EstadoCalidad
 PagoProveedor --> MedioPago
+CuentaPorPagar --> EstadoCuentaPorPagar
 note bottom of CuentaPorPagar
-  El proveedor, el saldo y el estado se derivan
-  de la recepción, los pagos y las devoluciones.
+  El estado se guarda (inicia en PENDIENTE);
+  saldo() y estado() se calculan con los pagos.
 end note
 @enduml

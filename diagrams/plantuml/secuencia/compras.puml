@@ -1,96 +1,66 @@
 @startuml compras
-title Vista de procesos — Flujo A: compra a pago
+title Vista de procesos — Compras: orden de compra y recepción
 skinparam shadowing false
 skinparam sequenceMessageAlign left
 autonumber
 
-actor "Almacenista" as AL
-actor "Gerente de compras" as GC
-participant "Angular\n(Presentación)" as UI
-participant "Compras\n(Servicios REST)" as CR
-participant "Compras\n(Lógica de negocio)" as CN
-participant "Inventario" as INV
-participant "Gestión Maestra" as MAE
-participant "Contabilidad" as CON
-participant "Notificaciones" as NOT
-participant "Auditoría" as AUD
+actor "Usuario autenticado\n(Bearer JWT)" as U
+participant "Compras (Servicios REST)\nOrdenCompraController" as CR
+participant "Compras (Lógica de negocio)\nOrdenCompraService" as CN
+participant "Gestión Maestra\n(repositorios)" as MAE
+participant "Inventario\n(repositorios)" as INV
 database "PostgreSQL" as DB
 
-== 1. Detección de stock bajo (RF-008) ==
-note over INV
-  Origen: una salida de inventario (por ejemplo, la remisión
-  de una venta) deja la existencia total en el umbral mínimo o por debajo.
+note over U, CR
+  FiltroAutenticacionJwt valida el token antes de llegar al controlador.
 end note
-INV -> CN : <<evento síncrono>> StockBajoDetectado(producto)
-CN -> CN : verificar que no exista requisición\nPENDIENTE o APROBADA (RN-C02)
-CN -> DB : INSERT requisición (PENDIENTE)
-CN -> NOT : <<evento asíncrono tras commit>> alerta en la aplicación\nal gerente de compras
 
-== 2. Aprobación de la requisición (RF-008.1) ==
-GC -> UI : aprobar o rechazar requisición
-UI -> CR : PUT /api/v1/requisiciones/{id}/aprobacion
-CR -> CN : aprobar(id, usuario)
-alt rechazo sin motivo
-  CN --> CR : error de validación (motivo obligatorio)
-else aprobación o rechazo con motivo
-  CN -> DB : UPDATE requisición (APROBADA o RECHAZADA)
-  CN --> CR : requisición actualizada
+== 1. Crear orden de compra ==
+U -> CR : POST /api/v1/ordenes-compra\n(proveedorId, detalles)
+CR -> CN : crear(OrdenCompraInputDto)
+CN -> MAE : ProveedorRepository.findById(proveedorId)
+loop por cada detalle
+  CN -> MAE : ProductoRepository.findById(productoId)
+  CN -> CN : agregar DetalleOC (precio de la petición,\ntasa de IVA del producto); recalcular total
 end
-CR --> UI : 200
+CN -> CN : número "OC-" + UUID; orden.enviar() → ENVIADA
+CN -> DB : INSERT orden y detalles
+CN --> CR : OrdenCompraRespuesta (OrdenCompraMapper)
+CR --> U : 200
 
-== 3. Generación y emisión de la orden de compra (RF-009) ==
-GC -> UI : generar orden desde requisición aprobada
-UI -> CR : POST /api/v1/ordenes-compra
-CR -> CN : crearDesdeRequisicion(id)
-CN -> MAE : proveedor principal y último precio histórico
-MAE --> CN : proveedor, precio
-CN -> DB : INSERT orden (BORRADOR); requisición CONVERTIDA
-CR --> UI : 201 orden en borrador
-
-GC -> UI : emitir orden
-UI -> CR : POST /api/v1/ordenes-compra/{id}/emision
-CR -> CN : emitir(id)
-CN -> CON : consultar presupuesto del departamento (RF-033)
-alt presupuesto excedido al 100 %
-  CN --> CR : requiere autorización de Finanzas (RN-F10)
-else dentro del presupuesto
-  CN -> DB : UPDATE orden (EMITIDA); numeración consecutiva
-  CN -> MAE : registrar precio en el histórico del proveedor
-  CN -> CON : <<evento síncrono>> OrdenCompraEmitida\n(presupuesto comprometido)
-  CN -> NOT : <<evento asíncrono tras commit>> OrdenCompraEmitida\n(PDF y correo al proveedor)
-  CR --> UI : 200 orden emitida
+== 2. Emitir orden ==
+U -> CR : POST /api/v1/ordenes-compra/{id}/emitir
+CR -> CN : emitirComoRespuesta(id)
+CN -> DB : SELECT orden
+CN -> CN : ReglasOrdenCompra.validarEmision(orden)
+alt orden en BORRADOR y con detalles
+  CN -> DB : UPDATE orden (EMITIDA)
+  CR --> U : 200 OrdenCompraRespuesta
+else otro estado
+  CN --> CR : IllegalStateException
+  CR --> U : 500 (GlobalExceptionHandler)
 end
 
-== 4. Recepción de bienes (RF-010) ==
-AL -> UI : registrar recepción contra la orden
-UI -> CR : POST /api/v1/recepciones
-CR -> CN : registrar(recepción)
-CN -> CN : validar cantidad ≤ pendiente + tolerancia (RN-C06)
-CN -> CN : verificar estado de calidad por línea
-alt precio recibido distinto del precio de la orden
-  CN --> CR : recepción PENDIENTE_AUTORIZACION: requiere al gerente de compras (RN-C07)
-  GC -> UI : autorizar diferencia de precio
-  UI -> CR : POST /api/v1/recepciones/{id}/autorizacion
-  note right of CN
-    La autorización la da un usuario distinto
-    del que capturó la recepción (RN-S11).
-  end note
+== 3. Registrar recepción (una transacción) ==
+U -> CR : POST /api/v1/ordenes-compra/{id}/recepciones\n(almacenId, detalles)
+CR -> CN : recibir(id, RecepcionInputDto)
+CN -> DB : SELECT orden (rechaza CANCELADA o RECIBIDA)
+CN -> MAE : AlmacenRepository.findById; ProveedorRepository.findById
+CN -> CN : validar cada línea: pertenece a la orden,\nno repetida, cantidad ≤ cantidadPendiente()
+CN -> DB : INSERT recepción "REC-" + UUID (RECIBIDA)\ny detalles ACEPTADA al precio de la orden
+loop por cada línea recibida
+  CN -> INV : ExistenciaRepository.findByProductoAndAlmacen\n(o nueva existencia)
+  CN -> CN : registrarEntrada(cantidad, precio):\ncosto promedio ponderado
+  CN -> INV : save(Existencia); save(MovimientoInventario\nENTRADA, COMPRA, recepcionId)
 end
+CN -> DB : INSERT cuenta por pagar (monto con IVA,\nvence hoy + días de crédito del proveedor)
+CN -> DB : UPDATE orden (PARCIALMENTE_RECIBIDA o RECIBIDA)
+CR --> U : 201 RecepcionRespuesta
 
-== 5. Confirmación: una sola transacción (RN-F02) ==
-CN -> DB : INSERT recepción; UPDATE orden\n(PARCIALMENTE_RECIBIDA o RECIBIDA)
-CN -> INV : <<evento síncrono>> RecepcionConfirmada
-INV -> DB : INSERT movimiento ENTRADA (COMPRA);\nbloqueo de existencia; costo promedio (RN-F07)
-CN -> CON : <<evento síncrono>> RecepcionConfirmada
-CON -> DB : INSERT asiento balanceado:\ncargo Inventarios e IVA acreditable,\nabono Proveedores (RF-029)
-CN -> DB : INSERT cuenta por pagar con vencimiento (RF-013)
-CN -> MAE : registrar precio recibido en el histórico
-AUD -> DB : bitácora de cambios (misma transacción)
-alt falla cualquier paso
-  DB --> CN : ROLLBACK completo (CA-029-5)
-else todo correcto
-  DB --> CN : COMMIT
-  CN -> NOT : <<evento asíncrono tras commit>> aviso de recepción
-end
-CR --> UI : 201 recepción confirmada
+== 4. Listar recepciones ==
+U -> CR : GET /api/v1/ordenes-compra/{id}/recepciones
+CR -> CN : listarRecepciones(id)
+CN -> DB : existsById(id); findAllByOrdenCompra_Id(id)
+CN -> CN : calcular monto total por recepción
+CR --> U : 200 lista de RecepcionRespuesta
 @enduml

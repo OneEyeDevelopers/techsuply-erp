@@ -50,7 +50,7 @@ package "Seguridad" {
 
 Producto "*" --> "0..1" Proveedor : principal
 Cliente "*" --> "0..1" Empleado : ejecutivo
-OrdenCompra "*" --> "1" Proveedor
+OrdenCompra "*" ..> "1" Proveedor : proveedorId
 OrdenCompra "*" --> "0..1" Requisicion : origen
 Recepcion "*" --> "1" OrdenCompra
 CuentaPorPagar "1" --> "1" Recepcion
