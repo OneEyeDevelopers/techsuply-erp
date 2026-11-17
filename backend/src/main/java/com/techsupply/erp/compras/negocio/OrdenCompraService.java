@@ -205,7 +205,7 @@ public class OrdenCompraService implements ComprasApi {
             }
         }
 
-        Recepcion recepcion = new Recepcion("REC-" + UUID.randomUUID(), orden, almacen);
+        Recepcion recepcion = new Recepcion("REC-" + UUID.randomUUID(), orden, almacen, 1L);
         BigDecimal montoTotal = BigDecimal.ZERO;
         for (RecepcionDetalleInputDto detalleInput : input.detalles()) {
             DetalleOC detalleOC = detallesPorId.get(detalleInput.detalleOcId());
@@ -230,7 +230,7 @@ public class OrdenCompraService implements ComprasApi {
             movimientoRepository.save(new MovimientoInventario(producto.getId(), almacen.getId(),
                     TipoMovimiento.ENTRADA, MotivoMovimiento.COMPRA, detalleInput.cantidadRecibida(),
                     detalleOC.getPrecioUnitario(), Instant.now(), existencia, recepcion.getId(),
-                    null, null, null));
+                    null, null, null, 1L));
         }
 
         cuentaPorPagarRepository.save(new CuentaPorPagar(montoTotal, LocalDate.now(),

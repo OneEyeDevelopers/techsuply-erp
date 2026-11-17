@@ -75,11 +75,11 @@ public class Recepcion {
     }
 
     public boolean requiereAutorizacion() {
-        return estado == EstadoRecepcion.PENDIENTE_AUTORIZACION;
+        return estado == EstadoRecepcion.EN_REVISION;
     }
 
     public void confirmar() {
-        if (estado != EstadoRecepcion.PENDIENTE_AUTORIZACION || detalles.isEmpty()) {
+        if (estado != EstadoRecepcion.EN_REVISION || detalles.isEmpty()) {
             throw new IllegalStateException("La recepción no está lista para confirmarse");
         }
         estado = EstadoRecepcion.CONFIRMADA;
