@@ -8,14 +8,15 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 public class ServicioNotificacionesAsync {
 
-    // private final NotificadorEmail email;
+    private final NotificadorEmail email;
     private final NotificadorSms sms;
     private final NotificadorApp app;
     private final NotificacionPort repositorio;
 
     public ServicioNotificacionesAsync(NotificadorSms sms,
-            NotificadorApp app, NotificacionPort repositorio) {
-        // this.email = email;
+            NotificadorApp app, NotificadorEmail email,
+            NotificacionPort repositorio) {
+        this.email = email;
         this.sms = sms;
         this.app = app;
         this.repositorio = repositorio;
@@ -25,10 +26,12 @@ public class ServicioNotificacionesAsync {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void procesar(EventoNotificacion evento) {
         switch (evento.canal()) {
-            // case EMAIL -> email.enviar(evento.destinatario(), evento.asunto(), evento.cuerpo());
+            case EMAIL -> {
+                email.enviar(evento.destinatario(), evento.asunto(), evento.cuerpo());
+                repositorio.guardar(evento);
+            }
             case SMS -> sms.enviar(evento.destinatario(), evento.cuerpo());
             case APP -> app.publicar(evento.destinatario(), evento.cuerpo());
         }
-        repositorio.guardar(evento);
     }
 }

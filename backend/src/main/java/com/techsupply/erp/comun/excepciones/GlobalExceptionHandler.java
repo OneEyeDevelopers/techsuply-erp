@@ -12,9 +12,44 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.techsupply.erp.componentes.validacion.ExcepcionValidacion;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import java.util.NoSuchElementException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler({EntityNotFoundException.class, NoSuchElementException.class})
+    public ResponseEntity<ErrorResponse> handleNotFound(
+            Exception exception, HttpServletRequest request) {
+        return errorResponse(request, HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(
+            IllegalArgumentException exception, HttpServletRequest request) {
+        return errorResponse(request, HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler({IllegalStateException.class, DataIntegrityViolationException.class})
+    public ResponseEntity<ErrorResponse> handleConflict(
+            Exception exception, HttpServletRequest request) {
+        return errorResponse(request, HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(
+            AccessDeniedException exception, HttpServletRequest request) {
+        return errorResponse(request, HttpStatus.FORBIDDEN, "Acceso denegado");
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> handleAuthentication(
+            AuthenticationException exception, HttpServletRequest request) {
+        return errorResponse(request, HttpStatus.UNAUTHORIZED, "Autenticación requerida");
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(
@@ -71,5 +106,17 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(new ErrorResponse(
                 Instant.now(), status.value(), status.getReasonPhrase(),
                 message, request.getRequestURI(), Map.copyOf(errores)));
+    }
+
+    private ResponseEntity<ErrorResponse> errorResponse(
+            HttpServletRequest request, HttpStatus status, String message) {
+        ErrorResponse response = new ErrorResponse(
+                Instant.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                request.getRequestURI(),
+                Map.of());
+        return ResponseEntity.status(status).body(response);
     }
 }

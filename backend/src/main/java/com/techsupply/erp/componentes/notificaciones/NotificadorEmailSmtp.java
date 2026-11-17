@@ -3,10 +3,16 @@ package com.techsupply.erp.componentes.notificaciones;
 import org.springframework.stereotype.Component;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.MailException;
+import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-// @Component
+@Component
 public class NotificadorEmailSmtp implements NotificadorEmail {
 
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(NotificadorEmailSmtp.class);
     private final JavaMailSender mailSender;
 
     public NotificadorEmailSmtp(JavaMailSender mailSender) {
@@ -22,7 +28,12 @@ public class NotificadorEmailSmtp implements NotificadorEmail {
         mensaje.setTo(destinatario);
         mensaje.setSubject(asunto);
         mensaje.setText(cuerpo);
-        mailSender.send(mensaje);
+        try {
+            mailSender.send(mensaje);
+        } catch (MailException exception) {
+            LOGGER.warn("No se pudo enviar el correo a {}: servidor SMTP no disponible",
+                    destinatario, exception);
+        }
     }
 
     private static void require(String value, String message) {

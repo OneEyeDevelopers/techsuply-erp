@@ -11,7 +11,14 @@ public class NotificacionAdapter implements NotificacionPort {
     public NotificacionAdapter(NotificacionRepository repository) { this.repository = repository; }
     @Override
     public void guardar(EventoNotificacion evento) {
-        repository.save(new Notificacion(evento.canal(), evento.destinatario(),
-                evento.asunto() == null ? "Notificación" : evento.asunto(), evento.cuerpo(), null, null));
+        Notificacion notificacion = new Notificacion(
+                evento.canal(),
+                evento.destinatario(),
+                evento.asunto() == null ? "Notificación" : evento.asunto(),
+                evento.cuerpo(),
+                null,
+                null);
+        notificacion.marcarEnviada();
+        repository.save(notificacion);
     }
 }
