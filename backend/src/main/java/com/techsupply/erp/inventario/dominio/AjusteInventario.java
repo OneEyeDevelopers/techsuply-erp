@@ -1,7 +1,5 @@
 package com.techsupply.erp.inventario.dominio;
 
-import com.techsupply.erp.maestra.dominio.Almacen;
-import com.techsupply.erp.maestra.dominio.Producto;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -22,12 +20,10 @@ public class AjusteInventario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String numero;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "producto_id")
-    private Producto producto;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "almacen_id")
-    private Almacen almacen;
+    @Column(name = "producto_id", nullable = false)
+    private Long productoId;
+    @Column(name = "almacen_id", nullable = false)
+    private Long almacenId;
     @Enumerated(EnumType.STRING)
     private TipoAjuste tipo;
     private int cantidad;
@@ -47,9 +43,9 @@ public class AjusteInventario {
     }
 
     public AjusteInventario(String numero, TipoAjuste tipo, int cantidad, String motivo,
-            Producto producto, Almacen almacen, Instant fecha) {
+            Long productoId, Long almacenId, Instant fecha) {
         if (numero == null || numero.isBlank() || tipo == null || cantidad <= 0
-                || motivo == null || motivo.isBlank() || producto == null || almacen == null
+                || motivo == null || motivo.isBlank() || productoId == null || almacenId == null
                 || fecha == null) {
             throw new IllegalArgumentException("Datos de ajuste incompletos o inválidos");
         }
@@ -57,15 +53,15 @@ public class AjusteInventario {
         this.tipo = tipo;
         this.cantidad = cantidad;
         this.motivo = motivo;
-        this.producto = producto;
-        this.almacen = almacen;
+        this.productoId = productoId;
+        this.almacenId = almacenId;
         this.fecha = fecha;
         this.estado = EstadoAjuste.PENDIENTE;
     }
 
     public AjusteInventario(String numero, TipoAjuste tipo, int cantidad, String motivo,
-            Producto producto, Almacen almacen, Instant fecha, Long solicitadoPorUsuarioId) {
-        this(numero, tipo, cantidad, motivo, producto, almacen, fecha);
+            Long productoId, Long almacenId, Instant fecha, Long solicitadoPorUsuarioId) {
+        this(numero, tipo, cantidad, motivo, productoId, almacenId, fecha);
         if (solicitadoPorUsuarioId == null) {
             throw new IllegalArgumentException("El usuario solicitante es obligatorio");
         }

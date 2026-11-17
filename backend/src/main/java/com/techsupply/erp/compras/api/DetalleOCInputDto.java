@@ -1,4 +1,4 @@
-package com.techsupply.erp.compras.rest;
+package com.techsupply.erp.compras.api;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;

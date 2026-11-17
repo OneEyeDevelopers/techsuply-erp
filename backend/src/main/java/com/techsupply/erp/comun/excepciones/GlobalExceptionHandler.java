@@ -11,7 +11,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import com.techsupply.erp.componentes.validacion.ExcepcionValidacion;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
@@ -83,11 +82,6 @@ public class GlobalExceptionHandler {
         return validationResponse(request, exception.getMessage(), errores);
     }
 
-    @ExceptionHandler(ExcepcionValidacion.class)
-    public ResponseEntity<ErrorResponse> handleBusinessValidation(
-            ExcepcionValidacion exception, HttpServletRequest request) {
-        return validationResponse(request, exception.getMessage(), exception.getErroresPorCampo());
-    }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(

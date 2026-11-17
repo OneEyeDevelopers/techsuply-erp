@@ -15,7 +15,6 @@ import jakarta.persistence.Column;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import com.techsupply.erp.maestra.dominio.Almacen;
 
 @Entity
 @Table(name = "recepciones")
@@ -31,9 +30,8 @@ public class Recepcion {
     private Instant fecha;
     @Enumerated(EnumType.STRING)
     private EstadoRecepcion estado;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "almacen_id")
-    private Almacen almacen;
+    @Column(name = "almacen_id", nullable = false)
+    private Long almacenId;
     @Column(name = "registrada_por_usuario_id", nullable = false)
     private Long registradaPorUsuarioId;
     @OneToMany(mappedBy = "recepcion", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -46,20 +44,20 @@ public class Recepcion {
         this.id = id;
     }
 
-    public Recepcion(String numero, OrdenCompra ordenCompra, Almacen almacen) {
-        if (numero == null || numero.isBlank() || ordenCompra == null || almacen == null) {
+    public Recepcion(String numero, OrdenCompra ordenCompra, Long almacenId) {
+        if (numero == null || numero.isBlank() || ordenCompra == null || almacenId == null) {
             throw new IllegalArgumentException("Datos de recepción incompletos");
         }
         this.numero = numero;
         this.ordenCompra = ordenCompra;
-        this.almacen = almacen;
+        this.almacenId = almacenId;
         this.fecha = Instant.now();
         this.estado = EstadoRecepcion.RECIBIDA;
     }
 
-    public Recepcion(String numero, OrdenCompra ordenCompra, Almacen almacen,
+    public Recepcion(String numero, OrdenCompra ordenCompra, Long almacenId,
             Long registradaPorUsuarioId) {
-        this(numero, ordenCompra, almacen);
+        this(numero, ordenCompra, almacenId);
         if (registradaPorUsuarioId == null) {
             throw new IllegalArgumentException("El usuario registrador es obligatorio");
         }
@@ -91,7 +89,7 @@ public class Recepcion {
     public Instant getFecha() { return fecha; }
     public EstadoRecepcion getEstado() { return estado; }
     public OrdenCompra getOrdenCompra() { return ordenCompra; }
-    public Almacen getAlmacen() { return almacen; }
+    public Long getAlmacenId() { return almacenId; }
     public Long getRegistradaPorUsuarioId() { return registradaPorUsuarioId; }
     public List<DetalleRecepcion> getDetalles() { return List.copyOf(detalles); }
 }

@@ -1,12 +1,10 @@
 package com.techsupply.erp.inventario.dominio;
 
-import com.techsupply.erp.maestra.dominio.Producto;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Column;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -18,18 +16,17 @@ public class DetalleConteo {
     private Long id;
     private int cantidadSistema;
     private Integer cantidadContada;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "producto_id")
-    private Producto producto;
+    @Column(name = "producto_id", nullable = false)
+    private Long productoId;
 
     protected DetalleConteo() {
     }
 
-    public DetalleConteo(Producto producto, int cantidadSistema) {
-        if (producto == null || cantidadSistema < 0) {
+    public DetalleConteo(Long productoId, int cantidadSistema) {
+        if (productoId == null || cantidadSistema < 0) {
             throw new IllegalArgumentException("Datos de detalle de conteo inválidos");
         }
-        this.producto = producto;
+        this.productoId = productoId;
         this.cantidadSistema = cantidadSistema;
     }
 

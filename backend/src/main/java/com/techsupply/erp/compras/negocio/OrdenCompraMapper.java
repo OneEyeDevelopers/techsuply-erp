@@ -1,6 +1,8 @@
-package com.techsupply.erp.compras.rest;
+package com.techsupply.erp.compras.negocio;
 
 import com.techsupply.erp.compras.dominio.OrdenCompra;
+import com.techsupply.erp.compras.api.DetalleOCDto;
+import com.techsupply.erp.compras.api.OrdenCompraRespuesta;
 import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Collections;
@@ -13,7 +15,7 @@ public class OrdenCompraMapper {
             throw new IllegalArgumentException("La orden de compra es obligatoria");
         }
         List<DetalleOCDto> detalles = orden.getDetalles().stream()
-                .map(detalle -> new DetalleOCDto(detalle.getId(), detalle.getProducto().getId(),
+                .map(detalle -> new DetalleOCDto(detalle.getId(), detalle.getProductoId(),
                         detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.subtotal(),
                         detalle.importeIva()))
                 .toList();

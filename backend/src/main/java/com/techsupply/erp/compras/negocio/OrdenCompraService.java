@@ -5,13 +5,12 @@ import com.techsupply.erp.compras.datos.OrdenCompraRepository;
 import com.techsupply.erp.compras.datos.RequisicionRepository;
 import com.techsupply.erp.compras.dominio.OrdenCompra;
 import com.techsupply.erp.compras.dominio.DetalleOC;
-import com.techsupply.erp.compras.rest.DetalleOCInputDto;
-import com.techsupply.erp.compras.rest.OrdenCompraInputDto;
-import com.techsupply.erp.compras.rest.OrdenCompraRespuesta;
-import com.techsupply.erp.compras.rest.OrdenCompraMapper;
-import com.techsupply.erp.compras.rest.RecepcionDetalleInputDto;
-import com.techsupply.erp.compras.rest.RecepcionInputDto;
-import com.techsupply.erp.compras.rest.RecepcionRespuesta;
+import com.techsupply.erp.compras.api.DetalleOCInputDto;
+import com.techsupply.erp.compras.api.OrdenCompraInputDto;
+import com.techsupply.erp.compras.api.OrdenCompraRespuesta;
+import com.techsupply.erp.compras.api.RecepcionDetalleInputDto;
+import com.techsupply.erp.compras.api.RecepcionInputDto;
+import com.techsupply.erp.compras.api.RecepcionRespuesta;
 import com.techsupply.erp.compras.datos.CuentaPorPagarRepository;
 import com.techsupply.erp.compras.datos.RecepcionRepository;
 import com.techsupply.erp.compras.dominio.CuentaPorPagar;
@@ -19,15 +18,11 @@ import com.techsupply.erp.compras.dominio.DetalleRecepcion;
 import com.techsupply.erp.compras.dominio.EstadoCalidad;
 import com.techsupply.erp.compras.dominio.Recepcion;
 import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
-import com.techsupply.erp.inventario.datos.ExistenciaRepository;
-import com.techsupply.erp.inventario.datos.MovimientoInventarioRepository;
-import com.techsupply.erp.inventario.dominio.Existencia;
-import com.techsupply.erp.inventario.dominio.MotivoMovimiento;
-import com.techsupply.erp.inventario.dominio.MovimientoInventario;
-import com.techsupply.erp.inventario.dominio.TipoMovimiento;
-import com.techsupply.erp.maestra.datos.AlmacenRepository;
-import com.techsupply.erp.maestra.datos.ProductoRepository;
-import com.techsupply.erp.maestra.datos.ProveedorRepository;
+import com.techsupply.erp.inventario.api.InventarioApi;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.comun.eventos.PublicadorEventos;
+import com.techsupply.erp.comun.eventos.RecepcionConfirmada;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -38,7 +33,8 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.UUID;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @Service
 public class OrdenCompraService implements ComprasApi {
@@ -46,32 +42,30 @@ public class OrdenCompraService implements ComprasApi {
     private final OrdenCompraRepository ordenCompraRepository;
     private final RequisicionRepository requisicionRepository;
     private final ReglasOrdenCompra reglas;
-    private final ProductoRepository productoRepository;
-    private final ProveedorRepository proveedorRepository;
+    private final GestionMaestraApi gestionMaestra;
+    private final InventarioApi inventario;
+    private final GeneradorSecuenciasService generadorSecuencias;
+    private final PublicadorEventos publicadorEventos;
     private final OrdenCompraMapper mapper;
     private final RecepcionRepository recepcionRepository;
-    private final AlmacenRepository almacenRepository;
-    private final ExistenciaRepository existenciaRepository;
-    private final MovimientoInventarioRepository movimientoRepository;
     private final CuentaPorPagarRepository cuentaPorPagarRepository;
 
     public OrdenCompraService(OrdenCompraRepository ordenCompraRepository,
             RequisicionRepository requisicionRepository, ReglasOrdenCompra reglas,
-            ProductoRepository productoRepository, ProveedorRepository proveedorRepository,
+            GestionMaestraApi gestionMaestra, InventarioApi inventario,
+            GeneradorSecuenciasService generadorSecuencias,
+            PublicadorEventos publicadorEventos,
             OrdenCompraMapper mapper, RecepcionRepository recepcionRepository,
-            AlmacenRepository almacenRepository, ExistenciaRepository existenciaRepository,
-            MovimientoInventarioRepository movimientoRepository,
             CuentaPorPagarRepository cuentaPorPagarRepository) {
         this.ordenCompraRepository = ordenCompraRepository;
         this.requisicionRepository = requisicionRepository;
         this.reglas = reglas;
-        this.productoRepository = productoRepository;
-        this.proveedorRepository = proveedorRepository;
+        this.gestionMaestra = gestionMaestra;
+        this.inventario = inventario;
+        this.generadorSecuencias = generadorSecuencias;
+        this.publicadorEventos = publicadorEventos;
         this.mapper = mapper;
         this.recepcionRepository = recepcionRepository;
-        this.almacenRepository = almacenRepository;
-        this.existenciaRepository = existenciaRepository;
-        this.movimientoRepository = movimientoRepository;
         this.cuentaPorPagarRepository = cuentaPorPagarRepository;
     }
 
@@ -95,15 +89,15 @@ public class OrdenCompraService implements ComprasApi {
         if (input == null || input.detalles() == null || input.detalles().isEmpty()) {
             throw new IllegalArgumentException("La orden debe contener al menos un detalle");
         }
-        proveedorRepository.findById(input.proveedorId()).orElseThrow(() ->
-                new EntityNotFoundException("No existe el proveedor " + input.proveedorId()));
-        OrdenCompra orden = new OrdenCompra("OC-" + UUID.randomUUID(), input.proveedorId());
+        gestionMaestra.consultarProveedor(input.proveedorId());
+        OrdenCompra orden = new OrdenCompra(
+                generadorSecuencias.generarFolio("ORDEN_COMPRA", "OC"),
+                input.proveedorId(), 1L);
+        orden.asignarCreadaPorUsuario(usuarioActualId());
         for (DetalleOCInputDto detalleInput : input.detalles()) {
-            var producto = productoRepository.findById(detalleInput.productoId())
-                    .orElseThrow(() -> new EntityNotFoundException(
-                            "No existe el producto " + detalleInput.productoId()));
-            orden.agregarDetalle(new DetalleOC(producto, detalleInput.cantidad(),
-                    detalleInput.precioUnitario(), producto.getTasaIva()));
+            var producto = gestionMaestra.consultarProducto(detalleInput.productoId());
+            orden.agregarDetalle(new DetalleOC(producto.id(), detalleInput.cantidad(),
+                    detalleInput.precioUnitario(), producto.tasaIva()));
         }
         orden.enviar();
         return mapper.aRespuesta(ordenCompraRepository.save(orden));
@@ -159,8 +153,22 @@ public class OrdenCompraService implements ComprasApi {
                         .add(detalle.getDetalleOC().importeIva(detalle.getCantidad())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new RecepcionRespuesta(recepcion.getId(), recepcion.getOrdenCompra().getId(),
-                recepcion.getAlmacen().getId(), recepcion.getFecha(), recepcion.getEstado(),
+                recepcion.getAlmacenId(), recepcion.getFecha(), recepcion.getEstado(),
                 montoTotal);
+    }
+
+    private static Long usuarioActualId() {
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            return 1L;
+        }
+        try {
+            return Long.valueOf(authentication.getName());
+        } catch (NumberFormatException exception) {
+            return 1L;
+        }
     }
 
     @Transactional
@@ -179,10 +187,8 @@ public class OrdenCompraService implements ComprasApi {
                 || orden.getEstado() == com.techsupply.erp.compras.dominio.EstadoOrdenCompra.RECIBIDA) {
             throw new IllegalStateException("La orden de compra no admite nuevas recepciones");
         }
-        var almacen = almacenRepository.findById(input.almacenId()).orElseThrow(() ->
-                new EntityNotFoundException("No existe el almacén " + input.almacenId()));
-        var proveedor = proveedorRepository.findById(orden.getProveedorId()).orElseThrow(() ->
-                new EntityNotFoundException("No existe el proveedor " + orden.getProveedorId()));
+        var almacen = gestionMaestra.consultarAlmacen(input.almacenId());
+        var proveedor = gestionMaestra.consultarProveedor(orden.getProveedorId());
 
         Map<Long, DetalleOC> detallesPorId = new HashMap<>();
         orden.getDetalles().forEach(detalle -> detallesPorId.put(detalle.getId(), detalle));
@@ -205,7 +211,9 @@ public class OrdenCompraService implements ComprasApi {
             }
         }
 
-        Recepcion recepcion = new Recepcion("REC-" + UUID.randomUUID(), orden, almacen, 1L);
+        Recepcion recepcion = new Recepcion(
+                generadorSecuencias.generarFolio("RECEPCION", "REC"),
+                orden, almacen.id(), usuarioActualId());
         BigDecimal montoTotal = BigDecimal.ZERO;
         for (RecepcionDetalleInputDto detalleInput : input.detalles()) {
             DetalleOC detalleOC = detallesPorId.get(detalleInput.detalleOcId());
@@ -221,23 +229,18 @@ public class OrdenCompraService implements ComprasApi {
 
         for (RecepcionDetalleInputDto detalleInput : input.detalles()) {
             DetalleOC detalleOC = detallesPorId.get(detalleInput.detalleOcId());
-            var producto = productoRepository.findById(detalleOC.getProducto().getId()).orElseThrow(() ->
-                    new EntityNotFoundException("No existe el producto " + detalleOC.getProducto().getId()));
-            Existencia existencia = existenciaRepository.findByProductoAndAlmacen(producto, almacen)
-                    .orElseGet(() -> new Existencia(producto, almacen, 0, BigDecimal.ZERO));
-            existencia.registrarEntrada(detalleInput.cantidadRecibida(), detalleOC.getPrecioUnitario());
-            existenciaRepository.save(existencia);
-            movimientoRepository.save(new MovimientoInventario(producto.getId(), almacen.getId(),
-                    TipoMovimiento.ENTRADA, MotivoMovimiento.COMPRA, detalleInput.cantidadRecibida(),
-                    detalleOC.getPrecioUnitario(), Instant.now(), existencia, recepcion.getId(),
-                    null, null, null, 1L));
+            inventario.registrarEntradaCompra(
+                    detalleOC.getProductoId(), almacen.id(),
+                    detalleInput.cantidadRecibida(), detalleOC.getPrecioUnitario(),
+                    recepcion.getId(), usuarioActualId());
         }
 
         cuentaPorPagarRepository.save(new CuentaPorPagar(montoTotal, LocalDate.now(),
-                LocalDate.now().plusDays(proveedor.getDiasCredito()), recepcion));
+                LocalDate.now().plusDays(proveedor.diasCredito()), recepcion));
         orden.actualizarEstadoRecepcion();
         ordenCompraRepository.save(orden);
-        return new RecepcionRespuesta(recepcion.getId(), orden.getId(), almacen.getId(),
+        publicadorEventos.publicar(new RecepcionConfirmada(recepcion.getId()));
+        return new RecepcionRespuesta(recepcion.getId(), orden.getId(), almacen.id(),
                 Instant.now(), recepcion.getEstado(), montoTotal);
     }
 }

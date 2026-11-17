@@ -1,6 +1,10 @@
 package com.techsupply.erp.compras.rest;
 
 import com.techsupply.erp.compras.negocio.OrdenCompraService;
+import com.techsupply.erp.compras.api.OrdenCompraInputDto;
+import com.techsupply.erp.compras.api.OrdenCompraRespuesta;
+import com.techsupply.erp.compras.api.RecepcionInputDto;
+import com.techsupply.erp.compras.api.RecepcionRespuesta;
 import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
 import jakarta.validation.Valid;
 import java.util.List;
