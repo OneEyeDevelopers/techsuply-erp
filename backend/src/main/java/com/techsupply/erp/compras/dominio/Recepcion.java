@@ -11,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,8 @@ public class Recepcion {
     @ManyToOne(optional = false)
     @JoinColumn(name = "almacen_id")
     private Almacen almacen;
+    @Column(name = "registrada_por_usuario_id", nullable = false)
+    private Long registradaPorUsuarioId;
     @OneToMany(mappedBy = "recepcion", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DetalleRecepcion> detalles = new ArrayList<>();
 
@@ -52,6 +55,15 @@ public class Recepcion {
         this.almacen = almacen;
         this.fecha = Instant.now();
         this.estado = EstadoRecepcion.RECIBIDA;
+    }
+
+    public Recepcion(String numero, OrdenCompra ordenCompra, Almacen almacen,
+            Long registradaPorUsuarioId) {
+        this(numero, ordenCompra, almacen);
+        if (registradaPorUsuarioId == null) {
+            throw new IllegalArgumentException("El usuario registrador es obligatorio");
+        }
+        this.registradaPorUsuarioId = registradaPorUsuarioId;
     }
 
     public void agregarDetalle(DetalleRecepcion detalle) {
@@ -80,5 +92,6 @@ public class Recepcion {
     public EstadoRecepcion getEstado() { return estado; }
     public OrdenCompra getOrdenCompra() { return ordenCompra; }
     public Almacen getAlmacen() { return almacen; }
+    public Long getRegistradaPorUsuarioId() { return registradaPorUsuarioId; }
     public List<DetalleRecepcion> getDetalles() { return List.copyOf(detalles); }
 }

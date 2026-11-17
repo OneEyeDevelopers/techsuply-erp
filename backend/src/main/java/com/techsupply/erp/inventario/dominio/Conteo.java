@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,8 @@ public class Conteo {
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "conteo_id")
     private List<DetalleConteo> detalles = new ArrayList<>();
+    @Column(name = "usuario_id", nullable = false)
+    private Long usuarioId;
 
     protected Conteo() {
     }
@@ -48,6 +51,15 @@ public class Conteo {
         this.claseAbc = claseAbc;
         this.almacen = almacen;
         this.estado = EstadoConteo.PROGRAMADO;
+    }
+
+    public Conteo(String numero, LocalDate fecha, String claseAbc, Almacen almacen,
+            Long usuarioId) {
+        this(numero, fecha, claseAbc, almacen);
+        if (usuarioId == null) {
+            throw new IllegalArgumentException("El usuario responsable es obligatorio");
+        }
+        this.usuarioId = usuarioId;
     }
 
     public void agregarDetalle(DetalleConteo detalle) {
@@ -76,4 +88,5 @@ public class Conteo {
 
     public EstadoConteo getEstado() { return estado; }
     public List<DetalleConteo> getDetalles() { return List.copyOf(detalles); }
+    public Long getUsuarioId() { return usuarioId; }
 }
