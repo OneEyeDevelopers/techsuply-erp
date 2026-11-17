@@ -12,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 
 @Service
 public class ProveedorService extends AbstractCrudService<Proveedor, ProveedorDto, Long> {
@@ -31,14 +32,28 @@ public class ProveedorService extends AbstractCrudService<Proveedor, ProveedorDt
 
     @Transactional
     public ProveedorDto crear(ProveedorInputDto dto) {
-        return toDto(repositorio.save(new Proveedor(dto.nombre(), dto.diasCredito())));
+        if (dto == null) {
+            throw new IllegalArgumentException("El cuerpo es obligatorio");
+        }
+        ProveedorDto entrada = new ProveedorDto(null, dto.nombre(), dto.identificadorFiscal(),
+                dto.contacto(), dto.telefono(), dto.correo(), dto.direccion(),
+                dto.diasCredito(), true);
+        return super.crear(entrada);
     }
 
     @Transactional
     public ProveedorDto actualizar(Long id, ProveedorInputDto dto) {
-        Proveedor entidad = repositorio.findById(id).orElseThrow();
-        entidad.actualizarDatos(dto.nombre(), dto.diasCredito());
-        return toDto(repositorio.save(entidad));
+        if (dto == null) {
+            throw new IllegalArgumentException("El cuerpo es obligatorio");
+        }
+        ProveedorDto entrada = new ProveedorDto(id, dto.nombre(), dto.identificadorFiscal(),
+                dto.contacto(), dto.telefono(), dto.correo(), dto.direccion(),
+                dto.diasCredito(), true);
+        return super.actualizar(id, entrada);
+    }
+
+    public ResultadoPaginado<ProveedorDto> buscar(FiltroBusqueda filtro) {
+        return super.buscar(filtro, "nombre", "identificadorFiscal", "correo");
     }
 
     @Override
@@ -50,12 +65,17 @@ public class ProveedorService extends AbstractCrudService<Proveedor, ProveedorDt
 
     @Override
     protected Proveedor fromDto(ProveedorDto dto) {
-        return new Proveedor(dto.nombre(), dto.diasCredito());
+        Proveedor proveedor = new Proveedor(dto.nombre(), dto.diasCredito());
+        proveedor.actualizarDatos(dto.nombre(), dto.identificadorFiscal(), dto.contacto(),
+                dto.telefono(), dto.correo(), dto.direccion(), dto.diasCredito());
+        return proveedor;
     }
 
     @Override
     protected Proveedor actualizarEntidad(Proveedor entidad, ProveedorDto dto) {
-        return fromDto(dto);
+        entidad.actualizarDatos(dto.nombre(), dto.identificadorFiscal(), dto.contacto(),
+                dto.telefono(), dto.correo(), dto.direccion(), dto.diasCredito());
+        return entidad;
     }
 
     @Override

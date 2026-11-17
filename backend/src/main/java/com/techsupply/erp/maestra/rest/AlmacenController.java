@@ -1,6 +1,7 @@
 package com.techsupply.erp.maestra.rest;
 
 import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 import com.techsupply.erp.maestra.api.AlmacenDto;
 import com.techsupply.erp.maestra.api.AlmacenInputDto;
 import com.techsupply.erp.maestra.negocio.AlmacenService;
@@ -15,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.data.domain.Sort;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/almacenes")
@@ -28,9 +32,21 @@ public class AlmacenController {
 
     @GetMapping
     public ResultadoPaginado<AlmacenDto> listar(
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return servicio.listar(page, size);
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "asc") String direction,
+            @RequestParam Map<String, String> filtros) {
+        Map<String, String> filtrosCompletos = new LinkedHashMap<>(filtros);
+        if (q != null && !q.isBlank()) {
+            filtrosCompletos.put("q", q);
+        }
+        FiltroBusqueda filtro = new FiltroBusqueda(page, size,
+                sort == null || sort.isBlank() ? "id" : sort,
+                "desc".equalsIgnoreCase(direction) ? Sort.Direction.DESC : Sort.Direction.ASC,
+                filtrosCompletos);
+        return servicio.buscar(filtro);
     }
 
     @PostMapping
@@ -50,7 +66,7 @@ public class AlmacenController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        servicio.bajaLogica(id);
+        servicio.eliminar(id);
         return ResponseEntity.noContent().build();
     }
 }

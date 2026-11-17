@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 
 @Service
 public class ProductoService extends AbstractCrudService<Producto, ProductoDto, Long> {
@@ -32,29 +33,45 @@ public class ProductoService extends AbstractCrudService<Producto, ProductoDto, 
 
     @Transactional
     public ProductoDto crear(ProductoInputDto dto) {
-        Producto entidad = repositorio.save(fromInputDto(dto));
-        return toDto(entidad);
+        if (dto == null) {
+            throw new IllegalArgumentException("El cuerpo es obligatorio");
+        }
+        ProductoDto entrada = new ProductoDto(null, dto.sku(), dto.descripcion(),
+                dto.unidadMedida(), dto.precio(), dto.tasaIva(),
+                dto.lineaProductoId(), true);
+        return super.crear(entrada);
     }
 
     @Transactional
     public ProductoDto actualizar(Long id, ProductoInputDto dto) {
-        Producto entidad = repositorio.findById(id).orElseThrow();
-        entidad.actualizarDatos(dto.sku(), dto.descripcion(), dto.unidadMedida(), dto.precio(),
-                dto.tasaIva(), new LineaProducto(dto.lineaProductoId()));
-        return toDto(repositorio.save(entidad));
+        if (dto == null) {
+            throw new IllegalArgumentException("El cuerpo es obligatorio");
+        }
+        ProductoDto entrada = new ProductoDto(id, dto.sku(), dto.descripcion(),
+                dto.unidadMedida(), dto.precio(), dto.tasaIva(),
+                dto.lineaProductoId(), true);
+        return super.actualizar(id, entrada);
+    }
+
+    public ResultadoPaginado<ProductoDto> buscar(FiltroBusqueda filtro) {
+        return super.buscar(filtro, "sku", "descripcion", "unidadMedida");
     }
 
     @Override
     protected ProductoDto toDto(Producto entidad) {
         return new ProductoDto(entidad.getId(), entidad.getSku(), entidad.getDescripcion(),
                 entidad.getUnidadMedida(), entidad.getPrecio(), entidad.getTasaIva(),
+                entidad.getLineaProducto() == null ? null : entidad.getLineaProducto().getId(),
                 entidad.isActivo());
     }
 
     @Override
     protected Producto fromDto(ProductoDto dto) {
-        throw new UnsupportedOperationException(
-                "La creación de productos requiere un ProductoInputDto con su línea de producto");
+        if (dto.lineaProductoId() == null) {
+            throw new IllegalArgumentException("La línea de producto es obligatoria");
+        }
+        return new Producto(dto.sku(), dto.descripcion(), dto.unidadMedida(), dto.precio(),
+                dto.tasaIva(), new LineaProducto(dto.lineaProductoId()));
     }
 
     private Producto fromInputDto(ProductoInputDto dto) {
@@ -64,8 +81,12 @@ public class ProductoService extends AbstractCrudService<Producto, ProductoDto, 
 
     @Override
     protected Producto actualizarEntidad(Producto entidad, ProductoDto dto) {
-        throw new UnsupportedOperationException(
-                "La actualización de productos requiere un ProductoInputDto con su línea de producto");
+        if (dto.lineaProductoId() == null) {
+            throw new IllegalArgumentException("La línea de producto es obligatoria");
+        }
+        entidad.actualizarDatos(dto.sku(), dto.descripcion(), dto.unidadMedida(), dto.precio(),
+                dto.tasaIva(), new LineaProducto(dto.lineaProductoId()));
+        return entidad;
     }
 
     @Override

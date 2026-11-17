@@ -9,5 +9,6 @@ public record ProductoDto(
         String unidadMedida,
         BigDecimal precio,
         BigDecimal tasaIva,
+        Long lineaProductoId,
         boolean activo) {
 }
