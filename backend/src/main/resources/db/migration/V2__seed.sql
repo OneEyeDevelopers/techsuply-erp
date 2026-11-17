@@ -53,7 +53,7 @@ SET nombre = EXCLUDED.nombre, apellidos = EXCLUDED.apellidos, activo = EXCLUDED.
 
 INSERT INTO usuarios (username, correo, password_hash, tipo, empleado_id, activo, intentos_fallidos)
 SELECT 'victor_admin', 'victor@techsupply.com',
-       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+       '$2a$10$lvlUpbg.TbInqdnWWxUoceFWPbi9ttFqIfYXy8K447EbTybqcyPiO',
        'INTERNO', id, true, 0
 FROM empleados WHERE numero_empleado = 'EMP-001'
 ON CONFLICT (username) DO UPDATE
@@ -62,7 +62,7 @@ SET correo = EXCLUDED.correo, password_hash = EXCLUDED.password_hash,
 
 INSERT INTO usuarios (username, correo, password_hash, tipo, empleado_id, activo, intentos_fallidos)
 SELECT 'vero_logistica', 'vero@techsupply.com',
-       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+       '$2a$10$lvlUpbg.TbInqdnWWxUoceFWPbi9ttFqIfYXy8K447EbTybqcyPiO',
        'INTERNO', id, true, 0
 FROM empleados WHERE numero_empleado = 'EMP-002'
 ON CONFLICT (username) DO UPDATE
@@ -71,7 +71,7 @@ SET correo = EXCLUDED.correo, password_hash = EXCLUDED.password_hash,
 
 INSERT INTO usuarios (username, correo, password_hash, tipo, empleado_id, activo, intentos_fallidos)
 SELECT 'marce_comercial', 'marce@techsupply.com',
-       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+       '$2a$10$lvlUpbg.TbInqdnWWxUoceFWPbi9ttFqIfYXy8K447EbTybqcyPiO',
        'INTERNO', id, true, 0
 FROM empleados WHERE numero_empleado = 'EMP-003'
 ON CONFLICT (username) DO UPDATE
@@ -80,7 +80,7 @@ SET correo = EXCLUDED.correo, password_hash = EXCLUDED.password_hash,
 
 INSERT INTO usuarios (username, correo, password_hash, tipo, empleado_id, activo, intentos_fallidos)
 SELECT 'laura_compras', 'laura@techsupply.com',
-       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+       '$2a$10$lvlUpbg.TbInqdnWWxUoceFWPbi9ttFqIfYXy8K447EbTybqcyPiO',
        'INTERNO', id, true, 0
 FROM empleados WHERE numero_empleado = 'EMP-004'
 ON CONFLICT (username) DO UPDATE
@@ -89,7 +89,7 @@ SET correo = EXCLUDED.correo, password_hash = EXCLUDED.password_hash,
 
 INSERT INTO usuarios (username, correo, password_hash, tipo, empleado_id, activo, intentos_fallidos)
 SELECT 'carlos_contabilidad', 'carlos@techsupply.com',
-       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+       '$2a$10$lvlUpbg.TbInqdnWWxUoceFWPbi9ttFqIfYXy8K447EbTybqcyPiO',
        'INTERNO', id, true, 0
 FROM empleados WHERE numero_empleado = 'EMP-005'
 ON CONFLICT (username) DO UPDATE
@@ -98,7 +98,7 @@ SET correo = EXCLUDED.correo, password_hash = EXCLUDED.password_hash,
 
 INSERT INTO usuarios (username, correo, password_hash, tipo, empleado_id, activo, intentos_fallidos)
 SELECT 'ana_auditoria', 'ana@techsupply.com',
-       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+       '$2a$10$lvlUpbg.TbInqdnWWxUoceFWPbi9ttFqIfYXy8K447EbTybqcyPiO',
        'INTERNO', id, true, 0
 FROM empleados WHERE numero_empleado = 'EMP-006'
 ON CONFLICT (username) DO UPDATE
