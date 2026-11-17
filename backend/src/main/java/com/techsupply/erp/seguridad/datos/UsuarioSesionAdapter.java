@@ -66,7 +66,7 @@ public class UsuarioSesionAdapter implements UsuarioSesionPort {
         });
     }
     private UsuarioSesion mapear(Usuario usuario) {
-        return new UsuarioSesion(usuario.getUsername(), usuario.getPasswordHash(), usuario.isActivo(),
+        return new UsuarioSesion(usuario.getId(), usuario.getUsername(), usuario.getPasswordHash(), usuario.isActivo(),
                 usuario.estaBloqueado(Instant.now()), usuario.getIntentosFallidos(),
                 usuario.getRoles().stream().map(rol -> rol.getCodigo()).toList(),
                 usuario.getRoles().stream()

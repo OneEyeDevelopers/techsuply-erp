@@ -35,11 +35,13 @@ public class ServicioSesiones {
         }
         if (!passwordEncoder.matches(password, usuario.passwordHash())) {
             usuarios.registrarFallo(usuario);
-            auditoria.registrar(usuario, null, null, AccionAuditoria.LOGIN_FALLIDO);
+            auditoria.registrar("usuarios", usuario.id(), null, null,
+                    AccionAuditoria.LOGIN_FALLIDO);
             throw new IllegalArgumentException("Credenciales inválidas");
         }
         usuarios.registrarAcceso(usuario, ahora);
-        auditoria.registrar(usuario, null, null, AccionAuditoria.LOGIN_EXITOSO);
+        auditoria.registrar("usuarios", usuario.id(), null, null,
+                AccionAuditoria.LOGIN_EXITOSO);
         String refreshToken = UUID.randomUUID().toString();
         usuarios.guardarRefreshToken(usuario.username(), refreshToken);
         return new SesionAutenticada(crearAccessToken(usuario), refreshToken,
