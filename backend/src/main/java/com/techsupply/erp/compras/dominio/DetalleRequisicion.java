@@ -5,6 +5,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -16,8 +18,9 @@ public class DetalleRequisicion {
     private int cantidad;
     @Column(name = "producto_id", nullable = false)
     private Long productoId;
-    @Column(name = "requisicion_id", nullable = false)
-    private Long requisicionId;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "requisicion_id")
+    private Requisicion requisicion;
 
     protected DetalleRequisicion() {}
 
@@ -33,7 +36,7 @@ public class DetalleRequisicion {
         if (requisicion == null) {
             throw new IllegalArgumentException("La requisición es obligatoria");
         }
-        this.requisicionId = requisicion.getId();
+        this.requisicion = requisicion;
     }
     public int getCantidad() { return cantidad; }
     public Long getProductoId() { return productoId; }

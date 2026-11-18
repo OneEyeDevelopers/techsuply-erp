@@ -93,7 +93,7 @@ La aplicación lee estas variables de entorno:
 | Variable | Descripción | Valor predeterminado |
 |---|---|---|
 | `DB_URL` | URL JDBC de PostgreSQL | `jdbc:postgresql://localhost:5432/techsupply_erp` |
-| `DB_USERNAME` | Usuario de PostgreSQL | `bruce` en el perfil predeterminado |
+| `DB_USERNAME` | Usuario de PostgreSQL | `techsupply` en el perfil predeterminado |
 | `DB_PASSWORD` | Contraseña de PostgreSQL | Vacía en el perfil predeterminado |
 | `DB_POOL_MAX_SIZE` | Máximo de conexiones Hikari | `10` en el perfil `postgres` |
 | `DB_POOL_MIN_IDLE` | Conexiones inactivas mínimas | `2` en el perfil `postgres` |
@@ -209,6 +209,44 @@ curl http://localhost:8080/actuator/health
 ```
 
 Una instalación correcta debe devolver un estado `UP`.
+
+## 9.1. Credenciales para iniciar sesión en la API
+
+La migración `V2__seed.sql` crea los siguientes usuarios internos. Todos usan
+la contraseña de desarrollo `password123`:
+
+| Usuario | Rol principal | Contraseña |
+|---|---|---|
+| `victor_admin` | `ADMIN` | `password123` |
+| `vero_logistica` | `LOGISTICA`, `ALMACEN` | `password123` |
+| `marce_comercial` | `VENTAS` | `password123` |
+| `laura_compras` | `COMPRAS` | `password123` |
+| `carlos_contabilidad` | `CONTABILIDAD`, `FINANZAS` | `password123` |
+| `ana_auditoria` | `AUDITOR` | `password123` |
+
+Inicia sesión desde Swagger en `POST /api/v1/auth/login` con:
+
+```json
+{
+  "username": "victor_admin",
+  "password": "password123"
+}
+```
+
+También puedes hacerlo por terminal:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"victor_admin","password":"password123"}'
+```
+
+La respuesta contiene `accessToken` y `refreshToken`. En Swagger usa
+`Authorize` y escribe:
+
+```text
+Bearer <accessToken>
+```
 
 ## 10. Menú de pruebas por terminal
 

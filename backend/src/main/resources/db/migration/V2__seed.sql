@@ -1,5 +1,61 @@
 -- Datos semilla idempotentes para una base PostgreSQL nueva.
 
+ALTER TABLE recepciones
+    ADD COLUMN IF NOT EXISTS registrada_por_usuario_id BIGINT;
+ALTER TABLE movimientos_inventario
+    ADD COLUMN IF NOT EXISTS usuario_id BIGINT;
+ALTER TABLE ajustes_inventario
+    ADD COLUMN IF NOT EXISTS solicitado_por_usuario_id BIGINT,
+    ADD COLUMN IF NOT EXISTS autorizado_por_usuario_id BIGINT;
+ALTER TABLE conteos
+    ADD COLUMN IF NOT EXISTS usuario_id BIGINT;
+
+DO $$
+BEGIN
+    UPDATE recepciones SET registrada_por_usuario_id = 1
+    WHERE registrada_por_usuario_id IS NULL;
+    UPDATE movimientos_inventario SET usuario_id = 1
+    WHERE usuario_id IS NULL;
+    UPDATE ajustes_inventario SET solicitado_por_usuario_id = 1
+    WHERE solicitado_por_usuario_id IS NULL;
+    UPDATE conteos SET usuario_id = 1
+    WHERE usuario_id IS NULL;
+
+    ALTER TABLE recepciones ALTER COLUMN registrada_por_usuario_id SET NOT NULL;
+    ALTER TABLE movimientos_inventario ALTER COLUMN usuario_id SET NOT NULL;
+    ALTER TABLE ajustes_inventario ALTER COLUMN solicitado_por_usuario_id SET NOT NULL;
+    ALTER TABLE conteos ALTER COLUMN usuario_id SET NOT NULL;
+END $$;
+
+DO $$
+BEGIN
+    ALTER TABLE roles DROP CONSTRAINT IF EXISTS roles_codigo_check;
+    ALTER TABLE roles
+        ADD CONSTRAINT roles_codigo_check
+        CHECK (codigo IN (
+            'ADMIN', 'DIRECCION', 'COMPRAS', 'LOGISTICA', 'ALMACEN',
+            'VENTAS', 'CONTABILIDAD', 'FINANZAS', 'RRHH', 'AUDITOR', 'CLIENTE'
+        ));
+END $$;
+
+DO $$
+BEGIN
+    ALTER TABLE ordenes_compra DROP CONSTRAINT IF EXISTS ordenes_compra_estado_check;
+    ALTER TABLE ordenes_compra
+        ADD CONSTRAINT ordenes_compra_estado_check
+        CHECK (estado IN (
+            'BORRADOR', 'EMITIDA', 'ENVIADA', 'PARCIAL',
+            'PARCIALMENTE_RECIBIDA', 'RECIBIDA', 'CANCELADA'
+        ));
+
+    ALTER TABLE recepciones DROP CONSTRAINT IF EXISTS recepciones_estado_check;
+    ALTER TABLE recepciones
+        ADD CONSTRAINT recepciones_estado_check
+        CHECK (estado IN (
+            'EN_REVISION', 'CONFIRMADA', 'RECIBIDA', 'RECHAZADA'
+        ));
+END $$;
+
 INSERT INTO departamentos (codigo, nombre, activo) VALUES
 ('DEP-ADM', 'Administración Central', true),
 ('DEP-LOG', 'Logística y Almacén', true),

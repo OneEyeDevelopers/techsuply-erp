@@ -138,7 +138,7 @@ CREATE TABLE usuarios (
 
 CREATE TABLE roles (
     id BIGSERIAL PRIMARY KEY,
-    codigo VARCHAR(20) NOT NULL UNIQUE CHECK (codigo IN ('ADMIN', 'DIRECCION', 'COMPRAS', 'ALMACEN', 'VENTAS', 'FINANZAS', 'RRHH', 'AUDITOR', 'CLIENTE')),
+    codigo VARCHAR(20) NOT NULL UNIQUE CHECK (codigo IN ('ADMIN', 'DIRECCION', 'COMPRAS', 'LOGISTICA', 'ALMACEN', 'VENTAS', 'CONTABILIDAD', 'FINANZAS', 'RRHH', 'AUDITOR', 'CLIENTE')),
     nombre VARCHAR(60) NOT NULL,
     descripcion VARCHAR(200)
 );
@@ -358,7 +358,8 @@ CREATE TABLE ajustes_inventario (
     estado VARCHAR(10) NOT NULL CHECK (estado IN ('PENDIENTE', 'APLICADO', 'RECHAZADO')),
     detalle_conteo_id BIGINT,
     fecha TIMESTAMPTZ NOT NULL,
-    solicitado_por_usuario_id BIGINT NOT NULL
+    solicitado_por_usuario_id BIGINT NOT NULL,
+    autorizado_por_usuario_id BIGINT
 );
 
 -- Note: No remisiones reference exist yet, so we define remisiones structure via movimientos after
@@ -711,6 +712,7 @@ ALTER TABLE ajustes_inventario ADD FOREIGN KEY (almacen_id) REFERENCES almacenes
 ALTER TABLE ajustes_inventario ADD FOREIGN KEY (producto_id) REFERENCES productos(id);
 ALTER TABLE ajustes_inventario ADD FOREIGN KEY (detalle_conteo_id) REFERENCES detalles_conteo(id);
 ALTER TABLE ajustes_inventario ADD FOREIGN KEY (solicitado_por_usuario_id) REFERENCES usuarios(id);
+ALTER TABLE ajustes_inventario ADD FOREIGN KEY (autorizado_por_usuario_id) REFERENCES usuarios(id);
 ALTER TABLE alertas ADD FOREIGN KEY (producto_id) REFERENCES productos(id);
 
 -- Ventas
