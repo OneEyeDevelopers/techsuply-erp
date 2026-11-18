@@ -1,0 +1,24 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/auth.guard';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('./core/layout.component').then((m) => m.LayoutComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
+      {
+        path: 'inicio',
+        loadComponent: () => import('./features/inicio.component').then((m) => m.InicioComponent),
+      },
+      // Las demás funcionalidades se agregan en los siguientes sprints.
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];
