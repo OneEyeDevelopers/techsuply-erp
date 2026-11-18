@@ -44,6 +44,7 @@ public class FiltroAutenticacionJwt extends OncePerRequestFilter {
                                 .map(permisosAuthority -> new org.springframework.security.core.authority
                                         .SimpleGrantedAuthority(permisosAuthority))
                                 .toList());
+                authentication.setDetails(claims.get("uid"));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (RuntimeException exception) {
                 SecurityContextHolder.clearContext();

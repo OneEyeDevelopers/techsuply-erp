@@ -76,7 +76,8 @@ public class ServicioSesiones {
                         .map(rol -> "ROLE_" + rol)
                         .reduce((a, b) -> a + "," + b)
                         .orElse(""),
-                "permisos", usuario.permisos()));
+                "permisos", usuario.permisos(),
+                "uid", usuario.id()));
     }
 
     public record SesionAutenticada(

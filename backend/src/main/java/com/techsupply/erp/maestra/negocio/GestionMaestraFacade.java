@@ -7,8 +7,10 @@ import com.techsupply.erp.maestra.api.GestionMaestraApi;
 import com.techsupply.erp.maestra.api.ProveedorDto;
 import com.techsupply.erp.maestra.api.ProductoDto;
 import com.techsupply.erp.maestra.datos.AlmacenRepository;
+import com.techsupply.erp.maestra.datos.DepartamentoRepository;
 import com.techsupply.erp.maestra.datos.ProductoRepository;
 import com.techsupply.erp.maestra.datos.ProveedorRepository;
+import com.techsupply.erp.maestra.dominio.Departamento;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
@@ -19,13 +21,16 @@ public class GestionMaestraFacade implements GestionMaestraApi {
     private final ProductoRepository productoRepository;
     private final ProveedorRepository proveedorRepository;
     private final AlmacenRepository almacenRepository;
+    private final DepartamentoRepository departamentoRepository;
 
     public GestionMaestraFacade(ProductoRepository productoRepository,
             ProveedorRepository proveedorRepository,
-            AlmacenRepository almacenRepository) {
+            AlmacenRepository almacenRepository,
+            DepartamentoRepository departamentoRepository) {
         this.productoRepository = productoRepository;
         this.proveedorRepository = proveedorRepository;
         this.almacenRepository = almacenRepository;
+        this.departamentoRepository = departamentoRepository;
     }
 
     @Override
@@ -34,7 +39,10 @@ public class GestionMaestraFacade implements GestionMaestraApi {
                 new EntityNotFoundException("No existe el producto " + productoId));
         return new ProductoDto(producto.getId(), producto.getSku(), producto.getDescripcion(),
                 producto.getUnidadMedida(), producto.getPrecio(), producto.getTasaIva(),
-                producto.getLineaProducto().getId(), producto.isActivo());
+                producto.getLineaProducto().getId(),
+                producto.getProveedorPrincipal() == null ? null
+                        : producto.getProveedorPrincipal().getId(),
+                producto.isActivo());
     }
 
     @Override
@@ -53,6 +61,17 @@ public class GestionMaestraFacade implements GestionMaestraApi {
                 new EntityNotFoundException("No existe el almacén " + almacenId));
         return new AlmacenDto(almacen.getId(), almacen.getCodigo(), almacen.getNombre(),
                 almacen.getUbicacion(), almacen.getCapacidad(), almacen.isActivo());
+    }
+
+    @Override
+    public Long consultarDepartamentoPorCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new IllegalArgumentException("El código de departamento es obligatorio");
+        }
+        return departamentoRepository.findByCodigo(codigo)
+                .map(Departamento::getId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "No existe el departamento " + codigo));
     }
 
     @Override

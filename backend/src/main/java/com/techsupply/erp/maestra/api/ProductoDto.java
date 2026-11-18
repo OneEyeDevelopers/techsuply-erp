@@ -12,5 +12,6 @@ public record ProductoDto(
         @Schema(description = "Precio", example = "3500.00") BigDecimal precio,
         @Schema(description = "Tasa de IVA", example = "16.00") BigDecimal tasaIva,
         @Schema(description = "Línea de producto", example = "1") Long lineaProductoId,
+        @Schema(description = "Proveedor principal", example = "1") Long proveedorPrincipalId,
         @Schema(description = "Indica si está activo", example = "true") boolean activo) {
 }

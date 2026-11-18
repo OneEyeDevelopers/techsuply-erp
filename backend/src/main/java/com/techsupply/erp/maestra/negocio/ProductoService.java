@@ -38,7 +38,7 @@ public class ProductoService extends AbstractCrudService<Producto, ProductoDto, 
         }
         ProductoDto entrada = new ProductoDto(null, dto.sku(), dto.descripcion(),
                 dto.unidadMedida(), dto.precio(), dto.tasaIva(),
-                dto.lineaProductoId(), true);
+                dto.lineaProductoId(), null, true);
         return super.crear(entrada);
     }
 
@@ -49,7 +49,7 @@ public class ProductoService extends AbstractCrudService<Producto, ProductoDto, 
         }
         ProductoDto entrada = new ProductoDto(id, dto.sku(), dto.descripcion(),
                 dto.unidadMedida(), dto.precio(), dto.tasaIva(),
-                dto.lineaProductoId(), true);
+                dto.lineaProductoId(), null, true);
         return super.actualizar(id, entrada);
     }
 
@@ -62,6 +62,8 @@ public class ProductoService extends AbstractCrudService<Producto, ProductoDto, 
         return new ProductoDto(entidad.getId(), entidad.getSku(), entidad.getDescripcion(),
                 entidad.getUnidadMedida(), entidad.getPrecio(), entidad.getTasaIva(),
                 entidad.getLineaProducto() == null ? null : entidad.getLineaProducto().getId(),
+                entidad.getProveedorPrincipal() == null ? null
+                        : entidad.getProveedorPrincipal().getId(),
                 entidad.isActivo());
     }
 

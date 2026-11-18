@@ -10,6 +10,8 @@ public interface GestionMaestraApi {
 
     AlmacenDto consultarAlmacen(Long almacenId);
 
+    Long consultarDepartamentoPorCodigo(String codigo);
+
     ClienteDto consultarCliente(Long clienteId);
 
     EmpleadoDto consultarEmpleado(Long empleadoId);

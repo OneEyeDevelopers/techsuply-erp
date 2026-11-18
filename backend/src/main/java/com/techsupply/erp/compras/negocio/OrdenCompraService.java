@@ -5,6 +5,9 @@ import com.techsupply.erp.compras.datos.OrdenCompraRepository;
 import com.techsupply.erp.compras.datos.RequisicionRepository;
 import com.techsupply.erp.compras.dominio.OrdenCompra;
 import com.techsupply.erp.compras.dominio.DetalleOC;
+import com.techsupply.erp.compras.dominio.DetalleRequisicion;
+import com.techsupply.erp.compras.dominio.EstadoRequisicion;
+import com.techsupply.erp.compras.dominio.Requisicion;
 import com.techsupply.erp.compras.api.DetalleOCInputDto;
 import com.techsupply.erp.compras.api.OrdenCompraInputDto;
 import com.techsupply.erp.compras.api.OrdenCompraRespuesta;
@@ -21,6 +24,7 @@ import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
 import com.techsupply.erp.inventario.api.InventarioApi;
 import com.techsupply.erp.maestra.api.GestionMaestraApi;
 import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
 import com.techsupply.erp.comun.eventos.PublicadorEventos;
 import com.techsupply.erp.comun.eventos.RecepcionConfirmada;
 import jakarta.persistence.EntityNotFoundException;
@@ -33,11 +37,11 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 @Service
 public class OrdenCompraService implements ComprasApi {
+
+    private static final String DEPARTAMENTO_COMPRAS_DEFAULT = "DEP-LOG";
 
     private final OrdenCompraRepository ordenCompraRepository;
     private final RequisicionRepository requisicionRepository;
@@ -45,6 +49,7 @@ public class OrdenCompraService implements ComprasApi {
     private final GestionMaestraApi gestionMaestra;
     private final InventarioApi inventario;
     private final GeneradorSecuenciasService generadorSecuencias;
+    private final UsuarioActualService usuarioActual;
     private final PublicadorEventos publicadorEventos;
     private final OrdenCompraMapper mapper;
     private final RecepcionRepository recepcionRepository;
@@ -54,6 +59,7 @@ public class OrdenCompraService implements ComprasApi {
             RequisicionRepository requisicionRepository, ReglasOrdenCompra reglas,
             GestionMaestraApi gestionMaestra, InventarioApi inventario,
             GeneradorSecuenciasService generadorSecuencias,
+            UsuarioActualService usuarioActual,
             PublicadorEventos publicadorEventos,
             OrdenCompraMapper mapper, RecepcionRepository recepcionRepository,
             CuentaPorPagarRepository cuentaPorPagarRepository) {
@@ -63,6 +69,7 @@ public class OrdenCompraService implements ComprasApi {
         this.gestionMaestra = gestionMaestra;
         this.inventario = inventario;
         this.generadorSecuencias = generadorSecuencias;
+        this.usuarioActual = usuarioActual;
         this.publicadorEventos = publicadorEventos;
         this.mapper = mapper;
         this.recepcionRepository = recepcionRepository;
@@ -92,14 +99,14 @@ public class OrdenCompraService implements ComprasApi {
         gestionMaestra.consultarProveedor(input.proveedorId());
         OrdenCompra orden = new OrdenCompra(
                 generadorSecuencias.generarFolio("ORDEN_COMPRA", "OC"),
-                input.proveedorId(), 1L);
-        orden.asignarCreadaPorUsuario(usuarioActualId());
+                input.proveedorId(), departamentoCompra());
+        orden.asignarCreadaPorUsuario(usuarioActual.id());
         for (DetalleOCInputDto detalleInput : input.detalles()) {
             var producto = gestionMaestra.consultarProducto(detalleInput.productoId());
             orden.agregarDetalle(new DetalleOC(producto.id(), detalleInput.cantidad(),
                     detalleInput.precioUnitario(), producto.tasaIva()));
         }
-        orden.enviar();
+        // La orden permanece en BORRADOR hasta que el gerente de compras la emita (RF-009).
         return mapper.aRespuesta(ordenCompraRepository.save(orden));
     }
 
@@ -109,10 +116,40 @@ public class OrdenCompraService implements ComprasApi {
         if (requisicionId == null) {
             throw new IllegalArgumentException("El id de requisición es obligatorio");
         }
-        OrdenCompra orden = requisicionRepository.findById(requisicionId)
+        Requisicion requisicion = requisicionRepository.findById(requisicionId)
                 .orElseThrow(() -> new EntityNotFoundException(
-                        "No existe la requisición " + requisicionId))
-                .convertirEnOrden();
+                        "No existe la requisición " + requisicionId));
+        if (requisicion.getEstado() != EstadoRequisicion.APROBADA) {
+            throw new IllegalStateException(
+                    "Solo una requisición aprobada puede convertirse en orden de compra");
+        }
+        if (requisicion.getDetalles().isEmpty()) {
+            throw new IllegalStateException("La requisición no tiene detalles");
+        }
+        Long proveedorId = null;
+        for (DetalleRequisicion detalle : requisicion.getDetalles()) {
+            var producto = gestionMaestra.consultarProducto(detalle.getProductoId());
+            if (producto.proveedorPrincipalId() == null) {
+                throw new IllegalStateException("El producto " + producto.id()
+                        + " no tiene proveedor principal asignado");
+            }
+            if (proveedorId == null) {
+                proveedorId = producto.proveedorPrincipalId();
+            } else if (!proveedorId.equals(producto.proveedorPrincipalId())) {
+                throw new IllegalStateException("Los productos de la requisición tienen"
+                        + " proveedores principales distintos; separa la requisición por proveedor");
+            }
+        }
+        OrdenCompra orden = new OrdenCompra(
+                generadorSecuencias.generarFolio("ORDEN_COMPRA", "OC"),
+                proveedorId, departamentoCompra());
+        orden.asignarCreadaPorUsuario(usuarioActual.id());
+        for (DetalleRequisicion detalle : requisicion.getDetalles()) {
+            var producto = gestionMaestra.consultarProducto(detalle.getProductoId());
+            orden.agregarDetalle(new DetalleOC(producto.id(), detalle.getCantidad(),
+                    producto.precio(), producto.tasaIva()));
+        }
+        requisicion.marcarConvertida();
         return ordenCompraRepository.save(orden);
     }
 
@@ -157,16 +194,10 @@ public class OrdenCompraService implements ComprasApi {
                 montoTotal);
     }
 
-    private static Long usuarioActualId() {
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
-                || "anonymousUser".equals(authentication.getPrincipal())) {
-            return 1L;
-        }
+    private Long departamentoCompra() {
         try {
-            return Long.valueOf(authentication.getName());
-        } catch (NumberFormatException exception) {
+            return gestionMaestra.consultarDepartamentoPorCodigo(DEPARTAMENTO_COMPRAS_DEFAULT);
+        } catch (EntityNotFoundException excepcion) {
             return 1L;
         }
     }
@@ -213,7 +244,7 @@ public class OrdenCompraService implements ComprasApi {
 
         Recepcion recepcion = new Recepcion(
                 generadorSecuencias.generarFolio("RECEPCION", "REC"),
-                orden, almacen.id(), usuarioActualId());
+                orden, almacen.id(), usuarioActual.id());
         BigDecimal montoTotal = BigDecimal.ZERO;
         for (RecepcionDetalleInputDto detalleInput : input.detalles()) {
             DetalleOC detalleOC = detallesPorId.get(detalleInput.detalleOcId());
@@ -232,7 +263,7 @@ public class OrdenCompraService implements ComprasApi {
             inventario.registrarEntradaCompra(
                     detalleOC.getProductoId(), almacen.id(),
                     detalleInput.cantidadRecibida(), detalleOC.getPrecioUnitario(),
-                    recepcion.getId(), usuarioActualId());
+                    recepcion.getId(), usuarioActual.id());
         }
 
         cuentaPorPagarRepository.save(new CuentaPorPagar(montoTotal, LocalDate.now(),
