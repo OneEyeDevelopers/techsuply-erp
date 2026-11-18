@@ -3,7 +3,9 @@ package com.techsupply.erp.seguridad.api;
 import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
 import com.techsupply.erp.seguridad.dominio.RegistroAuditoria;
 import java.time.Instant;
+import io.swagger.v3.oas.annotations.media.Schema;
 
+@Schema(name = "RegistroAuditoriaDto", description = "Registro de la bitácora")
 public record RegistroAuditoriaDto(
         Long id,
         String tablaOrigen,

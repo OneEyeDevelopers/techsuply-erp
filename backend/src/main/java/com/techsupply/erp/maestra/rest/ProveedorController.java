@@ -20,9 +20,14 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.data.domain.Sort;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/proveedores")
+@Tag(name = "Proveedores", description = "Catálogo de proveedores")
 public class ProveedorController {
 
     private final ProveedorService servicio;
@@ -32,6 +37,11 @@ public class ProveedorController {
     }
 
     @GetMapping
+    @Operation(summary = "Buscar proveedores", description = "Lista proveedores con filtros y paginación")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Listado obtenido"),
+            @ApiResponse(responseCode = "400", description = "Parámetros inválidos"),
+            @ApiResponse(responseCode = "401", description = "No autenticado"),
+            @ApiResponse(responseCode = "403", description = "Acceso denegado")})
     public ResultadoPaginado<ProveedorDto> listar(
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
@@ -51,21 +61,36 @@ public class ProveedorController {
     }
 
     @PostMapping
+    @Operation(summary = "Crear proveedor")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Proveedor creado"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos"),
+            @ApiResponse(responseCode = "409", description = "Proveedor duplicado")})
     public ProveedorDto crear(@Valid @RequestBody ProveedorInputDto dto) {
         return servicio.crear(dto);
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Consultar proveedor")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Proveedor encontrado"),
+            @ApiResponse(responseCode = "404", description = "Proveedor no encontrado")})
     public ProveedorDto obtener(@PathVariable Long id) {
         return servicio.obtenerPorId(id);
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Actualizar proveedor")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Proveedor actualizado"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos"),
+            @ApiResponse(responseCode = "404", description = "Proveedor no encontrado"),
+            @ApiResponse(responseCode = "409", description = "Conflicto de datos")})
     public ProveedorDto actualizar(@PathVariable Long id, @Valid @RequestBody ProveedorInputDto dto) {
         return servicio.actualizar(id, dto);
     }
 
     @DeleteMapping("/{id}")
+    @Operation(summary = "Dar de baja proveedor")
+    @ApiResponses({@ApiResponse(responseCode = "204", description = "Proveedor dado de baja"),
+            @ApiResponse(responseCode = "404", description = "Proveedor no encontrado")})
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         servicio.eliminar(id);
         return ResponseEntity.noContent().build();
