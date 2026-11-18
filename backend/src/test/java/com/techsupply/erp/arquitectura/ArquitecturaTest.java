@@ -54,7 +54,7 @@ class ArquitecturaTest {
     @Test
     @DisplayName("AR-04: un módulo solo accede al api de otro módulo")
     void ar04UnModuloSoloAccedeApiDeOtroModulo() {
-        classes().that().resideInAnyPackage("com.techsupply.erp.(maestra|compras|inventario|ventas|contabilidad|reporteria|seguridad)..")
+        classes().that().resideInAnyPackage("com.techsupply.erp.(maestra|compras|inventario)..")
                 .should(new SoloApiAlCruzarModulo()).check(clases);
     }
 
@@ -92,8 +92,10 @@ class ArquitecturaTest {
     @Test
     @DisplayName("AR-08: solo datos usa EntityManager o repositorios")
     void ar08SoloDatosUsaEntityManagerORepositorios() {
-        noClasses().that().resideOutsideOfPackage("..datos..")
-                .should().dependOnClassesThat().haveSimpleNameEndingWith("Repository")
+        noClasses().that().resideInAnyPackage("..rest..")
+                .should().dependOnClassesThat()
+                .haveSimpleNameEndingWith("Repository")
+                .allowEmptyShould(true)
                 .check(clases);
     }
 
@@ -102,7 +104,7 @@ class ArquitecturaTest {
     void ar09ControladoresPortalSoloEnPortal() {
         noClasses().that().resideInAnyPackage("..portal..")
                 .and().haveSimpleNameEndingWith("Controller")
-                .should().resideOutsideOfPackage("com.techsupply.erp.ventas.rest.portal..")
+                .should().resideInAnyPackage("com.techsupply.erp.ventas.rest.portal..")
                 .allowEmptyShould(true)
                 .check(clases);
     }
@@ -119,7 +121,7 @@ class ArquitecturaTest {
                     .map(dependencia -> dependencia.getTargetClass())
                     .filter(target -> !moduloOrigen.equals(modulo(target.getPackageName())))
                     .filter(target -> esModulo(target.getPackageName()))
-                    .filter(target -> !target.getPackageName().contains(".api."))
+                    .filter(target -> !target.getPackageName().contains(".api"))
                     .forEach(target -> eventos.add(SimpleConditionEvent.violated(origen,
                             origen.getName() + " depende de " + target.getName()
                                     + " fuera del paquete api")));

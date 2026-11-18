@@ -1,6 +1,5 @@
 package com.techsupply.erp.inventario.dominio;
 
-import com.techsupply.erp.maestra.dominio.Almacen;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -9,9 +8,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,26 +27,36 @@ public class Conteo {
     private String claseAbc;
     @Enumerated(EnumType.STRING)
     private EstadoConteo estado;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "almacen_id")
-    private Almacen almacen;
+    @Column(name = "almacen_id", nullable = false)
+    private Long almacenId;
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "conteo_id")
     private List<DetalleConteo> detalles = new ArrayList<>();
+    @Column(name = "usuario_id", nullable = false)
+    private Long usuarioId;
 
     protected Conteo() {
     }
 
-    public Conteo(String numero, LocalDate fecha, String claseAbc, Almacen almacen) {
-        if (numero == null || numero.isBlank() || fecha == null || almacen == null
+    public Conteo(String numero, LocalDate fecha, String claseAbc, Long almacenId) {
+        if (numero == null || numero.isBlank() || fecha == null || almacenId == null
                 || claseAbc == null || !claseAbc.matches("[ABC]")) {
             throw new IllegalArgumentException("Datos de conteo incompletos o inválidos");
         }
         this.numero = numero;
         this.fecha = fecha;
         this.claseAbc = claseAbc;
-        this.almacen = almacen;
+        this.almacenId = almacenId;
         this.estado = EstadoConteo.PROGRAMADO;
+    }
+
+    public Conteo(String numero, LocalDate fecha, String claseAbc, Long almacenId,
+            Long usuarioId) {
+        this(numero, fecha, claseAbc, almacenId);
+        if (usuarioId == null) {
+            throw new IllegalArgumentException("El usuario responsable es obligatorio");
+        }
+        this.usuarioId = usuarioId;
     }
 
     public void agregarDetalle(DetalleConteo detalle) {
@@ -76,4 +85,5 @@ public class Conteo {
 
     public EstadoConteo getEstado() { return estado; }
     public List<DetalleConteo> getDetalles() { return List.copyOf(detalles); }
+    public Long getUsuarioId() { return usuarioId; }
 }

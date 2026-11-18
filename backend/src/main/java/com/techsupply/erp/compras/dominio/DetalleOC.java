@@ -1,16 +1,15 @@
 package com.techsupply.erp.compras.dominio;
 
-import com.techsupply.erp.maestra.dominio.Producto;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.UUID;
 
 @Entity
 @Table(name = "detalles_oc")
@@ -21,22 +20,21 @@ public class DetalleOC {
     private int cantidad;
     private BigDecimal precioUnitario;
     private BigDecimal tasaIva;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "producto_id")
-    private Producto producto;
+    @Column(name = "producto_id", nullable = false)
+    private Long productoId;
     @ManyToOne(optional = false)
     @JoinColumn(name = "orden_compra_id")
     private OrdenCompra ordenCompra;
 
     protected DetalleOC() {}
 
-    public DetalleOC(Producto producto, int cantidad, BigDecimal precioUnitario, BigDecimal tasaIva) {
-        if (producto == null || cantidad <= 0 || precioUnitario == null || precioUnitario.signum() < 0
+    public DetalleOC(Long productoId, int cantidad, BigDecimal precioUnitario, BigDecimal tasaIva) {
+        if (productoId == null || cantidad <= 0 || precioUnitario == null || precioUnitario.signum() < 0
                 || tasaIva == null || tasaIva.signum() < 0
                 || tasaIva.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new IllegalArgumentException("Datos de detalle de orden de compra inválidos");
         }
-        this.producto = producto;
+        this.productoId = productoId;
         this.cantidad = cantidad;
         this.precioUnitario = precioUnitario;
         this.tasaIva = tasaIva;
@@ -80,5 +78,5 @@ public class DetalleOC {
     public int getCantidad() { return cantidad; }
     public BigDecimal getPrecioUnitario() { return precioUnitario; }
     public BigDecimal getTasaIva() { return tasaIva; }
-    public Producto getProducto() { return producto; }
+    public Long getProductoId() { return productoId; }
 }

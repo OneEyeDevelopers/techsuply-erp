@@ -5,4 +5,5 @@ public interface CrudService<D, ID> {
     D obtenerPorId(ID id);
     D actualizar(ID id, D dto);
     void bajaLogica(ID id);
+    void eliminar(ID id);
 }

@@ -87,6 +87,13 @@ public class OrdenCompra {
         total = calcularTotal();
     }
 
+    public void asignarCreadaPorUsuario(Long usuarioId) {
+        if (usuarioId == null) {
+            throw new IllegalArgumentException("El usuario creador es obligatorio");
+        }
+        this.creadaPorUsuarioId = usuarioId;
+    }
+
     public void emitir() {
         if (estado != EstadoOrdenCompra.BORRADOR || detalles.isEmpty()) {
             throw new IllegalStateException("La orden de compra no está lista para emitirse");

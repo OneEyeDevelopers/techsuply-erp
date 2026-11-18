@@ -6,6 +6,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,8 +29,21 @@ public class FiltroAutenticacionJwt extends OncePerRequestFilter {
             try {
                 Claims claims = proveedorJwt.validar(header.substring(7));
                 String roles = claims.get("roles", String.class);
+                List<String> authorities = new ArrayList<>(
+                        AuthorityUtils.commaSeparatedStringToAuthorityList(
+                                roles == null ? "" : roles).stream().map(Object::toString).toList());
+                Object permisos = claims.get("permisos");
+                if (permisos instanceof List<?> permisosList) {
+                    permisosList.stream()
+                            .map(Object::toString)
+                            .forEach(authorities::add);
+                }
                 var authentication = new UsernamePasswordAuthenticationToken(claims.getSubject(),
-                        null, AuthorityUtils.commaSeparatedStringToAuthorityList(roles == null ? "" : roles));
+                        null,
+                        authorities.stream()
+                                .map(permisosAuthority -> new org.springframework.security.core.authority
+                                        .SimpleGrantedAuthority(permisosAuthority))
+                                .toList());
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (RuntimeException exception) {
                 SecurityContextHolder.clearContext();

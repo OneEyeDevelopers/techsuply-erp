@@ -1,4 +1,4 @@
-package com.techsupply.erp.compras.rest;
+package com.techsupply.erp.compras.api;
 
 import com.techsupply.erp.comun.tipos.JsonCodec;
 import com.techsupply.erp.comun.tipos.JsonConvertible;

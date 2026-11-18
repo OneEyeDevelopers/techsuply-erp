@@ -62,6 +62,20 @@ public class Proveedor {
         this.diasCredito = diasCredito;
     }
 
+    public void actualizarDatos(String nombre, String identificadorFiscal, String contacto,
+            String telefono, String correo, String direccion, Integer diasCredito) {
+        if (nombre == null || nombre.isBlank() || diasCredito == null || diasCredito < 0) {
+            throw new IllegalArgumentException("Datos de proveedor incompletos o inválidos");
+        }
+        this.nombre = nombre;
+        this.identificadorFiscal = identificadorFiscal;
+        this.contacto = contacto;
+        this.telefono = telefono;
+        this.correo = correo;
+        this.direccion = direccion;
+        this.diasCredito = diasCredito;
+    }
+
     public void darDeBaja() {
         activo = false;
     }

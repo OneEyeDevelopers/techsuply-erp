@@ -8,6 +8,8 @@ public interface GestionMaestraApi {
 
     ProveedorDto consultarProveedor(Long proveedorId);
 
+    AlmacenDto consultarAlmacen(Long almacenId);
+
     ClienteDto consultarCliente(Long clienteId);
 
     EmpleadoDto consultarEmpleado(Long empleadoId);

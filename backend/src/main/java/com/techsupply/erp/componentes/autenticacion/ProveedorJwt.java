@@ -38,4 +38,8 @@ public class ProveedorJwt {
         }
         return Jwts.parser().verifyWith(clave).build().parseSignedClaims(token).getPayload();
     }
+
+    public long getExpiresInSeconds() {
+        return VIGENCIA.getSeconds();
+    }
 }

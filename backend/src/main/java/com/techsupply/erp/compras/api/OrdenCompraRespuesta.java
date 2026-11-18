@@ -1,4 +1,4 @@
-package com.techsupply.erp.compras.rest;
+package com.techsupply.erp.compras.api;
 
 import com.techsupply.erp.compras.dominio.EstadoOrdenCompra;
 import com.techsupply.erp.comun.tipos.JsonCodec;
@@ -8,14 +8,16 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
+import io.swagger.v3.oas.annotations.media.Schema;
 
+@Schema(name = "OrdenCompraRespuesta", description = "Orden de compra resultante")
 public record OrdenCompraRespuesta(
-        Long id,
-        String numero,
-        Instant fecha,
-        EstadoOrdenCompra estado,
-        BigDecimal total,
-        List<DetalleOCDto> detalles) implements JsonConvertible {
+        @Schema(description = "Identificador", example = "1") Long id,
+        @Schema(description = "Folio", example = "OC-000001") String numero,
+        @Schema(description = "Fecha de emisión") Instant fecha,
+        @Schema(description = "Estado", example = "ENVIADA") EstadoOrdenCompra estado,
+        @Schema(description = "Total", example = "40600.00") BigDecimal total,
+        @Schema(description = "Detalles de la orden") List<DetalleOCDto> detalles) implements JsonConvertible {
 
     @Override
     public Map<String, Object> toMap() {

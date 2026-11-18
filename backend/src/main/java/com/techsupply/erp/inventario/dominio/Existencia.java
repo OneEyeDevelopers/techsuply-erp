@@ -1,13 +1,10 @@
 package com.techsupply.erp.inventario.dominio;
 
-import com.techsupply.erp.maestra.dominio.Almacen;
-import com.techsupply.erp.maestra.dominio.Producto;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Column;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
@@ -20,12 +17,10 @@ public class Existencia {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "producto_id")
-    private Producto producto;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "almacen_id")
-    private Almacen almacen;
+    @Column(name = "producto_id", nullable = false)
+    private Long productoId;
+    @Column(name = "almacen_id", nullable = false)
+    private Long almacenId;
     private int cantidadFisica;
     private int cantidadReservada;
     private BigDecimal costoPromedio;
@@ -35,13 +30,13 @@ public class Existencia {
     protected Existencia() {
     }
 
-    public Existencia(Producto producto, Almacen almacen, int cantidadFisica,
+    public Existencia(Long productoId, Long almacenId, int cantidadFisica,
             BigDecimal costoPromedio) {
-        validarReferencia(producto, almacen);
+        validarReferencia(productoId, almacenId);
         validarNoNegativo(cantidadFisica, "La cantidad física no puede ser negativa");
         validarCosto(costoPromedio);
-        this.producto = producto;
-        this.almacen = almacen;
+        this.productoId = productoId;
+        this.almacenId = almacenId;
         this.cantidadFisica = cantidadFisica;
         this.costoPromedio = costoPromedio;
         this.cantidadReservada = 0;
@@ -85,8 +80,8 @@ public class Existencia {
         cantidadFisica -= cantidad;
     }
 
-    private static void validarReferencia(Producto producto, Almacen almacen) {
-        if (producto == null || almacen == null) {
+    private static void validarReferencia(Long productoId, Long almacenId) {
+        if (productoId == null || almacenId == null) {
             throw new IllegalArgumentException("Producto y almacén son obligatorios");
         }
     }
@@ -113,6 +108,6 @@ public class Existencia {
     public int getCantidadReservada() { return cantidadReservada; }
     public BigDecimal getCostoPromedio() { return costoPromedio; }
     public Integer getVersion() { return version; }
-    public Producto getProducto() { return producto; }
-    public Almacen getAlmacen() { return almacen; }
+    public Long getProductoId() { return productoId; }
+    public Long getAlmacenId() { return almacenId; }
 }

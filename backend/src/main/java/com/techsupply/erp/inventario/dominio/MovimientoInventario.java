@@ -13,7 +13,6 @@ import jakarta.persistence.Transient;
 import jakarta.persistence.Column;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @Table(name = "movimientos_inventario")
@@ -44,6 +43,8 @@ public class MovimientoInventario {
     private AjusteInventario ajusteInventario;
     @Column(name = "devolucion_proveedor_id")
     private Long devolucionProveedorId;
+    @Column(name = "usuario_id", nullable = false)
+    private Long usuarioId;
 
     protected MovimientoInventario() {
     }
@@ -74,6 +75,18 @@ public class MovimientoInventario {
         this.devolucionProveedorId = devolucionProveedorId;
     }
 
+    public MovimientoInventario(Long productoId, Long almacenId, TipoMovimiento tipo,
+            MotivoMovimiento motivo, int cantidad, BigDecimal costoUnitario, Instant fecha,
+            Existencia existencia, Long recepcionId, Long remisionId,
+            AjusteInventario ajusteInventario, Long devolucionProveedorId, Long usuarioId) {
+        this(productoId, almacenId, tipo, motivo, cantidad, costoUnitario, fecha,
+                existencia, recepcionId, remisionId, ajusteInventario, devolucionProveedorId);
+        if (usuarioId == null) {
+            throw new IllegalArgumentException("El usuario responsable es obligatorio");
+        }
+        this.usuarioId = usuarioId;
+    }
+
     private static int contarOrigenes(Object... origenes) {
         int cantidad = 0;
         for (Object origen : origenes) {
@@ -90,6 +103,7 @@ public class MovimientoInventario {
     public Long getRecepcionId() { return recepcionId; }
     public Long getRemisionId() { return remisionId; }
     public Long getDevolucionProveedorId() { return devolucionProveedorId; }
+    public Long getUsuarioId() { return usuarioId; }
     public MotivoMovimiento getMotivo() { return motivo; }
     public int getCantidad() { return cantidad; }
     public BigDecimal getCostoUnitario() { return costoUnitario; }

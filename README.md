@@ -28,6 +28,21 @@ Para visualizar correctamente la documentación fuente y los diagramas en un ent
 
 > **Nota:** Todos los documentos principales (SRS, SAD, ER) cuentan con su versión pre-compilada en formato `.pdf` dentro de sus respectivos directorios para facilitar su lectura directa.
 
+## Inicio con Docker
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Servicios disponibles:
+
+- API: `http://localhost:8080`
+- Swagger: `http://localhost:8080/swagger-ui.html`
+- PostgreSQL: puerto `5432`
+- Mailpit SMTP: puerto `1025`
+- Mailpit UI: `http://localhost:8025`
+
 ##  Equipo de Desarrollo
 
 *   Alejandro Serrano

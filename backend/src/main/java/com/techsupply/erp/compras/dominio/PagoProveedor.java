@@ -1,6 +1,5 @@
 package com.techsupply.erp.compras.dominio;
 
-import com.techsupply.erp.seguridad.dominio.Usuario;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -27,22 +27,21 @@ public class PagoProveedor {
     @ManyToOne(optional = false)
     @JoinColumn(name = "cuenta_por_pagar_id")
     private CuentaPorPagar cuentaPorPagar;
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "registrado_por_usuario_id")
-    private Usuario registradoPor;
+    @Column(name = "registrado_por_usuario_id", nullable = false)
+    private Long registradoPorUsuarioId;
 
     protected PagoProveedor() {}
 
     public PagoProveedor(BigDecimal monto, LocalDate fecha, MedioPago medio, String referencia,
-            Usuario registradoPor) {
-        if (monto == null || monto.signum() <= 0 || fecha == null || medio == null || registradoPor == null) {
+            Long registradoPorUsuarioId) {
+        if (monto == null || monto.signum() <= 0 || fecha == null || medio == null || registradoPorUsuarioId == null) {
             throw new IllegalArgumentException("Datos de pago inválidos");
         }
         this.monto = monto;
         this.fecha = fecha;
         this.medio = medio;
         this.referencia = referencia;
-        this.registradoPor = registradoPor;
+        this.registradoPorUsuarioId = registradoPorUsuarioId;
     }
 
     void asignarCuenta(CuentaPorPagar cuentaPorPagar) { this.cuentaPorPagar = cuentaPorPagar; }

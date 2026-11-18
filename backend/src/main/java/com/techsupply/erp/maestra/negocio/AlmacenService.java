@@ -12,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 
 @Service
 public class AlmacenService extends AbstractCrudService<Almacen, AlmacenDto, Long> {
@@ -31,14 +32,26 @@ public class AlmacenService extends AbstractCrudService<Almacen, AlmacenDto, Lon
 
     @Transactional
     public AlmacenDto crear(AlmacenInputDto dto) {
-        return toDto(repositorio.save(new Almacen(dto.codigo(), dto.nombre(), dto.capacidad())));
+        if (dto == null) {
+            throw new IllegalArgumentException("El cuerpo es obligatorio");
+        }
+        AlmacenDto entrada = new AlmacenDto(null, dto.codigo(), dto.nombre(),
+                dto.ubicacion(), dto.capacidad(), true);
+        return super.crear(entrada);
     }
 
     @Transactional
     public AlmacenDto actualizar(Long id, AlmacenInputDto dto) {
-        Almacen entidad = repositorio.findById(id).orElseThrow();
-        entidad.actualizarDatos(dto.codigo(), dto.nombre(), dto.capacidad());
-        return toDto(repositorio.save(entidad));
+        if (dto == null) {
+            throw new IllegalArgumentException("El cuerpo es obligatorio");
+        }
+        AlmacenDto entrada = new AlmacenDto(id, dto.codigo(), dto.nombre(),
+                dto.ubicacion(), dto.capacidad(), true);
+        return super.actualizar(id, entrada);
+    }
+
+    public ResultadoPaginado<AlmacenDto> buscar(FiltroBusqueda filtro) {
+        return super.buscar(filtro, "codigo", "nombre", "ubicacion");
     }
 
     @Override
@@ -49,12 +62,15 @@ public class AlmacenService extends AbstractCrudService<Almacen, AlmacenDto, Lon
 
     @Override
     protected Almacen fromDto(AlmacenDto dto) {
-        return new Almacen(dto.codigo(), dto.nombre(), dto.capacidad());
+        Almacen almacen = new Almacen(dto.codigo(), dto.nombre(), dto.capacidad());
+        almacen.actualizarDatos(dto.codigo(), dto.nombre(), dto.ubicacion(), dto.capacidad());
+        return almacen;
     }
 
     @Override
     protected Almacen actualizarEntidad(Almacen entidad, AlmacenDto dto) {
-        return fromDto(dto);
+        entidad.actualizarDatos(dto.codigo(), dto.nombre(), dto.ubicacion(), dto.capacidad());
+        return entidad;
     }
 
     @Override

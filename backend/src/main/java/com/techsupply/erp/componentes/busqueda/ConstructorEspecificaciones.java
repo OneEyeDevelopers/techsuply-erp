@@ -42,4 +42,27 @@ public final class ConstructorEspecificaciones<E> {
         filtro.filtros().forEach(constructor::contiene);
         return constructor;
     }
+
+    public static <E> Specification<E> construir(FiltroBusqueda filtro, String... camposTexto) {
+        ConstructorEspecificaciones<E> constructor = new ConstructorEspecificaciones<>();
+        String q = filtro.filtros().get("q");
+        if (q != null && !q.isBlank() && camposTexto != null) {
+            Specification<E> texto = (root, query, builder) -> builder.disjunction();
+            for (String campo : camposTexto) {
+                if (campo != null && !campo.isBlank()) {
+                    final String campoFinal = campo;
+                    texto = texto.or((root, query, builder) ->
+                            builder.like(builder.lower(root.get(campoFinal).as(String.class)),
+                                    "%" + q.toLowerCase() + "%"));
+                }
+            }
+            constructor.specification = constructor.specification.and(texto);
+        }
+        filtro.filtros().forEach((campo, valor) -> {
+            if (!"q".equals(campo) && valor != null && !valor.isBlank()) {
+                constructor.contiene(campo, valor);
+            }
+        });
+        return constructor.construir();
+    }
 }
