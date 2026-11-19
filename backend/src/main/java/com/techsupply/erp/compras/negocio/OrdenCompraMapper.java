@@ -20,12 +20,13 @@ public class OrdenCompraMapper {
                         detalle.importeIva()))
                 .toList();
         return new OrdenCompraRespuesta(orden.getId(), orden.getNumero(), orden.getFecha(),
-                orden.getEstado(), orden.getTotal(), detalles);
+                orden.getEstado(), orden.getTotal(), orden.getProveedorId(), detalles);
     }
 
     public OrdenCompraRespuesta aResumen(OrdenCompra orden) {
         OrdenCompraRespuesta completa = aRespuesta(orden);
         return new OrdenCompraRespuesta(completa.id(), completa.numero(), completa.fecha(),
-                completa.estado(), completa.total(), Collections.emptyList());
+                completa.estado(), completa.total(), completa.proveedorId(),
+                Collections.emptyList());
     }
 }
