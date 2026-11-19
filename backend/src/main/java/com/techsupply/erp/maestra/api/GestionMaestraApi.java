@@ -17,4 +17,6 @@ public interface GestionMaestraApi {
     EmpleadoDto consultarEmpleado(Long empleadoId);
 
     void registrarPrecio(Long proveedorId, Long productoId, BigDecimal precio);
+
+    java.util.List<HistorialPrecioDto> historialPrecios(Long proveedorId);
 }

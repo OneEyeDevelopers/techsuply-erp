@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.data.domain.Sort;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -61,6 +62,7 @@ public class ProductoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','COMPRAS')")
     @Operation(summary = "Crear producto")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Producto creado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos"),
@@ -79,6 +81,7 @@ public class ProductoController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','COMPRAS')")
     @Operation(summary = "Actualizar producto")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Producto actualizado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos"),
@@ -89,6 +92,7 @@ public class ProductoController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','COMPRAS')")
     @Operation(summary = "Dar de baja producto")
     @ApiResponses({@ApiResponse(responseCode = "204", description = "Producto dado de baja"),
             @ApiResponse(responseCode = "404", description = "Producto no encontrado")})

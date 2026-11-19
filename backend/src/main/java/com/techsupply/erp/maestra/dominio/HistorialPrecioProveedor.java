@@ -29,13 +29,17 @@ public class HistorialPrecioProveedor {
     protected HistorialPrecioProveedor() {
     }
 
-    HistorialPrecioProveedor(Proveedor proveedor, Producto producto, BigDecimal precio, Instant fecha) {
+    public HistorialPrecioProveedor(Proveedor proveedor, Producto producto, BigDecimal precio,
+            Instant fecha) {
         this.proveedor = proveedor;
         this.producto = producto;
         this.precio = precio;
         this.fecha = fecha;
     }
 
+    public Long getId() { return id; }
     public BigDecimal getPrecio() { return precio; }
     public Instant getFecha() { return fecha; }
+    public Proveedor getProveedor() { return proveedor; }
+    public Producto getProducto() { return producto; }
 }

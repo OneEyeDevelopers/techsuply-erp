@@ -164,7 +164,7 @@ SET correo = EXCLUDED.correo, password_hash = EXCLUDED.password_hash,
 INSERT INTO usuarios_roles (usuario_id, rol_id)
 SELECT u.id, r.id FROM usuarios u CROSS JOIN roles r
 WHERE (u.username = 'victor_admin' AND r.codigo = 'ADMIN')
-   OR (u.username = 'vero_logistica' AND r.codigo IN ('LOGISTICA', 'ALMACEN'))
+   OR (u.username = 'vero_logistica' AND r.codigo IN ('COMPRAS', 'ALMACEN', 'LOGISTICA'))
    OR (u.username = 'marce_comercial' AND r.codigo = 'VENTAS')
    OR (u.username = 'laura_compras' AND r.codigo = 'COMPRAS')
    OR (u.username = 'carlos_contabilidad' AND r.codigo IN ('CONTABILIDAD', 'FINANZAS'))

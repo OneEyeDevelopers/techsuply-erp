@@ -1,33 +1,48 @@
 package com.techsupply.erp.maestra.negocio;
 
 import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
 import com.techsupply.erp.componentes.crud.AbstractCrudService;
 import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
 import com.techsupply.erp.maestra.api.ProductoDto;
 import com.techsupply.erp.maestra.api.ProductoInputDto;
-import com.techsupply.erp.maestra.dominio.LineaProducto;
+import com.techsupply.erp.maestra.datos.LineaProductoRepository;
 import com.techsupply.erp.maestra.datos.ProductoRepository;
+import com.techsupply.erp.maestra.datos.ProveedorRepository;
+import com.techsupply.erp.maestra.dominio.LineaProducto;
 import com.techsupply.erp.maestra.dominio.Producto;
+import com.techsupply.erp.maestra.dominio.Proveedor;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 
 @Service
 public class ProductoService extends AbstractCrudService<Producto, ProductoDto, Long> {
 
     private final ProductoRepository repositorio;
+    private final LineaProductoRepository lineaProductoRepository;
+    private final ProveedorRepository proveedorRepository;
+    private final GeneradorSecuenciasService generadorSecuencias;
 
-    public ProductoService(ProductoRepository repositorio, ValidadorNegocio validador,
-            ServicioAuditoria auditoria) {
+    public ProductoService(ProductoRepository repositorio,
+            LineaProductoRepository lineaProductoRepository,
+            ProveedorRepository proveedorRepository,
+            GeneradorSecuenciasService generadorSecuencias,
+            ValidadorNegocio validador, ServicioAuditoria auditoria) {
         super(repositorio, validador, auditoria);
         this.repositorio = repositorio;
+        this.lineaProductoRepository = lineaProductoRepository;
+        this.proveedorRepository = proveedorRepository;
+        this.generadorSecuencias = generadorSecuencias;
     }
 
     public ResultadoPaginado<ProductoDto> listar(int page, int size) {
-        Page<ProductoDto> resultado = repositorio.findAll(PageRequest.of(page, size)).map(this::toDto);
+        Page<ProductoDto> resultado = repositorio.findAll(PageRequest.of(page, size))
+                .map(this::toDto);
         return ResultadoPaginado.de(resultado);
     }
 
@@ -37,8 +52,9 @@ public class ProductoService extends AbstractCrudService<Producto, ProductoDto, 
             throw new IllegalArgumentException("El cuerpo es obligatorio");
         }
         ProductoDto entrada = new ProductoDto(null, dto.sku(), dto.descripcion(),
-                dto.unidadMedida(), dto.precio(), dto.tasaIva(),
-                dto.lineaProductoId(), null, true);
+                dto.unidadMedida(), dto.precio(), dto.tasaIva(), dto.lineaProductoId(),
+                dto.proveedorPrincipalId(), dto.umbralMinimo(), dto.cantidadReorden(),
+                dto.stockSeguridad(), dto.codigoAnterior(), true);
         return super.crear(entrada);
     }
 
@@ -48,8 +64,9 @@ public class ProductoService extends AbstractCrudService<Producto, ProductoDto, 
             throw new IllegalArgumentException("El cuerpo es obligatorio");
         }
         ProductoDto entrada = new ProductoDto(id, dto.sku(), dto.descripcion(),
-                dto.unidadMedida(), dto.precio(), dto.tasaIva(),
-                dto.lineaProductoId(), null, true);
+                dto.unidadMedida(), dto.precio(), dto.tasaIva(), dto.lineaProductoId(),
+                dto.proveedorPrincipalId(), dto.umbralMinimo(), dto.cantidadReorden(),
+                dto.stockSeguridad(), dto.codigoAnterior(), true);
         return super.actualizar(id, entrada);
     }
 
@@ -64,35 +81,62 @@ public class ProductoService extends AbstractCrudService<Producto, ProductoDto, 
                 entidad.getLineaProducto() == null ? null : entidad.getLineaProducto().getId(),
                 entidad.getProveedorPrincipal() == null ? null
                         : entidad.getProveedorPrincipal().getId(),
-                entidad.isActivo());
+                entidad.getUmbralMinimo(), entidad.getCantidadReorden(),
+                entidad.getStockSeguridad(), entidad.getCodigoAnterior(), entidad.isActivo());
     }
 
     @Override
     protected Producto fromDto(ProductoDto dto) {
-        if (dto.lineaProductoId() == null) {
-            throw new IllegalArgumentException("La línea de producto es obligatoria");
-        }
-        return new Producto(dto.sku(), dto.descripcion(), dto.unidadMedida(), dto.precio(),
-                dto.tasaIva(), new LineaProducto(dto.lineaProductoId()));
-    }
-
-    private Producto fromInputDto(ProductoInputDto dto) {
-        return new Producto(dto.sku(), dto.descripcion(), dto.unidadMedida(), dto.precio(),
-                dto.tasaIva(), new LineaProducto(dto.lineaProductoId()));
+        LineaProducto linea = resolverLinea(dto.lineaProductoId());
+        Proveedor proveedor = resolverProveedor(dto.proveedorPrincipalId());
+        String sku = (dto.sku() == null || dto.sku().isBlank())
+                ? generarSku(linea)
+                : dto.sku().trim();
+        return new Producto(sku, dto.descripcion(), dto.unidadMedida(), dto.precio(),
+                dto.tasaIva(), linea, proveedor, dto.umbralMinimo(), dto.cantidadReorden(),
+                dto.stockSeguridad(), dto.codigoAnterior());
     }
 
     @Override
     protected Producto actualizarEntidad(Producto entidad, ProductoDto dto) {
-        if (dto.lineaProductoId() == null) {
-            throw new IllegalArgumentException("La línea de producto es obligatoria");
-        }
-        entidad.actualizarDatos(dto.sku(), dto.descripcion(), dto.unidadMedida(), dto.precio(),
-                dto.tasaIva(), new LineaProducto(dto.lineaProductoId()));
+        entidad.actualizarDatos(dto.descripcion(), dto.unidadMedida(), dto.precio(),
+                dto.tasaIva(), resolverLinea(dto.lineaProductoId()),
+                resolverProveedor(dto.proveedorPrincipalId()), dto.umbralMinimo(),
+                dto.cantidadReorden(), dto.stockSeguridad(), dto.codigoAnterior());
         return entidad;
     }
 
     @Override
     protected void marcarBaja(Producto entidad) {
         entidad.darDeBaja();
+    }
+
+    private LineaProducto resolverLinea(Long lineaProductoId) {
+        if (lineaProductoId == null) {
+            throw new IllegalArgumentException("La línea de producto es obligatoria");
+        }
+        return lineaProductoRepository.findById(lineaProductoId).orElseThrow(() ->
+                new EntityNotFoundException("No existe la línea de producto " + lineaProductoId));
+    }
+
+    private Proveedor resolverProveedor(Long proveedorPrincipalId) {
+        if (proveedorPrincipalId == null) {
+            return null;
+        }
+        return proveedorRepository.findById(proveedorPrincipalId).orElseThrow(() ->
+                new EntityNotFoundException("No existe el proveedor " + proveedorPrincipalId));
+    }
+
+    /**
+     * RN-M01: el SKU tiene el formato <prefijo de línea>-<consecutivo de seis dígitos>
+     * y lo asigna el sistema tomando el prefijo de la línea raíz.
+     */
+    private String generarSku(LineaProducto linea) {
+        LineaProducto raiz = linea.raiz();
+        String prefijo = raiz.getPrefijoSku();
+        if (prefijo == null || prefijo.isBlank()) {
+            throw new IllegalStateException("La línea raíz no tiene prefijo de SKU configurado");
+        }
+        return generadorSecuencias.generarFolio("SKU-" + prefijo, prefijo);
     }
 }

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Sort;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -60,6 +61,7 @@ public class AlmacenController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','COMPRAS')")
     @Operation(summary = "Crear almacén")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Almacén creado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos"),
@@ -77,6 +79,7 @@ public class AlmacenController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','COMPRAS')")
     @Operation(summary = "Actualizar almacén")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Almacén actualizado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos"),
@@ -87,6 +90,7 @@ public class AlmacenController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','COMPRAS')")
     @Operation(summary = "Dar de baja almacén")
     @ApiResponses({@ApiResponse(responseCode = "204", description = "Almacén dado de baja"),
             @ApiResponse(responseCode = "404", description = "Almacén no encontrado")})

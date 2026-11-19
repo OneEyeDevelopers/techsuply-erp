@@ -4,10 +4,14 @@ import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
 import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 import com.techsupply.erp.maestra.api.ProveedorDto;
 import com.techsupply.erp.maestra.api.ProveedorInputDto;
+import com.techsupply.erp.maestra.api.HistorialPrecioDto;
 import com.techsupply.erp.maestra.negocio.ProveedorService;
+import com.techsupply.erp.maestra.negocio.GestionMaestraFacade;
 import jakarta.validation.Valid;
 import java.lang.Long;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,9 +35,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ProveedorController {
 
     private final ProveedorService servicio;
+    private final GestionMaestraFacade gestionMaestra;
 
-    public ProveedorController(ProveedorService servicio) {
+    public ProveedorController(ProveedorService servicio, GestionMaestraFacade gestionMaestra) {
         this.servicio = servicio;
+        this.gestionMaestra = gestionMaestra;
     }
 
     @GetMapping
@@ -61,6 +67,7 @@ public class ProveedorController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','COMPRAS')")
     @Operation(summary = "Crear proveedor")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Proveedor creado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos"),
@@ -77,7 +84,16 @@ public class ProveedorController {
         return servicio.obtenerPorId(id);
     }
 
+    @GetMapping("/{id}/historial-precios")
+    @Operation(summary = "Historial de precios del proveedor")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Historial obtenido"),
+            @ApiResponse(responseCode = "404", description = "Proveedor no encontrado")})
+    public List<HistorialPrecioDto> historialPrecios(@PathVariable Long id) {
+        return gestionMaestra.historialPrecios(id);
+    }
+
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','COMPRAS')")
     @Operation(summary = "Actualizar proveedor")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Proveedor actualizado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos"),
@@ -88,6 +104,7 @@ public class ProveedorController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','COMPRAS')")
     @Operation(summary = "Dar de baja proveedor")
     @ApiResponses({@ApiResponse(responseCode = "204", description = "Proveedor dado de baja"),
             @ApiResponse(responseCode = "404", description = "Proveedor no encontrado")})
