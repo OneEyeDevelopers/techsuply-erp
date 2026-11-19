@@ -138,7 +138,7 @@ export class ProveedoresComponent implements OnInit {
 
   private abrirFormulario(proveedor: Proveedor | null): void {
     const referencia = this.dialog.open(ProveedorFormDialog, {
-      width: '640px',
+      width: '760px',
       data: { proveedor },
     });
     referencia.afterClosed().subscribe((guardado) => {

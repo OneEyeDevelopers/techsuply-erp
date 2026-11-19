@@ -135,7 +135,7 @@ export class AlmacenesComponent implements OnInit {
 
   private abrirFormulario(almacen: Almacen | null): void {
     const referencia = this.dialog.open(AlmacenFormDialog, {
-      width: '560px',
+      width: '640px',
       data: { almacen },
     });
     referencia.afterClosed().subscribe((guardado) => {

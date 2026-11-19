@@ -16,8 +16,8 @@ interface OpcionMenu {
 }
 
 /**
- * Cascarón de la aplicación interna: barra lateral con gradiente
- * violeta, barra superior blanca y área de contenido.
+ * Cascarón de la aplicación interna: barra lateral contraíble con
+ * gradiente violeta, barra superior blanca y área de contenido.
  */
 @Component({
   selector: 'app-layout',
@@ -36,31 +36,58 @@ interface OpcionMenu {
   ],
   template: `
     <mat-sidenav-container class="contenedor">
-      <mat-sidenav mode="side" opened class="menu">
+      <mat-sidenav
+        mode="side"
+        [opened]="abierto"
+        class="menu"
+        [class.contraido]="!abierto"
+      >
         <div class="marca">
           <div class="logo">TS</div>
-          <div class="marca-texto">
-            <strong>TechSupply</strong>
-            <span>ERP Logístico</span>
-          </div>
+          @if (abierto) {
+            <div class="marca-texto">
+              <strong>TechSupply</strong>
+              <span>ERP Logístico</span>
+            </div>
+          }
         </div>
 
-        <div class="seccion">Catálogos</div>
+        @if (abierto) {
+          <div class="seccion">Catálogos</div>
+        }
         <mat-nav-list>
           @for (opcion of catalogo; track opcion.ruta) {
-            <a mat-list-item [routerLink]="opcion.ruta" routerLinkActive="activo">
+            <a
+              mat-list-item
+              [routerLink]="opcion.ruta"
+              routerLinkActive="activo"
+              [matTooltip]="abierto ? '' : opcion.nombre"
+              matTooltipPosition="right"
+            >
               <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
-              <span>{{ opcion.nombre }}</span>
+              @if (abierto) {
+                <span>{{ opcion.nombre }}</span>
+              }
             </a>
           }
         </mat-nav-list>
 
-        <div class="seccion">Operación</div>
+        @if (abierto) {
+          <div class="seccion">Operación</div>
+        }
         <mat-nav-list>
           @for (opcion of operacion; track opcion.ruta) {
-            <a mat-list-item [routerLink]="opcion.ruta" routerLinkActive="activo">
+            <a
+              mat-list-item
+              [routerLink]="opcion.ruta"
+              routerLinkActive="activo"
+              [matTooltip]="abierto ? '' : opcion.nombre"
+              matTooltipPosition="right"
+            >
               <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
-              <span>{{ opcion.nombre }}</span>
+              @if (abierto) {
+                <span>{{ opcion.nombre }}</span>
+              }
             </a>
           }
         </mat-nav-list>
@@ -68,6 +95,9 @@ interface OpcionMenu {
 
       <mat-sidenav-content>
         <mat-toolbar class="barra">
+          <button mat-icon-button matTooltip="Contraer / expandir menú" (click)="abierto = !abierto">
+            <mat-icon>{{ abierto ? 'menu_open' : 'menu' }}</mat-icon>
+          </button>
           <span class="titulo-barra">TechSupply Solutions</span>
           <span class="espaciador"></span>
           <div class="usuario">
@@ -96,25 +126,28 @@ interface OpcionMenu {
       border-radius: 0 20px 20px 0;
       background: linear-gradient(175deg, #241a4f 0%, #3b1d6e 55%, #4c1d95 100%);
       color: #ece7fb;
+      transition: width 0.22s ease;
       ::ng-deep .mat-drawer-inner-container { overflow: hidden; }
     }
+    .menu.contraido { width: 78px; border-radius: 0; }
 
-    .marca { display: flex; align-items: center; gap: 12px; padding: 24px 20px 18px; }
+    .marca { display: flex; align-items: center; gap: 12px; padding: 22px 17px 18px; }
+    .menu.contraido .marca { justify-content: center; padding: 22px 0 18px; }
     .logo {
-      width: 44px; height: 44px; border-radius: 13px;
+      min-width: 44px; width: 44px; height: 44px; border-radius: 13px;
       background: linear-gradient(135deg, #f59e0b, #fbbf24);
       display: grid; place-items: center;
       color: #241a4f; font-weight: 800; font-size: 16px;
       box-shadow: 0 6px 14px rgba(245, 158, 11, 0.35);
     }
-    .marca-texto { display: flex; flex-direction: column; line-height: 1.2; }
+    .marca-texto { display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap; }
     .marca-texto strong { font-size: 17px; }
     .marca-texto span { font-size: 11px; color: #b7a9e8; }
 
     .seccion {
-      margin: 14px 22px 6px;
+      margin: 12px 22px 6px;
       font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase;
-      color: #9d8fd8;
+      color: #9d8fd8; white-space: nowrap;
     }
 
     ::ng-deep .menu .mat-mdc-list-item {
@@ -124,19 +157,31 @@ interface OpcionMenu {
       height: 44px;
       transition: background 0.15s ease;
     }
+    ::ng-deep .menu .mat-mdc-list-item .mdc-list-item__primary-text {
+      color: #d6cdf6 !important;
+    }
+    ::ng-deep .menu .mat-mdc-list-item .mat-icon { color: #c9bdf2; }
     ::ng-deep .menu .mat-mdc-list-item:hover { background: rgba(255, 255, 255, 0.09) !important; }
     ::ng-deep .menu .mat-mdc-list-item.activo {
       background: linear-gradient(90deg, rgba(245, 158, 11, 0.30), rgba(245, 158, 11, 0.08)) !important;
+    }
+    ::ng-deep .menu .mat-mdc-list-item.activo .mdc-list-item__primary-text {
       color: #ffffff !important;
     }
     ::ng-deep .menu .mat-mdc-list-item.activo .mat-icon { color: #fbbf24 !important; }
-    ::ng-deep .menu .mat-mdc-list-item .mat-icon { color: #a89be0; }
+
+    .menu.contraido ::ng-deep .mat-mdc-list-item {
+      margin: 3px 13px; padding: 0; width: 52px;
+      justify-content: center;
+    }
+    .menu.contraido ::ng-deep .mat-mdc-list-item .mat-icon { margin: 0; }
 
     .barra {
       background: #ffffff;
       border-bottom: 1px solid var(--borde-suave);
       color: #2b2738;
       height: 64px;
+      gap: 10px;
     }
     .titulo-barra { font-weight: 600; }
     .espaciador { flex: 1 1 auto; }
@@ -156,6 +201,7 @@ interface OpcionMenu {
 })
 export class LayoutComponent {
   readonly auth = inject(AuthService);
+  abierto = true;
 
   readonly catalogo: OpcionMenu[] = [
     { ruta: '/productos', icono: 'inventory_2', nombre: 'Productos' },

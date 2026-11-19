@@ -63,6 +63,17 @@ body {
 
 .mat-mdc-form-field {
   --mdc-outlined-text-field-container-shape: 12px;
+  min-width: 0;
+}
+
+/* Diálogos con esquinas redondeadas y contenido con scroll propio */
+.mat-mdc-dialog-container {
+  --mdc-dialog-container-shape: 18px;
+}
+.mat-mdc-dialog-content {
+  max-height: 72vh;
+  overflow-y: auto;
+  padding-top: 6px;
 }
 
 .cabecera-pagina {

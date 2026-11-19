@@ -118,7 +118,7 @@ import { LineaProducto, Producto, ProductoInput, Proveedor } from '../../shared/
     </mat-dialog-actions>
   `,
   styles: `
-    .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
     .ancho { grid-column: 1 / -1; }
     .hint-icono { font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; color: #7c3aed; }
   `,

@@ -156,7 +156,7 @@ export class ProductosComponent implements OnInit {
 
   private abrirFormulario(producto: Producto | null): void {
     const referencia = this.dialog.open(ProductoFormDialog, {
-      width: '640px',
+      width: '760px',
       data: { producto },
     });
     referencia.afterClosed().subscribe((guardado) => {

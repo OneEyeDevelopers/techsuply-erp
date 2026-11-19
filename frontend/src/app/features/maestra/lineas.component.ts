@@ -147,7 +147,7 @@ export class LineasComponent implements OnInit {
 
   private abrirFormulario(linea: LineaProducto | null): void {
     const referencia = this.dialog.open(LineaFormDialog, {
-      width: '560px',
+      width: '640px',
       data: { linea },
     });
     referencia.afterClosed().subscribe((guardado) => {
