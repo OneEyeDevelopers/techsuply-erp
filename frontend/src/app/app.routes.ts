@@ -44,7 +44,12 @@ export const routes: Routes = [
             (m) => m.RequisicionesComponent,
           ),
       },
-      // Órdenes de compra e Inventario se agregan en los siguientes pasos.
+      {
+        path: 'ordenes-compra',
+        loadComponent: () =>
+          import('./features/compras/ordenes.component').then((m) => m.OrdenesComponent),
+      },
+      // Recepciones e Inventario se agregan en los siguientes pasos.
     ],
   },
   { path: '**', redirectTo: '' },

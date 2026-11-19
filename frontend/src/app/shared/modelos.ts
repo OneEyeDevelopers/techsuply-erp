@@ -128,7 +128,17 @@ export interface OrdenCompra {
   fecha: string;
   estado: string;
   total: number;
-  detalles: unknown[];
+  proveedorId: number;
+  detalles: DetalleOC[];
+}
+
+export interface DetalleOC {
+  id: number;
+  productoId: number;
+  cantidad: number;
+  precioUnitario: number;
+  subtotal: number;
+  importeIva: number;
 }
 
 export interface Departamento {
