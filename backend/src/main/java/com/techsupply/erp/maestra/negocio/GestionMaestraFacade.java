@@ -92,7 +92,8 @@ public class GestionMaestraFacade implements GestionMaestraApi {
 
     @Override
     @Transactional
-    public void registrarPrecio(Long proveedorId, Long productoId, BigDecimal precio) {
+    public void registrarPrecio(Long proveedorId, Long productoId, BigDecimal precio,
+            Long ordenCompraId) {
         if (proveedorId == null || productoId == null) {
             throw new IllegalArgumentException("Proveedor y producto son obligatorios");
         }
@@ -104,7 +105,8 @@ public class GestionMaestraFacade implements GestionMaestraApi {
         Producto producto = productoRepository.findById(productoId).orElseThrow(() ->
                 new EntityNotFoundException("No existe el producto " + productoId));
         historialPrecioRepository.save(
-                new HistorialPrecioProveedor(proveedor, producto, precio, Instant.now()));
+                new HistorialPrecioProveedor(proveedor, producto, precio, Instant.now(),
+                        ordenCompraId));
     }
 
     @Override

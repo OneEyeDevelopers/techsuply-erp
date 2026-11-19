@@ -85,6 +85,10 @@ public class Requisicion {
     }
 
     public Long getId() { return id; }
+    public String getNumero() { return numero; }
+    public Instant getFecha() { return fecha; }
     public EstadoRequisicion getEstado() { return estado; }
+    public String getMotivoRechazo() { return motivoRechazo; }
+    public Long getCreadaPorUsuarioId() { return creadaPorUsuarioId; }
     public List<DetalleRequisicion> getDetalles() { return List.copyOf(detalles); }
 }

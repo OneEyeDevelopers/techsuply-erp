@@ -1,13 +1,11 @@
 package com.techsupply.erp.compras.negocio;
 
+import com.techsupply.erp.componentes.busqueda.ConstructorEspecificaciones;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.notificaciones.ServicioNotificaciones;
+import com.techsupply.erp.componentes.reporteria.GeneradorPdf;
 import com.techsupply.erp.compras.api.ComprasApi;
-import com.techsupply.erp.compras.datos.OrdenCompraRepository;
-import com.techsupply.erp.compras.datos.RequisicionRepository;
-import com.techsupply.erp.compras.dominio.OrdenCompra;
-import com.techsupply.erp.compras.dominio.DetalleOC;
-import com.techsupply.erp.compras.dominio.DetalleRequisicion;
-import com.techsupply.erp.compras.dominio.EstadoRequisicion;
-import com.techsupply.erp.compras.dominio.Requisicion;
 import com.techsupply.erp.compras.api.DetalleOCInputDto;
 import com.techsupply.erp.compras.api.OrdenCompraInputDto;
 import com.techsupply.erp.compras.api.OrdenCompraRespuesta;
@@ -15,27 +13,42 @@ import com.techsupply.erp.compras.api.RecepcionDetalleInputDto;
 import com.techsupply.erp.compras.api.RecepcionInputDto;
 import com.techsupply.erp.compras.api.RecepcionRespuesta;
 import com.techsupply.erp.compras.datos.CuentaPorPagarRepository;
+import com.techsupply.erp.compras.datos.OrdenCompraRepository;
 import com.techsupply.erp.compras.datos.RecepcionRepository;
+import com.techsupply.erp.compras.datos.RequisicionRepository;
 import com.techsupply.erp.compras.dominio.CuentaPorPagar;
+import com.techsupply.erp.compras.dominio.DetalleOC;
 import com.techsupply.erp.compras.dominio.DetalleRecepcion;
+import com.techsupply.erp.compras.dominio.DetalleRequisicion;
 import com.techsupply.erp.compras.dominio.EstadoCalidad;
+import com.techsupply.erp.compras.dominio.EstadoOrdenCompra;
+import com.techsupply.erp.compras.dominio.EstadoRequisicion;
+import com.techsupply.erp.compras.dominio.OrdenCompra;
 import com.techsupply.erp.compras.dominio.Recepcion;
-import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
-import com.techsupply.erp.inventario.api.InventarioApi;
-import com.techsupply.erp.maestra.api.GestionMaestraApi;
-import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
-import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.compras.dominio.Requisicion;
+import com.techsupply.erp.comun.eventos.OrdenCompraEmitida;
 import com.techsupply.erp.comun.eventos.PublicadorEventos;
 import com.techsupply.erp.comun.eventos.RecepcionConfirmada;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.inventario.api.InventarioApi;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -51,6 +64,8 @@ public class OrdenCompraService implements ComprasApi {
     private final GeneradorSecuenciasService generadorSecuencias;
     private final UsuarioActualService usuarioActual;
     private final PublicadorEventos publicadorEventos;
+    private final ServicioNotificaciones notificaciones;
+    private final GeneradorPdf generadorPdf;
     private final OrdenCompraMapper mapper;
     private final RecepcionRepository recepcionRepository;
     private final CuentaPorPagarRepository cuentaPorPagarRepository;
@@ -61,6 +76,8 @@ public class OrdenCompraService implements ComprasApi {
             GeneradorSecuenciasService generadorSecuencias,
             UsuarioActualService usuarioActual,
             PublicadorEventos publicadorEventos,
+            ServicioNotificaciones notificaciones,
+            GeneradorPdf generadorPdf,
             OrdenCompraMapper mapper, RecepcionRepository recepcionRepository,
             CuentaPorPagarRepository cuentaPorPagarRepository) {
         this.ordenCompraRepository = ordenCompraRepository;
@@ -71,15 +88,32 @@ public class OrdenCompraService implements ComprasApi {
         this.generadorSecuencias = generadorSecuencias;
         this.usuarioActual = usuarioActual;
         this.publicadorEventos = publicadorEventos;
+        this.notificaciones = notificaciones;
+        this.generadorPdf = generadorPdf;
         this.mapper = mapper;
         this.recepcionRepository = recepcionRepository;
         this.cuentaPorPagarRepository = cuentaPorPagarRepository;
     }
 
     @Transactional(readOnly = true)
-    public ResultadoPaginado<OrdenCompraRespuesta> listar(int page, int size) {
-        return ResultadoPaginado.de(
-                ordenCompraRepository.findAll(PageRequest.of(page, size)).map(mapper::aResumen));
+    public ResultadoPaginado<OrdenCompraRespuesta> listar(FiltroBusqueda filtro,
+            String estado, Long proveedorId) {
+        Specification<OrdenCompra> especificacion =
+                ConstructorEspecificaciones.construir(filtro, "numero");
+        if (estado != null && !estado.isBlank()) {
+            EstadoOrdenCompra valor = EstadoOrdenCompra.valueOf(estado.toUpperCase(Locale.ROOT));
+            especificacion = especificacion.and((root, query, builder) ->
+                    builder.equal(root.get("estado"), valor));
+        }
+        if (proveedorId != null) {
+            especificacion = especificacion.and((root, query, builder) ->
+                    builder.equal(root.get("proveedorId"), proveedorId));
+        }
+        Sort sort = Sort.by(filtro.direccion(), filtro.orden());
+        Pageable pageable = PageRequest.of(filtro.pagina(), filtro.tamanio(), sort);
+        Page<OrdenCompraRespuesta> pagina = ordenCompraRepository
+                .findAll(especificacion, pageable).map(mapper::aResumen);
+        return ResultadoPaginado.de(pagina);
     }
 
     @Transactional(readOnly = true)
@@ -107,6 +141,31 @@ public class OrdenCompraService implements ComprasApi {
                     detalleInput.precioUnitario(), producto.tasaIva()));
         }
         // La orden permanece en BORRADOR hasta que el gerente de compras la emita (RF-009).
+        return mapper.aRespuesta(ordenCompraRepository.save(orden));
+    }
+
+    @Transactional
+    public OrdenCompraRespuesta actualizarBorrador(Long id, OrdenCompraInputDto input) {
+        if (id == null) {
+            throw new IllegalArgumentException("El id de orden de compra es obligatorio");
+        }
+        if (input == null || input.detalles() == null || input.detalles().isEmpty()) {
+            throw new IllegalArgumentException("La orden debe contener al menos un detalle");
+        }
+        OrdenCompra orden = ordenCompraRepository.findById(id).orElseThrow(() ->
+                new EntityNotFoundException("No existe la orden de compra " + id));
+        if (orden.getEstado() != EstadoOrdenCompra.BORRADOR) {
+            throw new IllegalStateException(
+                    "Solo se puede modificar una orden en borrador (RN-C05)");
+        }
+        gestionMaestra.consultarProveedor(input.proveedorId());
+        orden.cambiarProveedor(input.proveedorId());
+        orden.limpiarDetalles();
+        for (DetalleOCInputDto detalleInput : input.detalles()) {
+            var producto = gestionMaestra.consultarProducto(detalleInput.productoId());
+            orden.agregarDetalle(new DetalleOC(producto.id(), detalleInput.cantidad(),
+                    detalleInput.precioUnitario(), producto.tasaIva()));
+        }
         return mapper.aRespuesta(ordenCompraRepository.save(orden));
     }
 
@@ -163,12 +222,67 @@ public class OrdenCompraService implements ComprasApi {
                 .orElseThrow(() -> new EntityNotFoundException("No existe la orden de compra " + id));
         reglas.validarEmision(orden);
         orden.emitir();
-        return ordenCompraRepository.save(orden);
+        ordenCompraRepository.save(orden);
+        publicadorEventos.publicar(new OrdenCompraEmitida(orden.getId()));
+        for (DetalleOC detalle : orden.getDetalles()) {
+            gestionMaestra.registrarPrecio(orden.getProveedorId(), detalle.getProductoId(),
+                    detalle.getPrecioUnitario(), orden.getId());
+        }
+        var proveedor = gestionMaestra.consultarProveedor(orden.getProveedorId());
+        if (proveedor.correo() != null && !proveedor.correo().isBlank()) {
+            notificaciones.enviarEmail(proveedor.correo(),
+                    "Orden de compra " + orden.getNumero(),
+                    "TechSupply Solutions le envía la orden de compra " + orden.getNumero()
+                            + " por " + orden.getTotal() + " MXN.");
+        }
+        return orden;
     }
 
     @Transactional
     public OrdenCompraRespuesta emitirComoRespuesta(Long id) {
         return mapper.aRespuesta(emitir(id));
+    }
+
+    @Transactional
+    public OrdenCompraRespuesta cancelar(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("El id de orden de compra es obligatorio");
+        }
+        OrdenCompra orden = ordenCompraRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("No existe la orden de compra " + id));
+        orden.cancelar();
+        return mapper.aRespuesta(ordenCompraRepository.save(orden));
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generarPdf(Long id) {
+        OrdenCompra orden = ordenCompraRepository.findById(id).orElseThrow(() ->
+                new EntityNotFoundException("No existe la orden de compra " + id));
+        var proveedor = gestionMaestra.consultarProveedor(orden.getProveedorId());
+        List<Map<String, Object>> filas = orden.getDetalles().stream().map(detalle -> {
+            var producto = gestionMaestra.consultarProducto(detalle.getProductoId());
+            Map<String, Object> fila = new LinkedHashMap<>();
+            fila.put("sku", producto.sku());
+            fila.put("descripcion", producto.descripcion());
+            fila.put("cantidad", detalle.getCantidad());
+            fila.put("precio", detalle.getPrecioUnitario());
+            fila.put("subtotal", detalle.subtotal());
+            fila.put("iva", detalle.importeIva());
+            return fila;
+        }).toList();
+        BigDecimal subtotal = orden.getDetalles().stream()
+                .map(DetalleOC::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal iva = orden.getDetalles().stream()
+                .map(DetalleOC::importeIva).reduce(BigDecimal.ZERO, BigDecimal::add);
+        Map<String, Object> datos = new LinkedHashMap<>();
+        datos.put("numero", orden.getNumero());
+        datos.put("fecha", orden.getFecha());
+        datos.put("proveedor", proveedor.nombre());
+        datos.put("detalles", filas);
+        datos.put("subtotal", subtotal);
+        datos.put("iva", iva);
+        datos.put("total", orden.getTotal());
+        return generadorPdf.generar("orden-compra", datos);
     }
 
     @Transactional(readOnly = true)
@@ -184,22 +298,41 @@ public class OrdenCompraService implements ComprasApi {
                 .toList();
     }
 
-    private RecepcionRespuesta aRecepcionRespuesta(Recepcion recepcion) {
-        BigDecimal montoTotal = recepcion.getDetalles().stream()
-                .map(detalle -> detalle.getDetalleOC().subtotal(detalle.getCantidad())
-                        .add(detalle.getDetalleOC().importeIva(detalle.getCantidad())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new RecepcionRespuesta(recepcion.getId(), recepcion.getOrdenCompra().getId(),
-                recepcion.getAlmacenId(), recepcion.getFecha(), recepcion.getEstado(),
-                montoTotal);
+    @Transactional(readOnly = true)
+    public ResultadoPaginado<RecepcionRespuesta> listarRecepciones(FiltroBusqueda filtro) {
+        Specification<Recepcion> especificacion =
+                ConstructorEspecificaciones.construir(filtro, "numero");
+        Sort sort = Sort.by(filtro.direccion(), filtro.orden());
+        Pageable pageable = PageRequest.of(filtro.pagina(), filtro.tamanio(), sort);
+        Page<RecepcionRespuesta> pagina = recepcionRepository
+                .findAll(especificacion, pageable).map(this::aRecepcionRespuesta);
+        return ResultadoPaginado.de(pagina);
     }
 
-    private Long departamentoCompra() {
-        try {
-            return gestionMaestra.consultarDepartamentoPorCodigo(DEPARTAMENTO_COMPRAS_DEFAULT);
-        } catch (EntityNotFoundException excepcion) {
-            return 1L;
+    @Transactional(readOnly = true)
+    public RecepcionRespuesta obtenerRecepcion(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("El id de recepción es obligatorio");
         }
+        return aRecepcionRespuesta(recepcionRepository.findById(id).orElseThrow(() ->
+                new EntityNotFoundException("No existe la recepción " + id)));
+    }
+
+    @Transactional
+    public RecepcionRespuesta autorizarRecepcion(Long id) {
+        Recepcion recepcion = recepcionRepository.findById(id).orElseThrow(() ->
+                new EntityNotFoundException("No existe la recepción " + id));
+        if (!recepcion.requiereAutorizacion()) {
+            throw new IllegalStateException("La recepción no requiere autorización");
+        }
+        if (recepcion.getRegistradaPorUsuarioId().equals(usuarioActual.id())) {
+            throw new IllegalStateException(
+                    "Segregación de funciones: no puedes autorizar tu propia recepción (RN-S11)");
+        }
+        recepcion.confirmar();
+        recepcionRepository.save(recepcion);
+        aplicarRecepcion(recepcion);
+        return aRecepcionRespuesta(recepcion);
     }
 
     @Transactional
@@ -214,16 +347,16 @@ public class OrdenCompraService implements ComprasApi {
 
         OrdenCompra orden = ordenCompraRepository.findById(ordenId).orElseThrow(() ->
                 new EntityNotFoundException("No existe la orden de compra " + ordenId));
-        if (orden.getEstado() == com.techsupply.erp.compras.dominio.EstadoOrdenCompra.CANCELADA
-                || orden.getEstado() == com.techsupply.erp.compras.dominio.EstadoOrdenCompra.RECIBIDA) {
+        if (orden.getEstado() == EstadoOrdenCompra.CANCELADA
+                || orden.getEstado() == EstadoOrdenCompra.RECIBIDA) {
             throw new IllegalStateException("La orden de compra no admite nuevas recepciones");
         }
-        var almacen = gestionMaestra.consultarAlmacen(input.almacenId());
-        var proveedor = gestionMaestra.consultarProveedor(orden.getProveedorId());
+        gestionMaestra.consultarAlmacen(input.almacenId());
 
         Map<Long, DetalleOC> detallesPorId = new HashMap<>();
         orden.getDetalles().forEach(detalle -> detallesPorId.put(detalle.getId(), detalle));
         Map<Long, Integer> cantidades = new HashMap<>();
+        boolean diferenciaPrecio = false;
         for (RecepcionDetalleInputDto detalleInput : input.detalles()) {
             if (detalleInput == null || detalleInput.detalleOcId() == null
                     || detalleInput.cantidadRecibida() <= 0) {
@@ -240,38 +373,101 @@ public class OrdenCompraService implements ComprasApi {
             if (detalleInput.cantidadRecibida() > detalle.cantidadPendiente()) {
                 throw new IllegalArgumentException("La cantidad recibida supera la cantidad pendiente");
             }
+            BigDecimal precioRecibido = detalleInput.precioUnitarioRecibido() == null
+                    ? detalle.getPrecioUnitario()
+                    : detalleInput.precioUnitarioRecibido();
+            if (precioRecibido.compareTo(detalle.getPrecioUnitario()) != 0) {
+                diferenciaPrecio = true;
+            }
+            if (detalleInput.estadoCalidad() == EstadoCalidad.RECHAZADA
+                    && (detalleInput.motivoRechazo() == null
+                            || detalleInput.motivoRechazo().isBlank())) {
+                throw new IllegalArgumentException(
+                        "Las líneas rechazadas requieren un motivo (RN-C07)");
+            }
         }
 
         Recepcion recepcion = new Recepcion(
                 generadorSecuencias.generarFolio("RECEPCION", "REC"),
-                orden, almacen.id(), usuarioActual.id());
-        BigDecimal montoTotal = BigDecimal.ZERO;
+                orden, input.almacenId(), usuarioActual.id());
         for (RecepcionDetalleInputDto detalleInput : input.detalles()) {
             DetalleOC detalleOC = detallesPorId.get(detalleInput.detalleOcId());
-            int cantidad = detalleInput.cantidadRecibida();
-            DetalleRecepcion detalleRecepcion = new DetalleRecepcion(detalleOC, cantidad,
-                    detalleOC.getPrecioUnitario(), EstadoCalidad.ACEPTADA, null);
-            recepcion.agregarDetalle(detalleRecepcion);
-            montoTotal = montoTotal.add(detalleOC.subtotal(cantidad)
-                    .add(detalleOC.importeIva(cantidad)));
+            BigDecimal precioRecibido = detalleInput.precioUnitarioRecibido() == null
+                    ? detalleOC.getPrecioUnitario()
+                    : detalleInput.precioUnitarioRecibido();
+            EstadoCalidad calidad = detalleInput.estadoCalidad() == null
+                    ? EstadoCalidad.ACEPTADA
+                    : detalleInput.estadoCalidad();
+            recepcion.agregarDetalle(new DetalleRecepcion(detalleOC,
+                    detalleInput.cantidadRecibida(), precioRecibido, calidad,
+                    detalleInput.motivoRechazo()));
         }
         orden.agregarRecepcion(recepcion);
         recepcionRepository.saveAndFlush(recepcion);
 
-        for (RecepcionDetalleInputDto detalleInput : input.detalles()) {
-            DetalleOC detalleOC = detallesPorId.get(detalleInput.detalleOcId());
-            inventario.registrarEntradaCompra(
-                    detalleOC.getProductoId(), almacen.id(),
-                    detalleInput.cantidadRecibida(), detalleOC.getPrecioUnitario(),
-                    recepcion.getId(), usuarioActual.id());
+        if (diferenciaPrecio) {
+            // RN-C07: la diferencia de precio exige autorización del gerente de compras.
+            return aRecepcionRespuesta(recepcion);
         }
+        recepcion.confirmar();
+        recepcionRepository.save(recepcion);
+        aplicarRecepcion(recepcion);
+        return aRecepcionRespuesta(recepcion);
+    }
 
-        cuentaPorPagarRepository.save(new CuentaPorPagar(montoTotal, LocalDate.now(),
-                LocalDate.now().plusDays(proveedor.diasCredito()), recepcion));
+    /** Aplica la recepción confirmada: entradas de inventario, cuenta por pagar y evento. */
+    private void aplicarRecepcion(Recepcion recepcion) {
+        OrdenCompra orden = recepcion.getOrdenCompra();
+        var proveedor = gestionMaestra.consultarProveedor(orden.getProveedorId());
+        BigDecimal monto = BigDecimal.ZERO;
+        for (DetalleRecepcion detalle : recepcion.getDetalles()) {
+            if (detalle.getEstadoCalidad() != EstadoCalidad.ACEPTADA) {
+                continue;
+            }
+            DetalleOC detalleOC = detalle.getDetalleOC();
+            inventario.registrarEntradaCompra(detalleOC.getProductoId(),
+                    recepcion.getAlmacenId(), detalle.getCantidad(),
+                    detalle.getPrecioUnitarioRecibido(), recepcion.getId(), usuarioActual.id());
+            BigDecimal subtotal = detalle.getPrecioUnitarioRecibido()
+                    .multiply(BigDecimal.valueOf(detalle.getCantidad()))
+                    .setScale(2, RoundingMode.HALF_UP);
+            BigDecimal iva = subtotal.multiply(detalleOC.getTasaIva())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            monto = monto.add(subtotal).add(iva);
+        }
+        if (monto.signum() > 0) {
+            cuentaPorPagarRepository.save(new CuentaPorPagar(monto, LocalDate.now(),
+                    LocalDate.now().plusDays(proveedor.diasCredito()), recepcion));
+        }
         orden.actualizarEstadoRecepcion();
         ordenCompraRepository.save(orden);
         publicadorEventos.publicar(new RecepcionConfirmada(recepcion.getId()));
-        return new RecepcionRespuesta(recepcion.getId(), orden.getId(), almacen.id(),
-                Instant.now(), recepcion.getEstado(), montoTotal);
+    }
+
+    private RecepcionRespuesta aRecepcionRespuesta(Recepcion recepcion) {
+        BigDecimal montoTotal = recepcion.getDetalles().stream()
+                .filter(detalle -> detalle.getEstadoCalidad() == EstadoCalidad.ACEPTADA)
+                .map(this::montoLinea)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new RecepcionRespuesta(recepcion.getId(), recepcion.getOrdenCompra().getId(),
+                recepcion.getAlmacenId(), recepcion.getFecha(), recepcion.getEstado(),
+                montoTotal);
+    }
+
+    private BigDecimal montoLinea(DetalleRecepcion detalle) {
+        BigDecimal subtotal = detalle.getPrecioUnitarioRecibido()
+                .multiply(BigDecimal.valueOf(detalle.getCantidad()))
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal iva = subtotal.multiply(detalle.getDetalleOC().getTasaIva())
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        return subtotal.add(iva);
+    }
+
+    private Long departamentoCompra() {
+        try {
+            return gestionMaestra.consultarDepartamentoPorCodigo(DEPARTAMENTO_COMPRAS_DEFAULT);
+        } catch (EntityNotFoundException excepcion) {
+            return 1L;
+        }
     }
 }

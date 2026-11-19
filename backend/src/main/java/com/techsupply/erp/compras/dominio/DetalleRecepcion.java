@@ -49,6 +49,8 @@ public class DetalleRecepcion {
 
     void asignarRecepcion(Recepcion recepcion) { this.recepcion = recepcion; }
     public int getCantidad() { return cantidad; }
+    public BigDecimal getPrecioUnitarioRecibido() { return precioUnitarioRecibido; }
     public EstadoCalidad getEstadoCalidad() { return estadoCalidad; }
+    public String getMotivoRechazo() { return motivoRechazo; }
     public DetalleOC getDetalleOC() { return detalleOC; }
 }

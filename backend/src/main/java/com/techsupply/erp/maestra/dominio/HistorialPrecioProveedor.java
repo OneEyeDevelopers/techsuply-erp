@@ -1,6 +1,7 @@
 package com.techsupply.erp.maestra.dominio;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Column;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -25,16 +26,21 @@ public class HistorialPrecioProveedor {
     @ManyToOne(optional = false)
     @JoinColumn(name = "producto_id")
     private Producto producto;
+    @Column(name = "orden_compra_id")
+    private Long ordenCompraId;
+    @Column(name = "recepcion_id")
+    private Long recepcionId;
 
     protected HistorialPrecioProveedor() {
     }
 
     public HistorialPrecioProveedor(Proveedor proveedor, Producto producto, BigDecimal precio,
-            Instant fecha) {
+            Instant fecha, Long ordenCompraId) {
         this.proveedor = proveedor;
         this.producto = producto;
         this.precio = precio;
         this.fecha = fecha;
+        this.ordenCompraId = ordenCompraId;
     }
 
     public Long getId() { return id; }
