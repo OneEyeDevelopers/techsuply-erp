@@ -1,12 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ConfirmarDialog } from '../shared/confirmar.dialog';
 import { AuthService } from './auth.service';
 
 interface OpcionMenu {
@@ -16,8 +18,8 @@ interface OpcionMenu {
 }
 
 /**
- * Cascarón de la aplicación interna: barra lateral contraíble con
- * gradiente violeta, barra superior blanca y área de contenido.
+ * Cascarón de la aplicación: barra lateral violeta contraíble con marca,
+ * menú, perfil del usuario y cierre de sesión dentro de la misma barra.
  */
 @Component({
   selector: 'app-layout',
@@ -50,66 +52,81 @@ interface OpcionMenu {
               <span>ERP Logístico</span>
             </div>
           }
+          <span class="espaciador"></span>
+          <button
+            mat-icon-button
+            class="toggle"
+            [matTooltip]="abierto ? 'Contraer menú' : 'Expandir menú'"
+            (click)="abierto = !abierto"
+          >
+            <mat-icon>{{ abierto ? 'chevron_left' : 'chevron_right' }}</mat-icon>
+          </button>
         </div>
 
-        @if (abierto) {
-          <div class="seccion">Catálogos</div>
-        }
-        <mat-nav-list>
-          @for (opcion of catalogo; track opcion.ruta) {
-            <a
-              mat-list-item
-              [routerLink]="opcion.ruta"
-              routerLinkActive="activo"
-              [matTooltip]="abierto ? '' : opcion.nombre"
-              matTooltipPosition="right"
-            >
-              <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
-              @if (abierto) {
-                <span>{{ opcion.nombre }}</span>
-              }
-            </a>
+        <div class="secciones">
+          @if (abierto) {
+            <div class="seccion">Catálogos</div>
           }
-        </mat-nav-list>
+          <mat-nav-list>
+            @for (opcion of catalogo; track opcion.ruta) {
+              <a
+                mat-list-item
+                [routerLink]="opcion.ruta"
+                routerLinkActive="activo"
+                [matTooltip]="abierto ? '' : opcion.nombre"
+                matTooltipPosition="right"
+              >
+                <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
+                @if (abierto) {
+                  <span>{{ opcion.nombre }}</span>
+                }
+              </a>
+            }
+          </mat-nav-list>
 
-        @if (abierto) {
-          <div class="seccion">Operación</div>
-        }
-        <mat-nav-list>
-          @for (opcion of operacion; track opcion.ruta) {
-            <a
-              mat-list-item
-              [routerLink]="opcion.ruta"
-              routerLinkActive="activo"
-              [matTooltip]="abierto ? '' : opcion.nombre"
-              matTooltipPosition="right"
-            >
-              <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
-              @if (abierto) {
-                <span>{{ opcion.nombre }}</span>
-              }
-            </a>
+          @if (abierto) {
+            <div class="seccion">Operación</div>
           }
-        </mat-nav-list>
-      </mat-sidenav>
+          <mat-nav-list>
+            @for (opcion of operacion; track opcion.ruta) {
+              <a
+                mat-list-item
+                [routerLink]="opcion.ruta"
+                routerLinkActive="activo"
+                [matTooltip]="abierto ? '' : opcion.nombre"
+                matTooltipPosition="right"
+              >
+                <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
+                @if (abierto) {
+                  <span>{{ opcion.nombre }}</span>
+                }
+              </a>
+            }
+          </mat-nav-list>
+        </div>
 
-      <mat-sidenav-content>
-        <mat-toolbar class="barra">
-          <button mat-icon-button matTooltip="Contraer / expandir menú" (click)="abierto = !abierto">
-            <mat-icon>{{ abierto ? 'menu_open' : 'menu' }}</mat-icon>
-          </button>
-          <span class="titulo-barra">TechSupply Solutions</span>
-          <span class="espaciador"></span>
-          <div class="usuario">
-            <div class="avatar">{{ iniciales }}</div>
+        <div class="pie-menu">
+          <div class="avatar" [matTooltip]="usuario">{{ iniciales }}</div>
+          @if (abierto) {
             <div class="usuario-texto">
               <strong>{{ usuario }}</strong>
               <span>{{ rolesEtiqueta }}</span>
             </div>
-          </div>
-          <button mat-icon-button matTooltip="Cerrar sesión" (click)="cerrarSesion()">
+          }
+          <button
+            mat-icon-button
+            class="logout"
+            matTooltip="Cerrar sesión"
+            (click)="confirmarCierre()"
+          >
             <mat-icon>logout</mat-icon>
           </button>
+        </div>
+      </mat-sidenav>
+
+      <mat-sidenav-content>
+        <mat-toolbar class="barra">
+          <span class="titulo-barra">TechSupply Solutions</span>
         </mat-toolbar>
         <div class="contenido">
           <router-outlet />
@@ -127,12 +144,20 @@ interface OpcionMenu {
       background: linear-gradient(175deg, #241a4f 0%, #3b1d6e 55%, #4c1d95 100%);
       color: #ece7fb;
       transition: width 0.22s ease;
-      ::ng-deep .mat-drawer-inner-container { overflow: hidden; }
     }
-    .menu.contraido { width: 78px; border-radius: 0; }
+    .menu.contraido { width: 84px; border-radius: 0 16px 16px 0; }
+    ::ng-deep .menu .mat-drawer-inner-container {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
 
-    .marca { display: flex; align-items: center; gap: 12px; padding: 22px 17px 18px; }
-    .menu.contraido .marca { justify-content: center; padding: 22px 0 18px; }
+    .marca {
+      display: flex; align-items: center; gap: 12px;
+      padding: 18px 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .menu.contraido .marca { justify-content: center; padding: 18px 0 14px; }
     .logo {
       min-width: 44px; width: 44px; height: 44px; border-radius: 13px;
       background: linear-gradient(135deg, #f59e0b, #fbbf24);
@@ -143,7 +168,11 @@ interface OpcionMenu {
     .marca-texto { display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap; }
     .marca-texto strong { font-size: 17px; }
     .marca-texto span { font-size: 11px; color: #b7a9e8; }
+    .espaciador { flex: 1 1 auto; }
+    ::ng-deep .menu .toggle .mat-icon { color: #c9bdf2; }
+    .menu.contraido .espaciador { display: none; }
 
+    .secciones { flex: 1 1 auto; overflow-y: auto; padding-top: 6px; }
     .seccion {
       margin: 12px 22px 6px;
       font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase;
@@ -171,36 +200,47 @@ interface OpcionMenu {
     ::ng-deep .menu .mat-mdc-list-item.activo .mat-icon { color: #fbbf24 !important; }
 
     .menu.contraido ::ng-deep .mat-mdc-list-item {
-      margin: 3px 13px; padding: 0; width: 52px;
+      margin: 3px 16px; padding: 0; width: 52px;
       justify-content: center;
     }
     .menu.contraido ::ng-deep .mat-mdc-list-item .mat-icon { margin: 0; }
+
+    .pie-menu {
+      margin-top: auto;
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.14);
+    }
+    .menu.contraido .pie-menu { flex-direction: column; gap: 8px; }
+    .avatar {
+      min-width: 36px; width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    }
+    .usuario-texto {
+      display: flex; flex-direction: column; line-height: 1.2;
+      flex: 1; min-width: 0; white-space: nowrap;
+    }
+    .usuario-texto strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+    .usuario-texto span { font-size: 11px; color: #b7a9e8; overflow: hidden; text-overflow: ellipsis; }
+    ::ng-deep .menu .logout .mat-icon { color: #c9bdf2; }
+    ::ng-deep .menu .logout:hover .mat-icon { color: #fbbf24; }
 
     .barra {
       background: #ffffff;
       border-bottom: 1px solid var(--borde-suave);
       color: #2b2738;
       height: 64px;
-      gap: 10px;
     }
     .titulo-barra { font-weight: 600; }
-    .espaciador { flex: 1 1 auto; }
-
-    .usuario { display: flex; align-items: center; gap: 10px; margin-right: 6px; }
-    .avatar {
-      width: 36px; height: 36px; border-radius: 50%;
-      background: linear-gradient(135deg, #7c3aed, #a855f7);
-      color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px;
-    }
-    .usuario-texto { display: flex; flex-direction: column; line-height: 1.2; }
-    .usuario-texto strong { font-size: 13px; }
-    .usuario-texto span { font-size: 11px; color: var(--texto-suave); }
 
     .contenido { padding: 26px 30px; }
   `,
 })
 export class LayoutComponent {
   readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
   abierto = true;
 
   readonly catalogo: OpcionMenu[] = [
@@ -230,7 +270,19 @@ export class LayoutComponent {
     return this.auth.roles().join(' · ');
   }
 
-  cerrarSesion(): void {
-    this.auth.logout();
+  confirmarCierre(): void {
+    const referencia = this.dialog.open(ConfirmarDialog, {
+      width: '420px',
+      data: {
+        titulo: 'Cerrar sesión',
+        mensaje: '¿Deseas cerrar la sesión actual?',
+        etiquetaConfirmar: 'Cerrar sesión',
+      },
+    });
+    referencia.afterClosed().subscribe((confirmado) => {
+      if (confirmado) {
+        this.auth.logout();
+      }
+    });
   }
 }

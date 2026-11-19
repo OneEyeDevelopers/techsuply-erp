@@ -37,7 +37,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/maestra/lineas.component').then((m) => m.LineasComponent),
       },
-      // Compras e Inventario se agregan en los siguientes sprints.
+      {
+        path: 'requisiciones',
+        loadComponent: () =>
+          import('./features/compras/requisiciones.component').then(
+            (m) => m.RequisicionesComponent,
+          ),
+      },
+      // Órdenes de compra e Inventario se agregan en los siguientes pasos.
     ],
   },
   { path: '**', redirectTo: '' },

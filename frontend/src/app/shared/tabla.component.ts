@@ -6,6 +6,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 export interface ColumnaTabla<T> {
   campo: string;
@@ -20,6 +21,14 @@ export interface ColumnaTabla<T> {
 export interface CambioPagina {
   pagina: number;
   tamanio: number;
+}
+
+export interface AccionFila<T> {
+  icono: string;
+  tooltip: string;
+  color?: 'primary' | 'accent' | 'warn';
+  visible?: (fila: T) => boolean;
+  ejecutar: (fila: T) => void;
 }
 
 /**
@@ -37,6 +46,7 @@ export interface CambioPagina {
     MatPaginatorModule,
     MatIconModule,
     MatButtonModule,
+    MatTooltipModule,
     MatProgressSpinnerModule,
   ],
   template: `
@@ -60,26 +70,40 @@ export interface CambioPagina {
             </td>
           </ng-container>
         }
-        @if (acciones) {
+        @if (acciones || accionesFila.length > 0) {
           <ng-container matColumnDef="acciones">
             <th mat-header-cell *matHeaderCellDef class="celda-acciones"></th>
             <td mat-cell *matCellDef="let fila" class="celda-acciones">
-              <button
-                mat-icon-button
-                color="primary"
-                matTooltip="Editar"
-                (click)="$event.stopPropagation(); editar.emit(fila)"
-              >
-                <mat-icon>edit</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                color="warn"
-                matTooltip="Dar de baja"
-                (click)="$event.stopPropagation(); eliminar.emit(fila)"
-              >
-                <mat-icon>delete_outline</mat-icon>
-              </button>
+              @for (accion of accionesFila; track accion.icono + accion.tooltip) {
+                @if (!accion.visible || accion.visible(fila)) {
+                  <button
+                    mat-icon-button
+                    [color]="accion.color ?? 'primary'"
+                    [matTooltip]="accion.tooltip"
+                    (click)="$event.stopPropagation(); accion.ejecutar(fila)"
+                  >
+                    <mat-icon>{{ accion.icono }}</mat-icon>
+                  </button>
+                }
+              }
+              @if (acciones) {
+                <button
+                  mat-icon-button
+                  color="primary"
+                  matTooltip="Editar"
+                  (click)="$event.stopPropagation(); editar.emit(fila)"
+                >
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  color="warn"
+                  matTooltip="Dar de baja"
+                  (click)="$event.stopPropagation(); eliminar.emit(fila)"
+                >
+                  <mat-icon>delete_outline</mat-icon>
+                </button>
+              }
             </td>
           </ng-container>
         }
@@ -130,6 +154,7 @@ export class TablaComponent<T> {
   @Input() pagina = 0;
   @Input() tamanioPagina = 10;
   @Input() acciones = false;
+  @Input() accionesFila: AccionFila<T>[] = [];
 
   @Output() orden = new EventEmitter<Sort>();
   @Output() paginaCambiada = new EventEmitter<CambioPagina>();
@@ -139,7 +164,7 @@ export class TablaComponent<T> {
 
   get columnasMostradas(): string[] {
     const nombres = this.columnas.map((columna) => columna.campo);
-    return this.acciones ? [...nombres, 'acciones'] : nombres;
+    return this.acciones || this.accionesFila.length > 0 ? [...nombres, 'acciones'] : nombres;
   }
 
   valor(fila: T, campo: string): any {

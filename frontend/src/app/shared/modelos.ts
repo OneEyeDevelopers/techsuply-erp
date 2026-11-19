@@ -103,6 +103,34 @@ export interface HistorialPrecio {
   fecha: string;
 }
 
+export type EstadoRequisicion = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'CONVERTIDA';
+
+export interface DetalleRequisicion {
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  cantidad: number;
+}
+
+export interface Requisicion {
+  id: number;
+  numero: string;
+  fecha: string;
+  estado: EstadoRequisicion;
+  motivoRechazo: string | null;
+  creadaPorUsuarioId: number;
+  detalles: DetalleRequisicion[];
+}
+
+export interface OrdenCompra {
+  id: number;
+  numero: string;
+  fecha: string;
+  estado: string;
+  total: number;
+  detalles: unknown[];
+}
+
 export interface Departamento {
   id: number;
   codigo: string;
