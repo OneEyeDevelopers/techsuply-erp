@@ -17,7 +17,27 @@ export const routes: Routes = [
         path: 'inicio',
         loadComponent: () => import('./features/inicio.component').then((m) => m.InicioComponent),
       },
-      // Las demás funcionalidades se agregan en los siguientes sprints.
+      {
+        path: 'productos',
+        loadComponent: () =>
+          import('./features/maestra/productos.component').then((m) => m.ProductosComponent),
+      },
+      {
+        path: 'proveedores',
+        loadComponent: () =>
+          import('./features/maestra/proveedores.component').then((m) => m.ProveedoresComponent),
+      },
+      {
+        path: 'almacenes',
+        loadComponent: () =>
+          import('./features/maestra/almacenes.component').then((m) => m.AlmacenesComponent),
+      },
+      {
+        path: 'lineas-producto',
+        loadComponent: () =>
+          import('./features/maestra/lineas.component').then((m) => m.LineasComponent),
+      },
+      // Compras e Inventario se agregan en los siguientes sprints.
     ],
   },
   { path: '**', redirectTo: '' },

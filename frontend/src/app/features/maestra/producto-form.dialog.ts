@@ -1,0 +1,192 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { LineasService } from '../../maestra/lineas.service';
+import { ProductosService } from '../../maestra/productos.service';
+import { ProveedoresService } from '../../maestra/proveedores.service';
+import { LineaProducto, Producto, ProductoInput, Proveedor } from '../../shared/modelos';
+
+@Component({
+  selector: 'app-producto-form',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+  ],
+  template: `
+    <h2 mat-dialog-title>
+      {{ producto ? 'Editar producto' : 'Nuevo producto' }}
+    </h2>
+    <mat-dialog-content>
+      <form [formGroup]="formulario" class="rejilla">
+        <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
+          <mat-label>SKU</mat-label>
+          <input matInput formControlName="sku" placeholder="Se genera automáticamente" />
+          <mat-hint>{{ producto ? 'El SKU es inmutable' : 'Vacío = el sistema lo asigna' }}</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
+          <mat-label>Descripción</mat-label>
+          <input matInput formControlName="descripcion" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Unidad de medida</mat-label>
+          <input matInput formControlName="unidadMedida" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Precio (MXN)</mat-label>
+          <input matInput type="number" formControlName="precio" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Tasa de IVA %</mat-label>
+          <input matInput type="number" formControlName="tasaIva" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Línea de producto</mat-label>
+          <mat-select formControlName="lineaProductoId">
+            @for (linea of lineas; track linea.id) {
+              <mat-option [value]="linea.id">
+                {{ linea.codigo }} · {{ linea.nombre }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Proveedor principal</mat-label>
+          <mat-select formControlName="proveedorPrincipalId">
+            <mat-option [value]="0">Sin proveedor principal</mat-option>
+            @for (proveedor of proveedores; track proveedor.id) {
+              <mat-option [value]="proveedor.id">{{ proveedor.nombre }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Umbral mínimo</mat-label>
+          <input matInput type="number" formControlName="umbralMinimo" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Cantidad de reorden</mat-label>
+          <input matInput type="number" formControlName="cantidadReorden" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Stock de seguridad</mat-label>
+          <input matInput type="number" formControlName="stockSeguridad" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Código anterior</mat-label>
+          <input matInput formControlName="codigoAnterior" />
+        </mat-form-field>
+      </form>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button mat-dialog-close>Cancelar</button>
+      <button
+        mat-flat-button
+        color="primary"
+        [disabled]="formulario.invalid || guardando"
+        (click)="guardar()"
+      >
+        {{ producto ? 'Guardar cambios' : 'Crear producto' }}
+      </button>
+    </mat-dialog-actions>
+  `,
+  styles: `
+    .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .ancho { grid-column: 1 / -1; }
+  `,
+})
+export class ProductoFormDialog implements OnInit {
+  private readonly dialogRef = inject(MatDialogRef<ProductoFormDialog>);
+  private readonly data = inject<{ producto?: Producto | null }>(MAT_DIALOG_DATA, {
+    optional: true,
+  });
+  private readonly servicio = inject(ProductosService);
+  private readonly lineasService = inject(LineasService);
+  private readonly proveedoresService = inject(ProveedoresService);
+  private readonly snackbar = inject(MatSnackBar);
+
+  readonly producto = this.data?.producto ?? null;
+  lineas: LineaProducto[] = [];
+  proveedores: Proveedor[] = [];
+  guardando = false;
+
+  readonly formulario = inject(FormBuilder).nonNullable.group({
+    sku: [{ value: this.producto?.sku ?? '', disabled: !!this.producto }],
+    descripcion: [this.producto?.descripcion ?? '', Validators.required],
+    unidadMedida: [this.producto?.unidadMedida ?? 'pieza', Validators.required],
+    precio: [this.producto?.precio ?? 0, [Validators.required, Validators.min(0)]],
+    tasaIva: [this.producto?.tasaIva ?? 16, [Validators.required, Validators.min(0), Validators.max(100)]],
+    lineaProductoId: [this.producto?.lineaProductoId ?? null as number | null, Validators.required],
+    proveedorPrincipalId: [this.producto?.proveedorPrincipalId ?? 0],
+    umbralMinimo: [this.producto?.umbralMinimo ?? null as number | null],
+    cantidadReorden: [this.producto?.cantidadReorden ?? null as number | null],
+    stockSeguridad: [this.producto?.stockSeguridad ?? null as number | null],
+    codigoAnterior: [this.producto?.codigoAnterior ?? ''],
+  });
+
+  ngOnInit(): void {
+    this.lineasService.todas().subscribe({
+      next: (pagina) => (this.lineas = pagina.contenido.filter((linea) => linea.activo)),
+    });
+    this.proveedoresService.listar({ size: 500 }).subscribe({
+      next: (pagina) => (this.proveedores = pagina.contenido.filter((p) => p.activo)),
+    });
+  }
+
+  guardar(): void {
+    if (this.formulario.invalid) {
+      return;
+    }
+    const valores = this.formulario.getRawValue();
+    const dto: ProductoInput = {
+      descripcion: valores.descripcion,
+      unidadMedida: valores.unidadMedida,
+      precio: valores.precio,
+      tasaIva: valores.tasaIva,
+      lineaProductoId: valores.lineaProductoId as number,
+      proveedorPrincipalId: valores.proveedorPrincipalId === 0 ? null : valores.proveedorPrincipalId,
+      umbralMinimo: valores.umbralMinimo,
+      cantidadReorden: valores.cantidadReorden,
+      stockSeguridad: valores.stockSeguridad,
+      codigoAnterior: valores.codigoAnterior || null,
+    };
+    if (!this.producto) {
+      dto.sku = valores.sku || null;
+    }
+
+    this.guardando = true;
+    const accion = this.producto
+      ? this.servicio.actualizar(this.producto.id, dto)
+      : this.servicio.crear(dto);
+
+    accion.subscribe({
+      next: () => this.dialogRef.close(true),
+      error: (error) => {
+        this.guardando = false;
+        this.snackbar.open(error?.error?.message ?? 'No se pudo guardar el producto', 'Cerrar');
+      },
+    });
+  }
+}
