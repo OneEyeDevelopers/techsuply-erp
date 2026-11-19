@@ -16,7 +16,8 @@ public class OrdenCompraMapper {
         }
         List<DetalleOCDto> detalles = orden.getDetalles().stream()
                 .map(detalle -> new DetalleOCDto(detalle.getId(), detalle.getProductoId(),
-                        detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.subtotal(),
+                        detalle.getCantidad(), detalle.cantidadPendiente(),
+                        detalle.getPrecioUnitario(), detalle.subtotal(),
                         detalle.importeIva()))
                 .toList();
         return new OrdenCompraRespuesta(orden.getId(), orden.getNumero(), orden.getFecha(),

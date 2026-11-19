@@ -87,6 +87,7 @@ public class Recepcion {
     public Long getId() {
         return id;
     }
+    public String getNumero() { return numero; }
     public Instant getFecha() { return fecha; }
     public EstadoRecepcion getEstado() { return estado; }
     public OrdenCompra getOrdenCompra() { return ordenCompra; }

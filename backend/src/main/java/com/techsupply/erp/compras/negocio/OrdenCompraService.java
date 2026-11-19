@@ -7,6 +7,7 @@ import com.techsupply.erp.componentes.notificaciones.ServicioNotificaciones;
 import com.techsupply.erp.componentes.reporteria.GeneradorPdf;
 import com.techsupply.erp.compras.api.ComprasApi;
 import com.techsupply.erp.compras.api.DetalleOCInputDto;
+import com.techsupply.erp.compras.api.DetalleRecepcionDto;
 import com.techsupply.erp.compras.api.OrdenCompraInputDto;
 import com.techsupply.erp.compras.api.OrdenCompraRespuesta;
 import com.techsupply.erp.compras.api.RecepcionDetalleInputDto;
@@ -449,9 +450,20 @@ public class OrdenCompraService implements ComprasApi {
                 .filter(detalle -> detalle.getEstadoCalidad() == EstadoCalidad.ACEPTADA)
                 .map(this::montoLinea)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new RecepcionRespuesta(recepcion.getId(), recepcion.getOrdenCompra().getId(),
+        var detalles = recepcion.getDetalles().stream()
+                .map(detalle -> {
+                    var producto = gestionMaestra.consultarProducto(
+                            detalle.getDetalleOC().getProductoId());
+                    return new DetalleRecepcionDto(producto.id(), producto.sku(),
+                            producto.descripcion(), detalle.getCantidad(),
+                            detalle.getPrecioUnitarioRecibido(), detalle.getEstadoCalidad(),
+                            detalle.getMotivoRechazo());
+                })
+                .toList();
+        return new RecepcionRespuesta(recepcion.getId(), recepcion.getNumero(),
+                recepcion.getOrdenCompra().getId(),
                 recepcion.getAlmacenId(), recepcion.getFecha(), recepcion.getEstado(),
-                montoTotal);
+                montoTotal, detalles);
     }
 
     private BigDecimal montoLinea(DetalleRecepcion detalle) {
