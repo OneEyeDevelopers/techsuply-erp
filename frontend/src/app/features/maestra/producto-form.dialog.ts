@@ -16,6 +16,8 @@ import { ProductosService } from '../../maestra/productos.service';
 import { ProveedoresService } from '../../maestra/proveedores.service';
 import { LineaProducto, Producto, ProductoInput, Proveedor } from '../../shared/modelos';
 
+const UNIDADES = ['pieza', 'caja', 'paquete', 'juego', 'metro', 'kilogramo', 'litro', 'rollo', 'unidad'];
+
 @Component({
   selector: 'app-producto-form',
   standalone: true,
@@ -45,22 +47,18 @@ import { LineaProducto, Producto, ProductoInput, Proveedor } from '../../shared/
 
         <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
           <mat-label>Descripción</mat-label>
-          <input matInput formControlName="descripcion" />
+          <input matInput formControlName="descripcion" placeholder="Ej. Router WiFi 6 AX3000" />
+          <mat-error>La descripción es obligatoria</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Unidad de medida</mat-label>
-          <input matInput formControlName="unidadMedida" />
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Precio (MXN)</mat-label>
-          <input matInput type="number" formControlName="precio" />
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Tasa de IVA %</mat-label>
-          <input matInput type="number" formControlName="tasaIva" />
+          <mat-select formControlName="unidadMedida">
+            @for (unidad of unidades; track unidad) {
+              <mat-option [value]="unidad">{{ unidad }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Selecciona una unidad de medida</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -72,6 +70,23 @@ import { LineaProducto, Producto, ProductoInput, Proveedor } from '../../shared/
               </mat-option>
             }
           </mat-select>
+          <mat-error>Selecciona la línea del producto</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Precio (MXN)</mat-label>
+          <input matInput type="number" min="0" formControlName="precio" placeholder="Ej. 1500.00" />
+          <mat-error *ngIf="formulario.controls.precio.hasError('required')">El precio es obligatorio</mat-error>
+          <mat-error *ngIf="formulario.controls.precio.hasError('min')">El precio no puede ser negativo</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Tasa de IVA %</mat-label>
+          <input matInput type="number" min="0" max="100" formControlName="tasaIva" placeholder="Ej. 16" />
+          <mat-error *ngIf="formulario.controls.tasaIva.hasError('required')">La tasa de IVA es obligatoria</mat-error>
+          <mat-error *ngIf="formulario.controls.tasaIva.hasError('min') || formulario.controls.tasaIva.hasError('max')">
+            La tasa debe estar entre 0 y 100
+          </mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -82,26 +97,33 @@ import { LineaProducto, Producto, ProductoInput, Proveedor } from '../../shared/
               <mat-option [value]="proveedor.id">{{ proveedor.nombre }}</mat-option>
             }
           </mat-select>
+          <mat-hint>Se usa para proponer la orden de compra automática</mat-hint>
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Umbral mínimo</mat-label>
-          <input matInput type="number" formControlName="umbralMinimo" />
+          <input matInput type="number" min="0" formControlName="umbralMinimo" placeholder="Ej. 10" />
+          <mat-hint>Al bajar de aquí se dispara la requisición</mat-hint>
+          <mat-error>No puede ser negativo</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Cantidad de reorden</mat-label>
-          <input matInput type="number" formControlName="cantidadReorden" />
+          <input matInput type="number" min="1" formControlName="cantidadReorden" placeholder="Ej. 50" />
+          <mat-hint>Cantidad sugerida en la requisición automática</mat-hint>
+          <mat-error *ngIf="formulario.controls.cantidadReorden.hasError('min')">Debe ser mayor que 0</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Stock de seguridad</mat-label>
-          <input matInput type="number" formControlName="stockSeguridad" />
+          <input matInput type="number" min="0" formControlName="stockSeguridad" placeholder="Ej. 5" />
+          <mat-error>No puede ser negativo</mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Código anterior</mat-label>
-          <input matInput formControlName="codigoAnterior" />
+          <input matInput formControlName="codigoAnterior" placeholder="Ej. LEG-8823" />
+          <mat-hint>Opcional · código del sistema anterior</mat-hint>
         </mat-form-field>
       </form>
     </mat-dialog-content>
@@ -134,6 +156,7 @@ export class ProductoFormDialog implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
 
   readonly producto = this.data?.producto ?? null;
+  readonly unidades = UNIDADES;
   lineas: LineaProducto[] = [];
   proveedores: Proveedor[] = [];
   guardando = false;
@@ -146,9 +169,9 @@ export class ProductoFormDialog implements OnInit {
     tasaIva: [this.producto?.tasaIva ?? 16, [Validators.required, Validators.min(0), Validators.max(100)]],
     lineaProductoId: [this.producto?.lineaProductoId ?? null as number | null, Validators.required],
     proveedorPrincipalId: [this.producto?.proveedorPrincipalId ?? 0],
-    umbralMinimo: [this.producto?.umbralMinimo ?? null as number | null],
-    cantidadReorden: [this.producto?.cantidadReorden ?? null as number | null],
-    stockSeguridad: [this.producto?.stockSeguridad ?? null as number | null],
+    umbralMinimo: [this.producto?.umbralMinimo ?? null as number | null, Validators.min(0)],
+    cantidadReorden: [this.producto?.cantidadReorden ?? null as number | null, Validators.min(1)],
+    stockSeguridad: [this.producto?.stockSeguridad ?? null as number | null, Validators.min(0)],
     codigoAnterior: [this.producto?.codigoAnterior ?? ''],
   });
 
@@ -163,6 +186,7 @@ export class ProductoFormDialog implements OnInit {
 
   guardar(): void {
     if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
       return;
     }
     const valores = this.formulario.getRawValue();

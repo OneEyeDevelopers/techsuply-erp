@@ -8,6 +8,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { Sort } from '@angular/material/sort';
+import { AuthService } from '../../core/auth.service';
+import { RolDirective } from '../../core/rol.directive';
 import { RequisicionesService } from '../../compras/requisiciones.service';
 import { ConfirmarDialog } from '../../shared/confirmar.dialog';
 import { AccionFila, ColumnaTabla, TablaComponent } from '../../shared/tabla.component';
@@ -28,6 +30,7 @@ const ETIQUETAS_ESTADO: Record<EstadoRequisicion, string> = {
   standalone: true,
   imports: [
     FormsModule,
+    RolDirective,
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
@@ -41,7 +44,7 @@ const ETIQUETAS_ESTADO: Record<EstadoRequisicion, string> = {
         <h1>Requisiciones</h1>
         <p>El sistema las genera por stock bajo; el gerente de compras las revisa y convierte en órdenes</p>
       </div>
-      <button mat-flat-button color="accent" (click)="nuevo()">
+      <button mat-flat-button color="accent" *rol="['ADMIN','COMPRAS','ALMACEN']" (click)="nuevo()">
         <mat-icon>add</mat-icon> Nueva requisición
       </button>
     </div>
@@ -96,6 +99,7 @@ export class RequisicionesComponent implements OnInit {
   private readonly servicio = inject(RequisicionesService);
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(MatSnackBar);
+  readonly auth = inject(AuthService);
 
   q = '';
   estadoFiltro = '';
@@ -145,21 +149,21 @@ export class RequisicionesComponent implements OnInit {
       icono: 'check_circle',
       tooltip: 'Aprobar',
       color: 'primary',
-      visible: (r) => r.estado === 'PENDIENTE',
+      visible: (r) => r.estado === 'PENDIENTE' && this.auth.tieneAlgunRol(['ADMIN', 'COMPRAS']),
       ejecutar: (r) => this.aprobar(r),
     },
     {
       icono: 'cancel',
       tooltip: 'Rechazar',
       color: 'warn',
-      visible: (r) => r.estado === 'PENDIENTE',
+      visible: (r) => r.estado === 'PENDIENTE' && this.auth.tieneAlgunRol(['ADMIN', 'COMPRAS']),
       ejecutar: (r) => this.rechazar(r),
     },
     {
       icono: 'shopping_cart',
       tooltip: 'Generar orden de compra',
       color: 'accent',
-      visible: (r) => r.estado === 'APROBADA',
+      visible: (r) => r.estado === 'APROBADA' && this.auth.tieneAlgunRol(['ADMIN', 'COMPRAS']),
       ejecutar: (r) => this.generarOrden(r),
     },
   ];

@@ -39,6 +39,7 @@ import { AuthService } from '../../core/auth.service';
               <mat-label>Usuario</mat-label>
               <mat-icon matPrefix>person</mat-icon>
               <input matInput formControlName="username" autocomplete="username" />
+              <mat-error>El usuario es obligatorio</mat-error>
             </mat-form-field>
             <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
               <mat-label>Contraseña</mat-label>
@@ -49,6 +50,7 @@ import { AuthService } from '../../core/auth.service';
                 formControlName="password"
                 autocomplete="current-password"
               />
+              <mat-error>La contraseña es obligatoria</mat-error>
             </mat-form-field>
             @if (error) {
               <p class="error">{{ error }}</p>

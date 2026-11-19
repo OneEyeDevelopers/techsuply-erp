@@ -16,7 +16,8 @@ import { Requisicion } from '../../shared/modelos';
       <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
         <mat-label>Motivo del rechazo</mat-label>
         <textarea matInput rows="3" formControlName="motivo" placeholder="Ej. Presupuesto insuficiente, proveedor sin existencias…"></textarea>
-        <mat-hint>El motivo es obligatorio (RF-008.1)</mat-hint>
+        <mat-error>El motivo es obligatorio (RF-008.1)</mat-error>
+        <mat-hint>Este motivo queda registrado en la bitácora de auditoría</mat-hint>
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">

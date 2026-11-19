@@ -46,10 +46,13 @@ import { Producto } from '../../shared/modelos';
                     </mat-option>
                   }
                 </mat-select>
+                <mat-error>Selecciona un producto</mat-error>
               </mat-form-field>
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cantidad">
                 <mat-label>Cantidad</mat-label>
-                <input matInput type="number" formControlName="cantidad" />
+                <input matInput type="number" min="1" formControlName="cantidad" placeholder="Ej. 20" />
+                <mat-error *ngIf="$any(linea).controls.cantidad.hasError('required')">Obligatoria</mat-error>
+                <mat-error *ngIf="$any(linea).controls.cantidad.hasError('min')">Mínimo 1</mat-error>
               </mat-form-field>
               <button
                 mat-icon-button
@@ -126,6 +129,7 @@ export class RequisicionFormDialog implements OnInit {
 
   guardar(): void {
     if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
       return;
     }
     this.guardando = true;

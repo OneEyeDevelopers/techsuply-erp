@@ -7,6 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Sort } from '@angular/material/sort';
+import { AuthService } from '../../core/auth.service';
+import { RolDirective } from '../../core/rol.directive';
 import { LineasService } from '../../maestra/lineas.service';
 import { ConfirmarDialog } from '../../shared/confirmar.dialog';
 import { LineaProducto } from '../../shared/modelos';
@@ -24,6 +26,7 @@ const ETIQUETA_NIVEL: Record<number, string> = {
   standalone: true,
   imports: [
     FormsModule,
+    RolDirective,
     MatButtonModule,
     MatIconModule,
     MatInputModule,
@@ -36,7 +39,7 @@ const ETIQUETA_NIVEL: Record<number, string> = {
         <h1>Líneas de producto</h1>
         <p>Clasificación de tres niveles: línea → familia → subfamilia. El prefijo define el SKU.</p>
       </div>
-      <button mat-flat-button color="accent" (click)="nuevo()">
+      <button mat-flat-button color="accent" *rol="['ADMIN','COMPRAS']" (click)="nuevo()">
         <mat-icon>add</mat-icon> Nueva línea
       </button>
     </div>
@@ -60,7 +63,7 @@ const ETIQUETA_NIVEL: Record<number, string> = {
         [totalElementos]="total"
         [pagina]="pagina"
         [tamanioPagina]="tamanio"
-        [acciones]="true"
+        [acciones]="auth.tieneAlgunRol(['ADMIN','COMPRAS'])"
         (orden)="alOrdenar($event)"
         (paginaCambiada)="alCambiarPagina($event)"
         (editar)="editar($event)"
@@ -73,6 +76,7 @@ export class LineasComponent implements OnInit {
   private readonly servicio = inject(LineasService);
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(MatSnackBar);
+  readonly auth = inject(AuthService);
 
   q = '';
   pagina = 0;

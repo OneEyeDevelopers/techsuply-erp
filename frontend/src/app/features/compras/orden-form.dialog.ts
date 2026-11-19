@@ -44,6 +44,7 @@ import { OrdenCompra, Producto, Proveedor } from '../../shared/modelos';
               <mat-option [value]="proveedor.id">{{ proveedor.nombre }}</mat-option>
             }
           </mat-select>
+          <mat-error>Selecciona un proveedor</mat-error>
         </mat-form-field>
 
         <div formArrayName="detalles">
@@ -58,14 +59,19 @@ import { OrdenCompra, Producto, Proveedor } from '../../shared/modelos';
                     </mat-option>
                   }
                 </mat-select>
+                <mat-error>Selecciona un producto</mat-error>
               </mat-form-field>
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cantidad">
                 <mat-label>Cantidad</mat-label>
-                <input matInput type="number" formControlName="cantidad" />
+                <input matInput type="number" min="1" formControlName="cantidad" placeholder="Ej. 10" />
+                <mat-error *ngIf="$any(linea).controls.cantidad.hasError('required')">Obligatoria</mat-error>
+                <mat-error *ngIf="$any(linea).controls.cantidad.hasError('min')">Mínimo 1</mat-error>
               </mat-form-field>
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="precio">
                 <mat-label>Precio unit.</mat-label>
-                <input matInput type="number" formControlName="precioUnitario" />
+                <input matInput type="number" min="0" formControlName="precioUnitario" placeholder="Ej. 1500" />
+                <mat-error *ngIf="$any(linea).controls.precioUnitario.hasError('required')">Obligatorio</mat-error>
+                <mat-error *ngIf="$any(linea).controls.precioUnitario.hasError('min')">No negativo</mat-error>
               </mat-form-field>
               <button
                 mat-icon-button
@@ -177,6 +183,7 @@ export class OrdenFormDialog implements OnInit {
 
   guardar(): void {
     if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
       return;
     }
     const valores = this.formulario.getRawValue();

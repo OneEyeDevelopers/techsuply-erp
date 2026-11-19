@@ -7,6 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Sort } from '@angular/material/sort';
+import { AuthService } from '../../core/auth.service';
+import { RolDirective } from '../../core/rol.directive';
 import { ProveedoresService } from '../../maestra/proveedores.service';
 import { ConfirmarDialog } from '../../shared/confirmar.dialog';
 import { Proveedor } from '../../shared/modelos';
@@ -19,6 +21,7 @@ import { ProveedorFormDialog } from './proveedor-form.dialog';
   standalone: true,
   imports: [
     FormsModule,
+    RolDirective,
     MatButtonModule,
     MatIconModule,
     MatInputModule,
@@ -31,7 +34,7 @@ import { ProveedorFormDialog } from './proveedor-form.dialog';
         <h1>Proveedores</h1>
         <p>Catálogo centralizado con condiciones de pago e histórico de precios</p>
       </div>
-      <button mat-flat-button color="accent" (click)="nuevo()">
+      <button mat-flat-button color="accent" *rol="['ADMIN','COMPRAS']" (click)="nuevo()">
         <mat-icon>add</mat-icon> Nuevo proveedor
       </button>
     </div>
@@ -55,7 +58,7 @@ import { ProveedorFormDialog } from './proveedor-form.dialog';
         [totalElementos]="total"
         [pagina]="pagina"
         [tamanioPagina]="tamanio"
-        [acciones]="true"
+        [acciones]="auth.tieneAlgunRol(['ADMIN','COMPRAS'])"
         (orden)="alOrdenar($event)"
         (paginaCambiada)="alCambiarPagina($event)"
         (editar)="editar($event)"
@@ -69,6 +72,7 @@ export class ProveedoresComponent implements OnInit {
   private readonly servicio = inject(ProveedoresService);
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(MatSnackBar);
+  readonly auth = inject(AuthService);
 
   q = '';
   pagina = 0;

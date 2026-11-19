@@ -1,11 +1,11 @@
 import { CommonModule, CurrencyPipe } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { AfterViewInit, Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSortModule, Sort } from '@angular/material/sort';
-import { MatTableModule } from '@angular/material/table';
+import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
+import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 export interface ColumnaTabla<T> {
@@ -51,7 +51,7 @@ export interface AccionFila<T> {
   ],
   template: `
     <div class="tabla">
-      <table mat-table [dataSource]="filas" matSort (matSortChange)="orden.emit($event)">
+      <table mat-table [dataSource]="dataSource" matSort (matSortChange)="orden.emit($event)">
         @for (col of columnas; track col.campo) {
           <ng-container [matColumnDef]="col.campo">
             <th mat-header-cell *matHeaderCellDef mat-sort-header [style.width]="col.ancho">
@@ -146,9 +146,20 @@ export interface AccionFila<T> {
     .vacio mat-icon { font-size: 40px; width: 40px; height: 40px; }
   `,
 })
-export class TablaComponent<T> {
+export class TablaComponent<T> implements AfterViewInit {
+  readonly dataSource = new MatTableDataSource<T>([]);
+  @ViewChild(MatSort) sort!: MatSort;
+
   @Input({ required: true }) columnas: ColumnaTabla<T>[] = [];
-  @Input() filas: T[] = [];
+
+  @Input()
+  set filas(valor: T[]) {
+    this.dataSource.data = valor ?? [];
+  }
+  get filas(): T[] {
+    return this.dataSource.data;
+  }
+
   @Input() cargando = false;
   @Input() totalElementos = 0;
   @Input() pagina = 0;
@@ -165,6 +176,12 @@ export class TablaComponent<T> {
   get columnasMostradas(): string[] {
     const nombres = this.columnas.map((columna) => columna.campo);
     return this.acciones || this.accionesFila.length > 0 ? [...nombres, 'acciones'] : nombres;
+  }
+
+  ngAfterViewInit(): void {
+    // Conecta el ordenamiento de Material a la fuente de datos: evita que
+    // la tabla se quede sin renderizar cuando los datos llegan asíncronos.
+    this.dataSource.sort = this.sort;
   }
 
   valor(fila: T, campo: string): any {

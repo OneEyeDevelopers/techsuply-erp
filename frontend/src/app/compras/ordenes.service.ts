@@ -14,8 +14,7 @@ export interface OrdenCompraInput {
 export class OrdenesService {
   private readonly http = inject(HttpClient);
 
-  listar(opciones: OpcionesListado & { estado?: string; proveedorId?: number } = {}) {
-    let params = new HttpParams()
+  listar(opciones: OpcionesListado & { estado?: string; proveedorId?: number } = {}) {    let params = new HttpParams()
       .set('page', opciones.page ?? 0)
       .set('size', opciones.size ?? 10);
     if (opciones.q) {
@@ -35,6 +34,10 @@ export class OrdenesService {
 
   crear(dto: OrdenCompraInput) {
     return this.http.post<OrdenCompra>(`${API_URL}/ordenes-compra`, dto);
+  }
+
+  obtener(id: number) {
+    return this.http.get<OrdenCompra>(`${API_URL}/ordenes-compra/${id}`);
   }
 
   actualizarBorrador(id: number, dto: OrdenCompraInput) {

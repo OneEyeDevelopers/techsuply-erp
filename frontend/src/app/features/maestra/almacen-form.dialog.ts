@@ -22,19 +22,23 @@ import { Almacen, AlmacenInput } from '../../shared/modelos';
       <form [formGroup]="formulario" class="rejilla">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Código</mat-label>
-          <input matInput formControlName="codigo" placeholder="ALM-NORTE" />
+          <input matInput formControlName="codigo" placeholder="Ej. ALM-NORTE" />
+          <mat-error>El código es obligatorio</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Capacidad</mat-label>
-          <input matInput type="number" formControlName="capacidad" />
+          <input matInput type="number" min="1" formControlName="capacidad" placeholder="Ej. 1000" />
+          <mat-error *ngIf="formulario.controls.capacidad.hasError('required')">La capacidad es obligatoria</mat-error>
+          <mat-error *ngIf="formulario.controls.capacidad.hasError('min')">Debe ser mayor que 0</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
           <mat-label>Nombre</mat-label>
-          <input matInput formControlName="nombre" />
+          <input matInput formControlName="nombre" placeholder="Ej. Bodega Norte" />
+          <mat-error>El nombre es obligatorio</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
           <mat-label>Ubicación</mat-label>
-          <input matInput formControlName="ubicacion" />
+          <input matInput formControlName="ubicacion" placeholder="Ej. Parque Industrial, nave 4" />
         </mat-form-field>
       </form>
     </mat-dialog-content>
@@ -75,6 +79,7 @@ export class AlmacenFormDialog {
 
   guardar(): void {
     if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
       return;
     }
     const valores = this.formulario.getRawValue();

@@ -7,6 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Sort } from '@angular/material/sort';
+import { AuthService } from '../../core/auth.service';
+import { RolDirective } from '../../core/rol.directive';
 import { LineasService } from '../../maestra/lineas.service';
 import { ProductosService } from '../../maestra/productos.service';
 import { ConfirmarDialog } from '../../shared/confirmar.dialog';
@@ -19,6 +21,7 @@ import { ProductoFormDialog } from './producto-form.dialog';
   standalone: true,
   imports: [
     FormsModule,
+    RolDirective,
     MatButtonModule,
     MatIconModule,
     MatInputModule,
@@ -31,7 +34,7 @@ import { ProductoFormDialog } from './producto-form.dialog';
         <h1>Productos</h1>
         <p>Catálogo centralizado con SKU automático, umbrales y proveedor principal</p>
       </div>
-      <button mat-flat-button color="accent" (click)="nuevo()">
+      <button mat-flat-button color="accent" *rol="['ADMIN','COMPRAS']" (click)="nuevo()">
         <mat-icon>add</mat-icon> Nuevo producto
       </button>
     </div>
@@ -60,7 +63,7 @@ import { ProductoFormDialog } from './producto-form.dialog';
         [totalElementos]="total"
         [pagina]="pagina"
         [tamanioPagina]="tamanio"
-        [acciones]="true"
+        [acciones]="auth.tieneAlgunRol(['ADMIN','COMPRAS'])"
         (orden)="alOrdenar($event)"
         (paginaCambiada)="alCambiarPagina($event)"
         (editar)="editar($event)"
@@ -74,6 +77,7 @@ export class ProductosComponent implements OnInit {
   private readonly lineasService = inject(LineasService);
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(MatSnackBar);
+  readonly auth = inject(AuthService);
 
   q = '';
   pagina = 0;

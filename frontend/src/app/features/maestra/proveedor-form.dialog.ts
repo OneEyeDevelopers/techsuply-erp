@@ -22,31 +22,35 @@ import { Proveedor, ProveedorInput } from '../../shared/modelos';
       <form [formGroup]="formulario" class="rejilla">
         <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
           <mat-label>Razón social</mat-label>
-          <input matInput formControlName="nombre" />
+          <input matInput formControlName="nombre" placeholder="Ej. TechImport S.A." />
+          <mat-error>La razón social es obligatoria</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Identificador fiscal (RFC)</mat-label>
-          <input matInput formControlName="identificadorFiscal" />
+          <input matInput formControlName="identificadorFiscal" placeholder="Ej. TIMP010101A1" />
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Contacto</mat-label>
-          <input matInput formControlName="contacto" />
+          <input matInput formControlName="contacto" placeholder="Ej. Ventas Corporativas" />
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Teléfono</mat-label>
-          <input matInput formControlName="telefono" />
+          <input matInput formControlName="telefono" placeholder="Ej. 555-123-4567" />
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Correo</mat-label>
-          <input matInput type="email" formControlName="correo" />
+          <input matInput type="email" formControlName="correo" placeholder="Ej. ventas@proveedor.com" />
+          <mat-error>Ingresa un correo válido</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Dirección</mat-label>
-          <input matInput formControlName="direccion" />
+          <input matInput formControlName="direccion" placeholder="Ej. Av. Industrial 123" />
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Días de crédito</mat-label>
-          <input matInput type="number" formControlName="diasCredito" />
+          <input matInput type="number" min="0" formControlName="diasCredito" placeholder="Ej. 30" />
+          <mat-error *ngIf="formulario.controls.diasCredito.hasError('required')">Los días de crédito son obligatorios</mat-error>
+          <mat-error *ngIf="formulario.controls.diasCredito.hasError('min')">No puede ser negativo</mat-error>
         </mat-form-field>
       </form>
     </mat-dialog-content>
@@ -90,6 +94,7 @@ export class ProveedorFormDialog {
 
   guardar(): void {
     if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
       return;
     }
     const valores = this.formulario.getRawValue();

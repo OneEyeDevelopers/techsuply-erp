@@ -72,6 +72,12 @@ export class AuthService {
     return roles.split(',').filter((rol) => rol.length > 0);
   }
 
+  /** ¿El usuario actual tiene al menos uno de los roles indicados? */
+  tieneAlgunRol(roles: string[]): boolean {
+    const propios = new Set(this.roles().map((rol) => rol.replace('ROLE_', '')));
+    return roles.some((rol) => propios.has(rol));
+  }
+
   private claim(nombre: string): string | null {
     const token = this.accessToken();
     if (!token) {

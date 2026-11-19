@@ -30,7 +30,8 @@ import { LineaProducto, LineaProductoInput } from '../../shared/modelos';
       <form [formGroup]="formulario" class="rejilla">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Código</mat-label>
-          <input matInput formControlName="codigo" />
+          <input matInput formControlName="codigo" placeholder="Ej. MEM" />
+          <mat-error>El código es obligatorio</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Nivel</mat-label>
@@ -39,16 +40,19 @@ import { LineaProducto, LineaProductoInput } from '../../shared/modelos';
             <mat-option [value]="2">2 · Familia</mat-option>
             <mat-option [value]="3">3 · Subfamilia</mat-option>
           </mat-select>
+          <mat-error>Selecciona el nivel</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
           <mat-label>Nombre</mat-label>
-          <input matInput formControlName="nombre" />
+          <input matInput formControlName="nombre" placeholder="Ej. Memorias RAM" />
+          <mat-error>El nombre es obligatorio</mat-error>
         </mat-form-field>
         @if (formulario.controls.nivel.value === 1) {
           <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
             <mat-label>Prefijo de SKU</mat-label>
-            <input matInput formControlName="prefijoSku" placeholder="CMP" />
-            <mat-hint>Los SKU se generan como PREFIJO-000001</mat-hint>
+            <input matInput formControlName="prefijoSku" placeholder="Ej. MEM" maxlength="6" />
+            <mat-hint>Los SKU se generan como PREFIJO-000001 · máximo 6 caracteres</mat-hint>
+            <mat-error>El prefijo es obligatorio en el nivel 1 (máx. 6 caracteres)</mat-error>
           </mat-form-field>
         } @else {
           <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
@@ -58,6 +62,7 @@ import { LineaProducto, LineaProductoInput } from '../../shared/modelos';
                 <mat-option [value]="padre.id">{{ padre.codigo }} · {{ padre.nombre }}</mat-option>
               }
             </mat-select>
+            <mat-error>Selecciona la línea padre</mat-error>
           </mat-form-field>
         }
       </form>
@@ -107,6 +112,7 @@ export class LineaFormDialog implements OnInit {
 
   guardar(): void {
     if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
       return;
     }
     const valores = this.formulario.getRawValue();
@@ -116,9 +122,18 @@ export class LineaFormDialog implements OnInit {
       nivel: valores.nivel,
     };
     if (valores.nivel === 1) {
-      dto.prefijoSku = (valores.prefijoSku ?? '').toUpperCase();
+      const prefijo = (valores.prefijoSku ?? '').trim().toUpperCase();
+      if (!prefijo) {
+        this.snackbar.open('El prefijo de SKU es obligatorio en el nivel 1', 'Cerrar');
+        return;
+      }
+      dto.prefijoSku = prefijo;
       dto.lineaPadreId = null;
     } else {
+      if (!valores.lineaPadreId) {
+        this.snackbar.open('Selecciona la línea padre', 'Cerrar');
+        return;
+      }
       dto.prefijoSku = null;
       dto.lineaPadreId = valores.lineaPadreId;
     }

@@ -8,6 +8,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Sort } from '@angular/material/sort';
+import { AuthService } from '../../core/auth.service';
+import { RolDirective } from '../../core/rol.directive';
 import { OrdenesService } from '../../compras/ordenes.service';
 import { ProveedoresService } from '../../maestra/proveedores.service';
 import { ConfirmarDialog } from '../../shared/confirmar.dialog';
@@ -30,6 +32,7 @@ const ETIQUETAS_ESTADO: Record<string, string> = {
   standalone: true,
   imports: [
     FormsModule,
+    RolDirective,
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
@@ -43,7 +46,7 @@ const ETIQUETAS_ESTADO: Record<string, string> = {
         <h1>Órdenes de compra</h1>
         <p>Se crean en borrador, se emiten al proveedor y se reciben contra la orden</p>
       </div>
-      <button mat-flat-button color="accent" (click)="nuevo()">
+      <button mat-flat-button color="accent" *rol="['ADMIN','COMPRAS']" (click)="nuevo()">
         <mat-icon>add</mat-icon> Nueva orden
       </button>
     </div>
@@ -100,6 +103,7 @@ export class OrdenesComponent implements OnInit {
   private readonly proveedoresService = inject(ProveedoresService);
   private readonly dialog = inject(MatDialog);
   private readonly snackbar = inject(MatSnackBar);
+  readonly auth = inject(AuthService);
 
   q = '';
   estadoFiltro = '';
@@ -144,21 +148,23 @@ export class OrdenesComponent implements OnInit {
     {
       icono: 'edit',
       tooltip: 'Editar borrador',
-      visible: (o) => o.estado === 'BORRADOR',
+      visible: (o) => o.estado === 'BORRADOR' && this.auth.tieneAlgunRol(['ADMIN', 'COMPRAS']),
       ejecutar: (o) => this.editar(o),
     },
     {
       icono: 'outbox',
       tooltip: 'Emitir orden',
       color: 'accent',
-      visible: (o) => o.estado === 'BORRADOR',
+      visible: (o) => o.estado === 'BORRADOR' && this.auth.tieneAlgunRol(['ADMIN', 'COMPRAS']),
       ejecutar: (o) => this.emitir(o),
     },
     {
       icono: 'block',
       tooltip: 'Cancelar orden',
       color: 'warn',
-      visible: (o) => o.estado === 'BORRADOR' || o.estado === 'EMITIDA' || o.estado === 'ENVIADA',
+      visible: (o) =>
+        (o.estado === 'BORRADOR' || o.estado === 'EMITIDA' || o.estado === 'ENVIADA')
+        && this.auth.tieneAlgunRol(['ADMIN', 'COMPRAS']),
       ejecutar: (o) => this.cancelar(o),
     },
     { icono: 'picture_as_pdf', tooltip: 'Descargar PDF', ejecutar: (o) => this.descargarPdf(o) },
@@ -241,7 +247,7 @@ export class OrdenesComponent implements OnInit {
   verDetalle(orden: OrdenCompra): void {
     this.dialog.open(OrdenDetalleDialog, {
       width: '760px',
-      data: { orden },
+      data: { ordenId: orden.id, numero: orden.numero },
     });
   }
 

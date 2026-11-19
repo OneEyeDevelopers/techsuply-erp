@@ -15,6 +15,8 @@ interface OpcionMenu {
   ruta: string;
   icono: string;
   nombre: string;
+  /** Roles que pueden ver la opción; vacío = todos los autenticados. */
+  roles?: string[];
 }
 
 /**
@@ -40,13 +42,13 @@ interface OpcionMenu {
     <mat-sidenav-container class="contenedor">
       <mat-sidenav
         mode="side"
-        [opened]="abierto"
+        opened
         class="menu"
-        [class.contraido]="!abierto"
+        [class.contraido]="!expandido"
       >
         <div class="marca">
           <div class="logo">TS</div>
-          @if (abierto) {
+          @if (expandido) {
             <div class="marca-texto">
               <strong>TechSupply</strong>
               <span>ERP Logístico</span>
@@ -56,48 +58,48 @@ interface OpcionMenu {
           <button
             mat-icon-button
             class="toggle"
-            [matTooltip]="abierto ? 'Contraer menú' : 'Expandir menú'"
-            (click)="abierto = !abierto"
+            [matTooltip]="expandido ? 'Contraer menú' : 'Expandir menú'"
+            (click)="expandido = !expandido"
           >
-            <mat-icon>{{ abierto ? 'chevron_left' : 'chevron_right' }}</mat-icon>
+            <mat-icon>{{ expandido ? 'chevron_left' : 'chevron_right' }}</mat-icon>
           </button>
         </div>
 
         <div class="secciones">
-          @if (abierto) {
+          @if (expandido) {
             <div class="seccion">Catálogos</div>
           }
           <mat-nav-list>
-            @for (opcion of catalogo; track opcion.ruta) {
+            @for (opcion of opcionesVisibles(catalogo); track opcion.ruta) {
               <a
                 mat-list-item
                 [routerLink]="opcion.ruta"
                 routerLinkActive="activo"
-                [matTooltip]="abierto ? '' : opcion.nombre"
+                [matTooltip]="expandido ? '' : opcion.nombre"
                 matTooltipPosition="right"
               >
                 <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
-                @if (abierto) {
+                @if (expandido) {
                   <span>{{ opcion.nombre }}</span>
                 }
               </a>
             }
           </mat-nav-list>
 
-          @if (abierto) {
+          @if (expandido) {
             <div class="seccion">Operación</div>
           }
           <mat-nav-list>
-            @for (opcion of operacion; track opcion.ruta) {
+            @for (opcion of opcionesVisibles(operacion); track opcion.ruta) {
               <a
                 mat-list-item
                 [routerLink]="opcion.ruta"
                 routerLinkActive="activo"
-                [matTooltip]="abierto ? '' : opcion.nombre"
+                [matTooltip]="expandido ? '' : opcion.nombre"
                 matTooltipPosition="right"
               >
                 <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
-                @if (abierto) {
+                @if (expandido) {
                   <span>{{ opcion.nombre }}</span>
                 }
               </a>
@@ -107,7 +109,7 @@ interface OpcionMenu {
 
         <div class="pie-menu">
           <div class="avatar" [matTooltip]="usuario">{{ iniciales }}</div>
-          @if (abierto) {
+          @if (expandido) {
             <div class="usuario-texto">
               <strong>{{ usuario }}</strong>
               <span>{{ rolesEtiqueta }}</span>
@@ -241,21 +243,52 @@ interface OpcionMenu {
 export class LayoutComponent {
   readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
-  abierto = true;
+  expandido = true;
 
   readonly catalogo: OpcionMenu[] = [
-    { ruta: '/productos', icono: 'inventory_2', nombre: 'Productos' },
-    { ruta: '/lineas-producto', icono: 'category', nombre: 'Líneas de producto' },
-    { ruta: '/proveedores', icono: 'local_shipping', nombre: 'Proveedores' },
-    { ruta: '/almacenes', icono: 'warehouse', nombre: 'Almacenes' },
+    {
+      ruta: '/productos', icono: 'inventory_2', nombre: 'Productos',
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'VENTAS', 'DIRECCION', 'LOGISTICA'],
+    },
+    {
+      ruta: '/lineas-producto', icono: 'category', nombre: 'Líneas de producto',
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'DIRECCION', 'LOGISTICA'],
+    },
+    {
+      ruta: '/proveedores', icono: 'local_shipping', nombre: 'Proveedores',
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'VENTAS', 'DIRECCION', 'LOGISTICA'],
+    },
+    {
+      ruta: '/almacenes', icono: 'warehouse', nombre: 'Almacenes',
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'DIRECCION', 'LOGISTICA'],
+    },
   ];
 
   readonly operacion: OpcionMenu[] = [
-    { ruta: '/requisiciones', icono: 'fact_check', nombre: 'Requisiciones' },
-    { ruta: '/ordenes-compra', icono: 'shopping_cart', nombre: 'Órdenes de compra' },
-    { ruta: '/recepciones', icono: 'inventory', nombre: 'Recepciones' },
-    { ruta: '/inventario', icono: 'stacked_bar_chart', nombre: 'Inventario' },
+    {
+      ruta: '/requisiciones', icono: 'fact_check', nombre: 'Requisiciones',
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'DIRECCION', 'LOGISTICA'],
+    },
+    {
+      ruta: '/ordenes-compra', icono: 'shopping_cart', nombre: 'Órdenes de compra',
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'DIRECCION', 'LOGISTICA'],
+    },
+    {
+      ruta: '/recepciones', icono: 'inventory', nombre: 'Recepciones',
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'LOGISTICA'],
+    },
+    {
+      ruta: '/inventario', icono: 'stacked_bar_chart', nombre: 'Inventario',
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'VENTAS', 'DIRECCION', 'LOGISTICA'],
+    },
   ];
+
+  opcionesVisibles(opciones: OpcionMenu[]): OpcionMenu[] {
+    return opciones.filter(
+      (opcion) => !opcion.roles || opcion.roles.length === 0
+        || this.auth.tieneAlgunRol(opcion.roles),
+    );
+  }
 
   get usuario(): string {
     return this.auth.usuario() ?? '';
