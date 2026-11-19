@@ -136,9 +136,31 @@ export interface DetalleOC {
   id: number;
   productoId: number;
   cantidad: number;
+  cantidadPendiente: number;
   precioUnitario: number;
   subtotal: number;
   importeIva: number;
+}
+
+export interface Recepcion {
+  id: number;
+  numero: string;
+  ordenCompraId: number;
+  almacenId: number;
+  fecha: string;
+  estado: string;
+  montoTotal: number;
+  detalles: DetalleRecepcion[];
+}
+
+export interface DetalleRecepcion {
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  cantidad: number;
+  precioUnitarioRecibido: number;
+  estadoCalidad: string;
+  motivoRechazo: string | null;
 }
 
 export interface Departamento {

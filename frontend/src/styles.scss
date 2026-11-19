@@ -76,6 +76,12 @@ body {
   padding-top: 6px;
 }
 
+/* Hints y errores de formulario con letra pequeña */
+.mat-mdc-form-field-subscript-wrapper {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 .cabecera-pagina {
   display: flex;
   align-items: center;

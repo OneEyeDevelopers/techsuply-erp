@@ -45,6 +45,7 @@ interface OpcionMenu {
         opened
         class="menu"
         [class.contraido]="!expandido"
+        [style.width.px]="expandido ? 252 : 84"
       >
         <div class="marca">
           <div class="logo">TS</div>
@@ -140,14 +141,13 @@ interface OpcionMenu {
     .contenedor { height: 100vh; background: var(--fondo-app); }
 
     .menu {
-      width: 252px;
       border: none;
       border-radius: 0 20px 20px 0;
       background: linear-gradient(175deg, #241a4f 0%, #3b1d6e 55%, #4c1d95 100%);
       color: #ece7fb;
       transition: width 0.22s ease;
     }
-    .menu.contraido { width: 84px; border-radius: 0 16px 16px 0; }
+    .menu.contraido { border-radius: 0 16px 16px 0; }
     ::ng-deep .menu .mat-drawer-inner-container {
       display: flex;
       flex-direction: column;

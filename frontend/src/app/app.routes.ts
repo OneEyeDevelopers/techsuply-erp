@@ -49,7 +49,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/compras/ordenes.component').then((m) => m.OrdenesComponent),
       },
-      // Recepciones e Inventario se agregan en los siguientes pasos.
+      {
+        path: 'recepciones',
+        loadComponent: () =>
+          import('./features/compras/recepciones.component').then((m) => m.RecepcionesComponent),
+      },
+      // Inventario se agrega en el siguiente paso.
     ],
   },
   { path: '**', redirectTo: '' },
