@@ -8,6 +8,7 @@ import com.techsupply.erp.maestra.negocio.LineaProductoService;
 import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -46,6 +47,7 @@ public class LineaProductoController {
             @RequestParam(defaultValue = "asc") String direction,
             @RequestParam Map<String, String> filtros) {
         Map<String, String> completos = new LinkedHashMap<>(filtros);
+        completos.keySet().removeAll(Set.of("page", "size", "sort", "direction"));
         if (q != null && !q.isBlank()) {
             completos.put("q", q);
         }

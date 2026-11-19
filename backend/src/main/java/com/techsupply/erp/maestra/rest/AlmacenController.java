@@ -20,6 +20,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Sort;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -50,6 +51,7 @@ public class AlmacenController {
             @RequestParam(defaultValue = "asc") String direction,
             @RequestParam Map<String, String> filtros) {
         Map<String, String> filtrosCompletos = new LinkedHashMap<>(filtros);
+        filtrosCompletos.keySet().removeAll(Set.of("page", "size", "sort", "direction"));
         if (q != null && !q.isBlank()) {
             filtrosCompletos.put("q", q);
         }
