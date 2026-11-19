@@ -7,6 +7,7 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -25,6 +26,7 @@ import { LineaProducto, Producto, ProductoInput, Proveedor } from '../../shared/
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
+    MatIconModule,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -34,8 +36,11 @@ import { LineaProducto, Producto, ProductoInput, Proveedor } from '../../shared/
       <form [formGroup]="formulario" class="rejilla">
         <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
           <mat-label>SKU</mat-label>
-          <input matInput formControlName="sku" placeholder="Se genera automáticamente" />
-          <mat-hint>{{ producto ? 'El SKU es inmutable' : 'Vacío = el sistema lo asigna' }}</mat-hint>
+          <input matInput formControlName="sku" [placeholder]="producto ? '' : 'Se genera automáticamente al guardar'" />
+          <mat-hint>
+            <mat-icon class="hint-icono">auto_awesome</mat-icon>
+            {{ producto ? 'El SKU es inmutable (RN-M01)' : 'El sistema lo asigna con el prefijo de la línea' }}
+          </mat-hint>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
@@ -115,6 +120,7 @@ import { LineaProducto, Producto, ProductoInput, Proveedor } from '../../shared/
   styles: `
     .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
     .ancho { grid-column: 1 / -1; }
+    .hint-icono { font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; color: #7c3aed; }
   `,
 })
 export class ProductoFormDialog implements OnInit {
@@ -133,7 +139,7 @@ export class ProductoFormDialog implements OnInit {
   guardando = false;
 
   readonly formulario = inject(FormBuilder).nonNullable.group({
-    sku: [{ value: this.producto?.sku ?? '', disabled: !!this.producto }],
+    sku: [{ value: this.producto?.sku ?? '', disabled: true }],
     descripcion: [this.producto?.descripcion ?? '', Validators.required],
     unidadMedida: [this.producto?.unidadMedida ?? 'pieza', Validators.required],
     precio: [this.producto?.precio ?? 0, [Validators.required, Validators.min(0)]],
@@ -172,9 +178,7 @@ export class ProductoFormDialog implements OnInit {
       stockSeguridad: valores.stockSeguridad,
       codigoAnterior: valores.codigoAnterior || null,
     };
-    if (!this.producto) {
-      dto.sku = valores.sku || null;
-    }
+    // El SKU siempre lo asigna el sistema (RN-M01); nunca se envía.
 
     this.guardando = true;
     const accion = this.producto

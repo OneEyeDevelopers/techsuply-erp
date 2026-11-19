@@ -118,14 +118,19 @@ interface OpcionMenu {
     }
 
     ::ng-deep .menu .mat-mdc-list-item {
-      color: #cfc6f2; border-radius: 12px; margin: 3px 12px; height: 44px;
+      color: #d6cdf6 !important;
+      border-radius: 12px;
+      margin: 3px 12px;
+      height: 44px;
+      transition: background 0.15s ease;
     }
-    ::ng-deep .menu .mat-mdc-list-item:hover { background: rgba(255, 255, 255, 0.08); }
+    ::ng-deep .menu .mat-mdc-list-item:hover { background: rgba(255, 255, 255, 0.09) !important; }
     ::ng-deep .menu .mat-mdc-list-item.activo {
-      background: linear-gradient(90deg, rgba(245, 158, 11, 0.28), rgba(245, 158, 11, 0.08));
-      color: #ffffff;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.30), rgba(245, 158, 11, 0.08)) !important;
+      color: #ffffff !important;
     }
-    ::ng-deep .menu .mat-mdc-list-item.activo .mat-icon { color: #fbbf24; }
+    ::ng-deep .menu .mat-mdc-list-item.activo .mat-icon { color: #fbbf24 !important; }
+    ::ng-deep .menu .mat-mdc-list-item .mat-icon { color: #a89be0; }
 
     .barra {
       background: #ffffff;

@@ -47,6 +47,24 @@ body {
   background: #f4f0fb;
 }
 
+/* Encabezados de tabla con estilo propio */
+.mat-mdc-header-cell {
+  background: #f3eefc !important;
+  color: #5b21b6 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--borde-suave) !important;
+}
+
+.mat-mdc-header-row { height: 44px; }
+.mat-mdc-row { border-bottom-color: var(--borde-suave); }
+
+.mat-mdc-form-field {
+  --mdc-outlined-text-field-container-shape: 12px;
+}
+
 .cabecera-pagina {
   display: flex;
   align-items: center;
