@@ -457,7 +457,7 @@ public class OrdenCompraService implements ComprasApi {
                     return new DetalleRecepcionDto(producto.id(), producto.sku(),
                             producto.descripcion(), detalle.getCantidad(),
                             detalle.getPrecioUnitarioRecibido(), detalle.getEstadoCalidad(),
-                            detalle.getMotivoRechazo());
+                            detalle.getMotivoRechazo(), detalle.getId());
                 })
                 .toList();
         return new RecepcionRespuesta(recepcion.getId(), recepcion.getNumero(),

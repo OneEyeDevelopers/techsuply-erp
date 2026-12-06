@@ -15,6 +15,7 @@ import { AlmacenesService } from '../../maestra/almacenes.service';
 import { ConfirmarDialog } from '../../shared/confirmar.dialog';
 import { AccionFila, ColumnaTabla, TablaComponent } from '../../shared/tabla.component';
 import { Recepcion } from '../../shared/modelos';
+import { DevolucionFormDialog } from './devolucion-form.dialog';
 import { RecepcionDetalleDialog } from './recepcion-detalle.dialog';
 import { RecepcionFormDialog } from './recepcion-form.dialog';
 
@@ -136,6 +137,15 @@ export class RecepcionesComponent implements OnInit {
       visible: (r) => r.estado === 'EN_REVISION' && this.auth.tieneAlgunRol(['ADMIN', 'COMPRAS']),
       ejecutar: (r) => this.autorizar(r),
     },
+    {
+      icono: 'assignment_return',
+      tooltip: 'Devolver a proveedor',
+      color: 'warn',
+      visible: (r) =>
+        (r.estado === 'CONFIRMADA' || r.estado === 'RECIBIDA')
+        && this.auth.tieneAlgunRol(['ADMIN', 'COMPRAS', 'ALMACEN']),
+      ejecutar: (r) => this.devolver(r),
+    },
   ];
 
   ngOnInit(): void {
@@ -203,6 +213,18 @@ export class RecepcionesComponent implements OnInit {
         );
       }
       this.buscar();
+    });
+  }
+
+  devolver(recepcion: Recepcion): void {
+    const referencia = this.dialog.open(DevolucionFormDialog, {
+      width: '640px',
+      data: { recepcion },
+    });
+    referencia.afterClosed().subscribe((registrado) => {
+      if (registrado) {
+        this.buscar();
+      }
     });
   }
 

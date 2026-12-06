@@ -136,6 +136,23 @@ public class InventarioService implements InventarioApi {
 
     @Override
     @Transactional
+    public void registrarDevolucionProveedor(Long productoId, Long almacenId, int cantidad,
+            BigDecimal costo, Long devolucionId, Long usuarioId) {
+        validarReferencia(productoId, almacenId);
+        if (devolucionId == null || usuarioId == null) {
+            throw new IllegalArgumentException("Devolución y usuario son obligatorios");
+        }
+        Existencia existencia = bloquearExistencia(productoId, almacenId);
+        existencia.registrarSalida(cantidad);
+        existencias.save(existencia);
+        registrarMovimiento(productoId, almacenId, TipoMovimiento.SALIDA,
+                MotivoMovimiento.DEVOLUCION_COMPRA, cantidad, costo, existencia,
+                null, null, null, devolucionId, usuarioId);
+        evaluarAlertaStockBajo(productoId);
+    }
+
+    @Override
+    @Transactional
     public void registrarSalidaVenta(Long productoId, Long almacenId, int cantidad,
             Long remisionId, Long usuarioId) {
         validarReferencia(productoId, almacenId);

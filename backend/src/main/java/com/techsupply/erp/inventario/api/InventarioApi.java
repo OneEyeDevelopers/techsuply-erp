@@ -9,6 +9,9 @@ public interface InventarioApi {
     void registrarEntradaCompra(Long productoId, Long almacenId, int cantidad,
             BigDecimal costoUnitario, Long recepcionId, Long usuarioId);
 
+    void registrarDevolucionProveedor(Long productoId, Long almacenId, int cantidad,
+            BigDecimal costoUnitario, Long devolucionId, Long usuarioId);
+
     int consultarDisponibilidadTotal(Long productoId);
 
     void reservar(Long productoId, Long almacenId, int cantidad);

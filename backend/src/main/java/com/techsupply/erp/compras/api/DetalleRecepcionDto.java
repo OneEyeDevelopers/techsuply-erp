@@ -13,5 +13,7 @@ public record DetalleRecepcionDto(
         @Schema(description = "Cantidad recibida", example = "5") int cantidad,
         @Schema(description = "Precio unitario recibido") BigDecimal precioUnitarioRecibido,
         @Schema(description = "Estado de calidad", example = "ACEPTADA") EstadoCalidad estadoCalidad,
-        @Schema(description = "Motivo de rechazo") String motivoRechazo) {
+        @Schema(description = "Motivo de rechazo") String motivoRechazo,
+        @Schema(description = "Identificador de la línea de recepción", example = "1")
+                Long detalleRecepcionId) {
 }

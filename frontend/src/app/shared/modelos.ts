@@ -156,6 +156,7 @@ export interface Recepcion {
 }
 
 export interface DetalleRecepcion {
+  detalleRecepcionId: number;
   productoId: number;
   sku: string;
   descripcion: string;
@@ -163,6 +164,30 @@ export interface DetalleRecepcion {
   precioUnitarioRecibido: number;
   estadoCalidad: string;
   motivoRechazo: string | null;
+}
+
+export interface DevolucionProveedor {
+  id: number;
+  numero: string;
+  fecha: string;
+  recepcionId: number;
+  recepcionNumero: string;
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  almacenId: number;
+  almacen: string;
+  cantidad: number;
+  costoUnitario: number;
+  motivo: string;
+  registradaPorUsuarioId: number;
+}
+
+export interface DevolucionInput {
+  recepcionId: number;
+  detalleRecepcionId: number;
+  cantidad: number;
+  motivo: string;
 }
 
 export interface Departamento {
