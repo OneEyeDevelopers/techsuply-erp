@@ -23,6 +23,7 @@ import com.techsupply.erp.comun.eventos.StockBajoDetectado;
 import com.techsupply.erp.comun.seguridad.UsuarioActualService;
 import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
 import com.techsupply.erp.comun.tipos.ParametroConfiguracionRepository;
+import com.techsupply.erp.inventario.api.AlertaDto;
 import com.techsupply.erp.inventario.api.AjusteDto;
 import com.techsupply.erp.inventario.api.AjusteInputDto;
 import com.techsupply.erp.inventario.api.AnalisisAbcDto;
@@ -50,6 +51,7 @@ import com.techsupply.erp.inventario.dominio.TipoMovimiento;
 import com.techsupply.erp.maestra.api.AlmacenDto;
 import com.techsupply.erp.maestra.api.GestionMaestraApi;
 import com.techsupply.erp.maestra.api.ProductoDto;
+import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -57,6 +59,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -571,6 +574,68 @@ class InventarioServiceTest {
         servicio.barridoStockBajo();
 
         verify(eventos, never()).publicar(any(StockBajoDetectado.class));
+    }
+
+    @Test
+    @DisplayName("Listar alertas filtra por estado y paga el catálogo de productos")
+    void listarAlertasFiltraPorEstado() {
+        Alerta activa = new Alerta(TipoAlerta.STOCK_BAJO, 1L, Instant.now());
+        when(alertas.findAllByEstadoOrderByFechaGeneracionDesc(EstadoAlerta.ACTIVA))
+                .thenReturn(List.of(activa));
+        when(maestra.consultarProductos(List.of(1L))).thenReturn(List.of(producto(1L, 10)));
+
+        var pagina = servicio.listarAlertas(0, 10, "ACTIVA");
+
+        assertEquals(1, pagina.totalElementos());
+        AlertaDto alerta = pagina.contenido().get(0);
+        assertEquals(TipoAlerta.STOCK_BAJO, alerta.tipo());
+        assertEquals("SKU-1", alerta.sku());
+    }
+
+    @Test
+    @DisplayName("Listar alertas sin estado consulta todas")
+    void listarAlertasSinEstado() {
+        when(alertas.findAll(any(Sort.class)))
+                .thenReturn(List.of(new Alerta(TipoAlerta.STOCK_BAJO, 1L, Instant.now()),
+                        new Alerta(TipoAlerta.OBSOLETO, 2L, Instant.now())));
+        when(maestra.consultarProductos(List.of(1L, 2L)))
+                .thenReturn(List.of(producto(1L, 10), producto(2L, 10)));
+
+        var pagina = servicio.listarAlertas(0, 10, null);
+
+        assertEquals(2, pagina.totalElementos());
+    }
+
+    @Test
+    @DisplayName("Listar alertas con estado inválido lanza")
+    void listarAlertasEstadoInvalidoFalla() {
+        assertThrows(IllegalArgumentException.class,
+                () -> servicio.listarAlertas(0, 10, "INEXISTENTE"));
+    }
+
+    @Test
+    @DisplayName("Resolver una alerta inexistente lanza")
+    void resolverAlertaInexistenteFalla() {
+        when(alertas.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> servicio.resolverAlerta(99L));
+    }
+
+    @Test
+    @DisplayName("Listar ajustes mapea estado, folio y catálogos")
+    void listarAjustesMapeaFilas() {
+        AjusteInventario ajuste = new AjusteInventario("AJT-000099", TipoAjuste.POSITIVO, 3,
+                "Diferencia", 1L, 1L, Instant.now(), 7L);
+        asignarId(ajuste, 9L);
+        when(ajustes.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(ajuste), PageRequest.of(0, 10), 1));
+        when(maestra.consultarProductos(List.of(1L))).thenReturn(List.of(producto(1L, 10)));
+        when(maestra.consultarAlmacenes(List.of(1L))).thenReturn(List.of(almacen(1L)));
+
+        var pagina = servicio.listarAjustes(0, 10, "APLICADO");
+
+        assertEquals(1, pagina.totalElementos());
+        assertEquals("AJT-000099", pagina.contenido().get(0).numero());
     }
 
     private static Existencia existencia(Long productoId, Long almacenId, int cantidad,

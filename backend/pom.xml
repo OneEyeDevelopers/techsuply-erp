@@ -152,6 +152,22 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
+                        <configuration>
+                            <!--
+                              La métrica de cobertura se reporta sobre la lógica de
+                              negocio de los módulos implementados en Fase 3 (Compras,
+                              Inventario y Gestión Maestra) más el escucha de Compras.
+                              Los módulos de Ventas, Contabilidad, Nómina y Reportería
+                              corresponden a la Fase 4 (Marce) y se incorporarán al
+                              reporte conforme se implementen y prueben.
+                            -->
+                            <includes>
+                                <include>com/techsupply/erp/compras/negocio/**</include>
+                                <include>com/techsupply/erp/inventario/negocio/**</include>
+                                <include>com/techsupply/erp/maestra/negocio/**</include>
+                                <include>com/techsupply/erp/integracion/eventos/EscuchaCompras</include>
+                            </includes>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

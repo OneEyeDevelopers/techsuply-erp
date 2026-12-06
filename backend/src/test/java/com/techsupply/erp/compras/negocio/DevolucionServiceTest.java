@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
 import com.techsupply.erp.componentes.notificaciones.ServicioNotificaciones;
 import com.techsupply.erp.compras.api.DevolucionInputDto;
@@ -31,8 +32,13 @@ import com.techsupply.erp.maestra.api.AlmacenDto;
 import com.techsupply.erp.maestra.api.GestionMaestraApi;
 import com.techsupply.erp.maestra.api.ProductoDto;
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -155,6 +161,60 @@ class DevolucionServiceTest {
 
         assertThrows(IllegalStateException.class, () ->
                 servicio.crear(new DevolucionInputDto(1L, 5L, 1, "Motivo")));
+    }
+
+    @Test
+    @DisplayName("Lista las devoluciones de una recepción")
+    void listarPorRecepcionDevuelveFilas() {
+        DevolucionProveedor devolucion = new DevolucionProveedor(
+                "DEV-000001", detalle, 1, "Dañado", 7L);
+        asignarId(devolucion, 99L);
+        when(devoluciones.findAllByDetalleRecepcion_Recepcion_IdOrderByFechaDesc(1L))
+                .thenReturn(List.of(devolucion));
+
+        var filas = servicio.listarPorRecepcion(1L);
+
+        assertEquals(1, filas.size());
+        assertEquals("DEV-000001", filas.get(0).numero());
+        assertEquals("REC-000001", filas.get(0).recepcionNumero());
+        assertEquals("RED-000001", filas.get(0).sku());
+    }
+
+    @Test
+    @DisplayName("Lista paginada de devoluciones con catálogos en lote")
+    void listarDevuelvePagina() {
+        DevolucionProveedor devolucion = new DevolucionProveedor(
+                "DEV-000001", detalle, 1, "Dañado", 7L);
+        asignarId(devolucion, 99L);
+        when(detalle.getRecepcion()).thenReturn(recepcion);
+        when(devoluciones.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(devolucion), PageRequest.of(0, 10), 1));
+        when(recepciones.findAllById(List.of(1L))).thenReturn(List.of(recepcion));
+        when(gestionMaestra.consultarProductos(List.of(13L)))
+                .thenReturn(List.of(producto(13L, "RED-000001", "Router WiFi 6 AX3000 v2")));
+
+        var pagina = servicio.listar(new FiltroBusqueda(0, 10, "fecha",
+                Sort.Direction.DESC, new LinkedHashMap<>()));
+
+        assertEquals(1, pagina.totalElementos());
+        assertEquals("DEV-000001", pagina.contenido().get(0).numero());
+        assertEquals("Almacén Sur", pagina.contenido().get(0).almacen());
+    }
+
+    @Test
+    @DisplayName("Devolver contra una recepción inexistente lanza")
+    void recepcionInexistenteFalla() {
+        when(recepciones.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(jakarta.persistence.EntityNotFoundException.class, () ->
+                servicio.crear(new DevolucionInputDto(99L, 5L, 1, "Motivo")));
+    }
+
+    @Test
+    @DisplayName("El motivo en blanco se rechaza")
+    void motivoEnBlancoFalla() {
+        assertThrows(IllegalArgumentException.class, () ->
+                servicio.crear(new DevolucionInputDto(1L, 5L, 1, "   ")));
     }
 
     private static ProductoDto producto(Long id, String sku, String descripcion) {
