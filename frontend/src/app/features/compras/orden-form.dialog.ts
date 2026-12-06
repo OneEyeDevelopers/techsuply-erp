@@ -89,7 +89,7 @@ import { OrdenCompra, Producto, Proveedor } from '../../shared/modelos';
                 [disabled]="detalles.length === 1"
                 (click)="detalles.removeAt(i)"
               >
-                <mat-icon>delete_outline</mat-icon>
+                <mat-icon>delete</mat-icon>
               </button>
             </div>
           }

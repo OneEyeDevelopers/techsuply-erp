@@ -111,7 +111,7 @@ export interface AccionFila<T> {
                   matTooltip="Dar de baja"
                   (click)="$event.stopPropagation(); eliminar.emit(fila)"
                 >
-                  <mat-icon>delete_outline</mat-icon>
+                  <mat-icon>delete</mat-icon>
                 </button>
               }
             </td>
