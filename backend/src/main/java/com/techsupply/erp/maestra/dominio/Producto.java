@@ -41,21 +41,32 @@ public class Producto {
     }
 
     public Producto(String sku, String descripcion, String unidadMedida, BigDecimal precio,
-            BigDecimal tasaIva, LineaProducto lineaProducto) {
+            BigDecimal tasaIva, LineaProducto lineaProducto, Proveedor proveedorPrincipal,
+            Integer umbralMinimo, Integer cantidadReorden, Integer stockSeguridad,
+            String codigoAnterior) {
         if (sku == null || sku.isBlank() || descripcion == null || descripcion.isBlank()
                 || unidadMedida == null || unidadMedida.isBlank() || lineaProducto == null) {
             throw new IllegalArgumentException("Datos de producto incompletos");
         }
         validarNoNegativo(precio, "El precio no puede ser negativo");
-        if (tasaIva == null || tasaIva.signum() < 0 || tasaIva.compareTo(BigDecimal.valueOf(100)) > 0) {
+        if (tasaIva == null || tasaIva.signum() < 0
+                || tasaIva.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new IllegalArgumentException("La tasa de IVA debe estar entre 0 y 100");
         }
+        validarUmbral(umbralMinimo, "El umbral mínimo no puede ser negativo");
+        validarUmbral(cantidadReorden, "La cantidad de reorden debe ser mayor a cero");
+        validarUmbral(stockSeguridad, "El stock de seguridad no puede ser negativo");
         this.sku = sku;
         this.descripcion = descripcion;
         this.unidadMedida = unidadMedida;
         this.precio = precio;
         this.tasaIva = tasaIva;
         this.lineaProducto = lineaProducto;
+        this.proveedorPrincipal = proveedorPrincipal;
+        this.umbralMinimo = umbralMinimo;
+        this.cantidadReorden = cantidadReorden;
+        this.stockSeguridad = stockSeguridad;
+        this.codigoAnterior = codigoAnterior;
         this.activo = true;
     }
 
@@ -63,22 +74,35 @@ public class Producto {
         activo = false;
     }
 
-    public void actualizarDatos(String sku, String descripcion, String unidadMedida,
-            BigDecimal precio, BigDecimal tasaIva, LineaProducto lineaProducto) {
-        if (sku == null || sku.isBlank() || descripcion == null || descripcion.isBlank()
+    /**
+     * Actualiza los datos comerciales del producto. El SKU nunca se modifica (RN-M01).
+     */
+    public void actualizarDatos(String descripcion, String unidadMedida, BigDecimal precio,
+            BigDecimal tasaIva, LineaProducto lineaProducto, Proveedor proveedorPrincipal,
+            Integer umbralMinimo, Integer cantidadReorden, Integer stockSeguridad,
+            String codigoAnterior) {
+        if (descripcion == null || descripcion.isBlank()
                 || unidadMedida == null || unidadMedida.isBlank() || lineaProducto == null) {
             throw new IllegalArgumentException("Datos de producto incompletos");
         }
         validarNoNegativo(precio, "El precio no puede ser negativo");
-        if (tasaIva == null || tasaIva.signum() < 0 || tasaIva.compareTo(BigDecimal.valueOf(100)) > 0) {
+        if (tasaIva == null || tasaIva.signum() < 0
+                || tasaIva.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new IllegalArgumentException("La tasa de IVA debe estar entre 0 y 100");
         }
-        this.sku = sku;
+        validarUmbral(umbralMinimo, "El umbral mínimo no puede ser negativo");
+        validarUmbral(cantidadReorden, "La cantidad de reorden debe ser mayor a cero");
+        validarUmbral(stockSeguridad, "El stock de seguridad no puede ser negativo");
         this.descripcion = descripcion;
         this.unidadMedida = unidadMedida;
         this.precio = precio;
         this.tasaIva = tasaIva;
         this.lineaProducto = lineaProducto;
+        this.proveedorPrincipal = proveedorPrincipal;
+        this.umbralMinimo = umbralMinimo;
+        this.cantidadReorden = cantidadReorden;
+        this.stockSeguridad = stockSeguridad;
+        this.codigoAnterior = codigoAnterior;
     }
 
     public BigDecimal margen(BigDecimal costoPromedio) {
@@ -93,6 +117,12 @@ public class Producto {
 
     private static void validarNoNegativo(BigDecimal valor, String mensaje) {
         if (valor == null || valor.signum() < 0) {
+            throw new IllegalArgumentException(mensaje);
+        }
+    }
+
+    private static void validarUmbral(Integer valor, String mensaje) {
+        if (valor != null && valor < 0) {
             throw new IllegalArgumentException(mensaje);
         }
     }

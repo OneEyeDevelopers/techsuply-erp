@@ -12,5 +12,10 @@ public record ProductoDto(
         @Schema(description = "Precio", example = "3500.00") BigDecimal precio,
         @Schema(description = "Tasa de IVA", example = "16.00") BigDecimal tasaIva,
         @Schema(description = "Línea de producto", example = "1") Long lineaProductoId,
+        @Schema(description = "Proveedor principal", example = "1") Long proveedorPrincipalId,
+        @Schema(description = "Umbral mínimo", example = "10") Integer umbralMinimo,
+        @Schema(description = "Cantidad de reorden", example = "50") Integer cantidadReorden,
+        @Schema(description = "Stock de seguridad", example = "5") Integer stockSeguridad,
+        @Schema(description = "Código anterior", example = "LEG-8823") String codigoAnterior,
         @Schema(description = "Indica si está activo", example = "true") boolean activo) {
 }

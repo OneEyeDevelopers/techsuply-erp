@@ -52,10 +52,10 @@ public class MovimientoInventario {
     public MovimientoInventario(Long productoId, Long almacenId, TipoMovimiento tipo,
             MotivoMovimiento motivo, int cantidad, BigDecimal costoUnitario, Instant fecha,
             Existencia existencia, Long recepcionId, Long remisionId,
-            AjusteInventario ajusteInventario, Long devolucionProveedorId) {
+            AjusteInventario ajusteInventario, Long devolucionProveedorId, Long usuarioId) {
         if (productoId == null || almacenId == null || tipo == null || motivo == null
                 || fecha == null || costoUnitario == null || costoUnitario.signum() < 0
-                || cantidad <= 0) {
+                || cantidad <= 0 || usuarioId == null) {
             throw new IllegalArgumentException("Datos de movimiento incompletos o inválidos");
         }
         if (contarOrigenes(recepcionId, remisionId, ajusteInventario, devolucionProveedorId) != 1) {
@@ -73,17 +73,6 @@ public class MovimientoInventario {
         this.remisionId = remisionId;
         this.ajusteInventario = ajusteInventario;
         this.devolucionProveedorId = devolucionProveedorId;
-    }
-
-    public MovimientoInventario(Long productoId, Long almacenId, TipoMovimiento tipo,
-            MotivoMovimiento motivo, int cantidad, BigDecimal costoUnitario, Instant fecha,
-            Existencia existencia, Long recepcionId, Long remisionId,
-            AjusteInventario ajusteInventario, Long devolucionProveedorId, Long usuarioId) {
-        this(productoId, almacenId, tipo, motivo, cantidad, costoUnitario, fecha,
-                existencia, recepcionId, remisionId, ajusteInventario, devolucionProveedorId);
-        if (usuarioId == null) {
-            throw new IllegalArgumentException("El usuario responsable es obligatorio");
-        }
         this.usuarioId = usuarioId;
     }
 
@@ -108,4 +97,6 @@ public class MovimientoInventario {
     public int getCantidad() { return cantidad; }
     public BigDecimal getCostoUnitario() { return costoUnitario; }
     public Instant getFecha() { return fecha; }
+    public Long getId() { return id; }
+    public AjusteInventario getAjusteInventario() { return ajusteInventario; }
 }

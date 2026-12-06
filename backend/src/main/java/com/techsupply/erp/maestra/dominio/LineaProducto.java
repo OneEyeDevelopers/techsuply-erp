@@ -36,11 +36,7 @@ public class LineaProducto {
 
     public LineaProducto(String codigo, String nombre, int nivel, String prefijoSku,
             LineaProducto padre, Departamento departamento) {
-        if (codigo == null || codigo.isBlank() || nombre == null || nombre.isBlank()
-                || nivel < 1 || nivel > 3 || (nivel == 1 && (padre != null || prefijoSku == null))
-                || (nivel > 1 && (padre == null || prefijoSku != null))) {
-            throw new IllegalArgumentException("Datos de línea de producto inválidos");
-        }
+        validar(codigo, nombre, nivel, prefijoSku, padre);
         this.codigo = codigo;
         this.nombre = nombre;
         this.nivel = nivel;
@@ -48,6 +44,32 @@ public class LineaProducto {
         this.padre = padre;
         this.departamento = departamento;
         this.activo = true;
+    }
+
+    public void actualizarDatos(String codigo, String nombre, int nivel, String prefijoSku,
+            LineaProducto padre, Departamento departamento) {
+        validar(codigo, nombre, nivel, prefijoSku, padre);
+        this.codigo = codigo;
+        this.nombre = nombre;
+        this.nivel = nivel;
+        this.prefijoSku = prefijoSku;
+        this.padre = padre;
+        this.departamento = departamento;
+    }
+
+    public void darDeBaja() {
+        activo = false;
+    }
+
+    private static void validar(String codigo, String nombre, int nivel, String prefijoSku,
+            LineaProducto padre) {
+        if (codigo == null || codigo.isBlank() || nombre == null || nombre.isBlank()
+                || nivel < 1 || nivel > 3 || (nivel == 1 && (padre != null
+                        || prefijoSku == null || prefijoSku.isBlank()))
+                || (nivel > 1 && (padre == null
+                        || (prefijoSku != null && !prefijoSku.isBlank())))) {
+            throw new IllegalArgumentException("Datos de línea de producto inválidos");
+        }
     }
 
     public LineaProducto raiz() {
@@ -59,4 +81,11 @@ public class LineaProducto {
     }
 
     public Long getId() { return id; }
+    public String getCodigo() { return codigo; }
+    public String getNombre() { return nombre; }
+    public int getNivel() { return nivel; }
+    public String getPrefijoSku() { return prefijoSku; }
+    public boolean isActivo() { return activo; }
+    public LineaProducto getPadre() { return padre; }
+    public Departamento getDepartamento() { return departamento; }
 }

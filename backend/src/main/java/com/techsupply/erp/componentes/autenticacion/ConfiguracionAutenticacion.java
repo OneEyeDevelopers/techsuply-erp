@@ -53,6 +53,9 @@ public class ConfiguracionAutenticacion {
                         "/api-docs/**",
                         "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
+                .exceptionHandling(excepciones -> excepciones.authenticationEntryPoint(
+                        (request, response, exception) ->
+                                response.sendError(401, "Autenticación requerida")))
                 .addFilterBefore(new FiltroAutenticacionJwt(proveedorJwt),
                         UsernamePasswordAuthenticationFilter.class)
                 .build();

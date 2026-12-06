@@ -87,6 +87,23 @@ public class OrdenCompra {
         total = calcularTotal();
     }
 
+    /** Solo en BORRADOR: quita todas las líneas para volver a capturarlas. */
+    public void limpiarDetalles() {
+        if (estado != EstadoOrdenCompra.BORRADOR) {
+            throw new IllegalStateException("Solo se puede modificar una orden en borrador");
+        }
+        detalles.clear();
+        total = BigDecimal.ZERO;
+    }
+
+    /** Solo en BORRADOR: cambia el proveedor de la orden. */
+    public void cambiarProveedor(Long proveedorId) {
+        if (estado != EstadoOrdenCompra.BORRADOR || proveedorId == null) {
+            throw new IllegalStateException("Solo se puede cambiar el proveedor en borrador");
+        }
+        this.proveedorId = proveedorId;
+    }
+
     public void asignarCreadaPorUsuario(Long usuarioId) {
         if (usuarioId == null) {
             throw new IllegalArgumentException("El usuario creador es obligatorio");

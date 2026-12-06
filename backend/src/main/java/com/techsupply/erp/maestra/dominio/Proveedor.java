@@ -45,11 +45,13 @@ public class Proveedor {
         this.activo = true;
     }
 
-    public HistorialPrecioProveedor registrarPrecio(Producto producto, BigDecimal precio) {
+    public HistorialPrecioProveedor registrarPrecio(Producto producto, BigDecimal precio,
+            Long ordenCompraId) {
         if (producto == null || precio == null || precio.signum() < 0) {
             throw new IllegalArgumentException("Producto y precio válido son obligatorios");
         }
-        HistorialPrecioProveedor registro = new HistorialPrecioProveedor(this, producto, precio, Instant.now());
+        HistorialPrecioProveedor registro =
+                new HistorialPrecioProveedor(this, producto, precio, Instant.now(), ordenCompraId);
         historialPrecios.add(registro);
         return registro;
     }

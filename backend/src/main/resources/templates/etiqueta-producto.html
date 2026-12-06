@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    @page { size: 4in 2in; margin: 0.16in; }
+    body { font-family: Arial, sans-serif; text-align: center; color: #241a4f; margin: 0; }
+    h1 { font-size: 14pt; margin: 0 0 4pt; }
+    p { font-size: 8pt; margin: 0 0 4pt; }
+    img { width: 3.4in; height: 0.85in; }
+    .sku { font-size: 10pt; font-weight: bold; letter-spacing: 1pt; }
+  </style>
+</head>
+<body>
+  <h1 th:text="${descripcion}">Producto</h1>
+  <img th:src="'data:image/png;base64,' + ${codigoBase64}" alt="Código de barras" />
+  <p class="sku" th:text="${sku}">SKU</p>
+</body>
+</html>

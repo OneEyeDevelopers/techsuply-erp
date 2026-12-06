@@ -13,7 +13,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "requisiciones")
@@ -72,15 +71,11 @@ public class Requisicion {
         motivoRechazo = motivo;
     }
 
-    public OrdenCompra convertirEnOrden() {
+    public void marcarConvertida() {
         if (estado != EstadoRequisicion.APROBADA || detalles.isEmpty()) {
             throw new IllegalStateException("La requisición no puede convertirse en orden");
         }
-        OrdenCompra orden = new OrdenCompra(numero);
-        detalles.forEach(detalle -> orden.agregarDetalle(new DetalleOC(detalle.getProductoId(),
-                detalle.getCantidad(), BigDecimal.ZERO, BigDecimal.ZERO)));
         estado = EstadoRequisicion.CONVERTIDA;
-        return orden;
     }
 
     private void validarUsuario(Long usuarioId) {
@@ -90,6 +85,10 @@ public class Requisicion {
     }
 
     public Long getId() { return id; }
+    public String getNumero() { return numero; }
+    public Instant getFecha() { return fecha; }
     public EstadoRequisicion getEstado() { return estado; }
+    public String getMotivoRechazo() { return motivoRechazo; }
+    public Long getCreadaPorUsuarioId() { return creadaPorUsuarioId; }
     public List<DetalleRequisicion> getDetalles() { return List.copyOf(detalles); }
 }

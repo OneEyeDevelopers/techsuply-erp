@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8" />
+<style>
+  @page { size: letter; margin: 18mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    color: #2b2738;
+    font-size: 12px;
+    margin: 0;
+  }
+  .cabecera { border-bottom: 3px solid #4c1d95; padding-bottom: 12px; margin-bottom: 20px; }
+  .cabecera h1 { margin: 0; color: #4c1d95; font-size: 22px; letter-spacing: 1px; }
+  .cabecera .subtitulo { color: #6d6a7c; margin: 2px 0 0; }
+  .folio {
+    float: right; text-align: right; font-size: 14px; color: #4c1d95;
+  }
+  .folio strong { font-size: 18px; color: #241a4f; }
+  .datos { width: 100%; margin-bottom: 18px; border-collapse: collapse; }
+  .datos td { padding: 3px 0; vertical-align: top; }
+  .datos .etiqueta { color: #6d6a7c; width: 140px; }
+  table.detalle { width: 100%; border-collapse: collapse; }
+  table.detalle th {
+    background: #f3eefc; color: #5b21b6; text-transform: uppercase;
+    font-size: 10px; letter-spacing: 0.08em; padding: 8px 10px; text-align: left;
+  }
+  table.detalle td { padding: 8px 10px; border-bottom: 1px solid #e8e3f2; }
+  table.detalle .num { text-align: right; }
+  .totales { width: 260px; margin-left: auto; margin-top: 16px; border-collapse: collapse; }
+  .totales td { padding: 5px 10px; }
+  .totales .total {
+    background: #4c1d95; color: #ffffff; font-size: 15px; font-weight: bold;
+    border-radius: 6px;
+  }
+  .pie { margin-top: 28px; padding-top: 10px; border-top: 1px solid #e8e3f2;
+         color: #8a8794; font-size: 10px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="folio">
+    <strong th:text="${numero}">OC-000001</strong><br />
+    <span th:text="${#temporals.format(fecha, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</span>
+  </div>
+  <div class="cabecera">
+    <h1>ORDEN DE COMPRA</h1>
+    <p class="subtitulo">TechSupply Solutions · Distribuidora de componentes electrónicos y suministros de TI</p>
+  </div>
+
+  <table class="datos">
+    <tr>
+      <td class="etiqueta">Proveedor</td>
+      <td th:text="${proveedor}">TechImport S.A.</td>
+    </tr>
+  </table>
+
+  <table class="detalle">
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Descripción</th>
+        <th class="num">Cantidad</th>
+        <th class="num">Precio unitario</th>
+        <th class="num">Subtotal</th>
+        <th class="num">IVA</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="fila : ${detalles}">
+        <td th:text="${fila.sku}">CMP-000001</td>
+        <td th:text="${fila.descripcion}">Procesador Intel Core i5</td>
+        <td class="num" th:text="${fila.cantidad}">10</td>
+        <td class="num" th:text="${#numbers.formatDecimal(fila.precio, 1, 2)}">3,500.00</td>
+        <td class="num" th:text="${#numbers.formatDecimal(fila.subtotal, 1, 2)}">35,000.00</td>
+        <td class="num" th:text="${#numbers.formatDecimal(fila.iva, 1, 2)}">5,600.00</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <table class="totales">
+    <tr><td>Subtotal</td><td class="num" th:text="${#numbers.formatDecimal(subtotal, 1, 2)}">35,000.00</td></tr>
+    <tr><td>IVA</td><td class="num" th:text="${#numbers.formatDecimal(iva, 1, 2)}">5,600.00</td></tr>
+    <tr>
+      <td class="total">Total (MXN)</td>
+      <td class="total num" th:text="${#numbers.formatDecimal(total, 1, 2)}">40,600.00</td>
+    </tr>
+  </table>
+
+  <p class="pie">Documento interno generado por TechSupply ERP · Sin validez fiscal ante el SAT</p>
+</body>
+</html>

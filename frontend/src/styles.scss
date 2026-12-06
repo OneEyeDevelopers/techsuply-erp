@@ -1,0 +1,123 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      theme-type: light,
+      primary: mat.$violet-palette,
+      tertiary: mat.$orange-palette,
+    ),
+    density: 0,
+  ));
+}
+
+:root {
+  --fondo-app: #f6f4fb;
+  --superficie: #ffffff;
+  --borde-suave: #e8e3f2;
+  --texto-suave: #6d6a7c;
+  --acento: #f59e0b;
+  --acento-suave: #fef3e2;
+  --exito: #15803d;
+  --exito-suave: #e7f6ec;
+  --peligro: #b91c1c;
+  --peligro-suave: #fdeaea;
+}
+
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  background: var(--fondo-app);
+  color: #2b2738;
+}
+
+.tabla-contenedor {
+  background: var(--superficie);
+  border: 1px solid var(--borde-suave);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.mat-mdc-row:hover {
+  background: #f4f0fb;
+}
+
+/* Encabezados de tabla con estilo propio */
+.mat-mdc-header-cell {
+  background: #f3eefc !important;
+  color: #5b21b6 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--borde-suave) !important;
+}
+
+.mat-mdc-header-row { height: 44px; }
+.mat-mdc-row { border-bottom-color: var(--borde-suave); }
+
+.mat-mdc-form-field {
+  --mdc-outlined-text-field-container-shape: 12px;
+  min-width: 0;
+}
+
+/* Diálogos con esquinas redondeadas y contenido con scroll propio */
+.mat-mdc-dialog-container {
+  --mdc-dialog-container-shape: 18px;
+}
+.mat-mdc-dialog-content {
+  max-height: 72vh;
+  overflow-y: auto;
+  padding-top: 6px;
+}
+
+/* Hints y errores de formulario con letra pequeña */
+.mat-mdc-form-field-subscript-wrapper {
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.cabecera-pagina {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+
+  .titulos {
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+    p {
+      margin: 2px 0 0;
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+
+  &.ok { background: var(--exito-suave); color: var(--exito); }
+  &.warn { background: var(--acento-suave); color: #b45309; }
+  &.bad { background: var(--peligro-suave); color: var(--peligro); }
+  &.neutro { background: #eceaf4; color: var(--texto-suave); }
+}
+
+.buscador {
+  width: 320px;
+}

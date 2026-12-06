@@ -52,7 +52,8 @@ public class Recepcion {
         this.ordenCompra = ordenCompra;
         this.almacenId = almacenId;
         this.fecha = Instant.now();
-        this.estado = EstadoRecepcion.RECIBIDA;
+        // Nace en revisión; se confirma al validar cantidad, calidad y precio (RF-010).
+        this.estado = EstadoRecepcion.EN_REVISION;
     }
 
     public Recepcion(String numero, OrdenCompra ordenCompra, Long almacenId,
@@ -86,6 +87,7 @@ public class Recepcion {
     public Long getId() {
         return id;
     }
+    public String getNumero() { return numero; }
     public Instant getFecha() { return fecha; }
     public EstadoRecepcion getEstado() { return estado; }
     public OrdenCompra getOrdenCompra() { return ordenCompra; }

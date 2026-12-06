@@ -29,8 +29,7 @@ public class Conteo {
     private EstadoConteo estado;
     @Column(name = "almacen_id", nullable = false)
     private Long almacenId;
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "conteo_id")
+    @OneToMany(mappedBy = "conteo", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DetalleConteo> detalles = new ArrayList<>();
     @Column(name = "usuario_id", nullable = false)
     private Long usuarioId;
@@ -63,7 +62,16 @@ public class Conteo {
         if (estado == EstadoConteo.CERRADO || detalle == null) {
             throw new IllegalStateException("No se puede modificar el conteo");
         }
+        detalle.asignarConteo(this);
         detalles.add(detalle);
+    }
+
+    public DetalleConteo buscarDetalle(Long productoId) {
+        return detalles.stream()
+                .filter(detalle -> detalle.getProductoId().equals(productoId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "El producto no pertenece al conteo"));
     }
 
     public void capturar() {
@@ -86,4 +94,9 @@ public class Conteo {
     public EstadoConteo getEstado() { return estado; }
     public List<DetalleConteo> getDetalles() { return List.copyOf(detalles); }
     public Long getUsuarioId() { return usuarioId; }
+    public Long getId() { return id; }
+    public String getNumero() { return numero; }
+    public LocalDate getFecha() { return fecha; }
+    public String getClaseAbc() { return claseAbc; }
+    public Long getAlmacenId() { return almacenId; }
 }

@@ -49,4 +49,8 @@ public class Alerta {
 
     public EstadoAlerta getEstado() { return estado; }
     public Instant getFechaResolucion() { return fechaResolucion; }
+    public Long getId() { return id; }
+    public TipoAlerta getTipo() { return tipo; }
+    public Long getProductoId() { return productoId; }
+    public Instant getFechaGeneracion() { return fechaGeneracion; }
 }

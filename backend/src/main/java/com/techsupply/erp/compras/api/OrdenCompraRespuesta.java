@@ -15,8 +15,9 @@ public record OrdenCompraRespuesta(
         @Schema(description = "Identificador", example = "1") Long id,
         @Schema(description = "Folio", example = "OC-000001") String numero,
         @Schema(description = "Fecha de emisión") Instant fecha,
-        @Schema(description = "Estado", example = "ENVIADA") EstadoOrdenCompra estado,
+        @Schema(description = "Estado", example = "EMITIDA") EstadoOrdenCompra estado,
         @Schema(description = "Total", example = "40600.00") BigDecimal total,
+        @Schema(description = "Proveedor", example = "1") Long proveedorId,
         @Schema(description = "Detalles de la orden") List<DetalleOCDto> detalles) implements JsonConvertible {
 
     @Override
@@ -27,6 +28,7 @@ public record OrdenCompraRespuesta(
         valores.put("fecha", fecha);
         valores.put("estado", estado);
         valores.put("total", total);
+        valores.put("proveedorId", proveedorId);
         valores.put("detalles", detalles);
         return valores;
     }
