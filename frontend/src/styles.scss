@@ -25,6 +25,13 @@ html {
   --peligro-suave: #fdeaea;
 }
 
+/* Los íconos Material usan ligaduras de Material Symbols Outlined (auto-hospedada) */
+.mat-icon {
+  font-family: 'Material Symbols Outlined';
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-feature-settings: 'liga';
+}
+
 html,
 body {
   height: 100%;

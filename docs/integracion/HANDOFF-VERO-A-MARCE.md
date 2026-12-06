@@ -104,11 +104,13 @@ npm start -- --host 127.0.0.1
 
 ## 8. Calidad al cierre de Vero
 
-- `mvn -B test`: **171 pruebas, 0 fallos** (incluye ArquitecturaTest 9/9).
-- Cobertura de la lógica de negocio (paquetes `negocio` de Compras, Inventario y
-  Maestra, medida con JaCoCo): **71.8%** — Compras 84.3%, Inventario 80.5%,
-  Maestra 87.5%. Marce debe mantener el 70% agregando pruebas a sus módulos
-  (Ventas y Contabilidad aún en 0%).
+- `mvn -B test`: **180 pruebas, 0 fallos** (incluye ArquitecturaTest 9/9).
+- Cobertura reportada por JaCoCo (configurada en `backend/pom.xml` con
+  `includes` sobre la lógica de negocio de los módulos de la Fase 3):
+  **86.5%** — Compras 90.1%, Inventario 83.6%, Maestra 87.5%.
+- Cuando Marce implemente Ventas, Contabilidad, Nómina y Reportería, deberá
+  agregar sus paquetes `negocio` a los `includes` de jacoco y probarlos para
+  mantener el promedio arriba del 70%.
 
 ## 9. Pendientes de Vero que Marce puede requerir
 
