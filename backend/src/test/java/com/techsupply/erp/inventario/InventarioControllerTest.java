@@ -1,4 +1,4 @@
-package com.techsupply.erp.inventario.rest;
+package com.techsupply.erp.inventario;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -18,6 +18,7 @@ import com.techsupply.erp.inventario.dominio.EstadoAjuste;
 import com.techsupply.erp.inventario.dominio.EstadoConteo;
 import com.techsupply.erp.inventario.dominio.TipoAjuste;
 import com.techsupply.erp.inventario.negocio.InventarioService;
+import com.techsupply.erp.inventario.rest.InventarioController;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
