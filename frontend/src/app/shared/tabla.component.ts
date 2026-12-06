@@ -58,13 +58,14 @@ export interface AccionFila<T> {
       <table mat-table [dataSource]="filas" matSort (matSortChange)="orden.emit($event)">
         @for (col of columnas; track col.campo) {
           <ng-container [matColumnDef]="col.campo">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header [style.width]="col.ancho">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header [style.width]="col.ancho" [style.min-width]="col.ancho">
               {{ col.titulo }}
             </th>
             <td
               mat-cell
               *matCellDef="let fila"
               [class.truncar]="col.truncar"
+              [style.min-width]="col.ancho"
               [attr.title]="col.truncar ? texto(fila, col) : null"
             >
               @if (col.chip) {
@@ -145,10 +146,15 @@ export interface AccionFila<T> {
     </div>
   `,
   styles: `
-    .tabla { min-height: 320px; }
+    .tabla { min-height: 320px; overflow-x: auto; }
+    .tabla th, .tabla td { padding-left: 8px; padding-right: 8px; }
     .fila { cursor: pointer; }
-    .celda-acciones { width: 96px; text-align: right; }
+    .celda-acciones {
+      width: 128px; min-width: 128px; text-align: right; white-space: nowrap;
+      padding-left: 4px; padding-right: 8px;
+    }
     .truncar {
+      min-width: 120px;
       max-width: 340px;
       overflow: hidden;
       text-overflow: ellipsis;

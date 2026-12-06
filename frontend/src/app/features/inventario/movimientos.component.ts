@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -22,6 +22,7 @@ const MOTIVOS = [
 
 @Component({
   selector: 'app-inv-movimientos',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     FormsModule,
@@ -95,21 +96,21 @@ export class MovimientosComponent implements OnInit {
 
   readonly motivos = MOTIVOS;
   readonly columnas: ColumnaTabla<MovimientoInventario>[] = [
-    { campo: 'fecha', titulo: 'Fecha', ancho: '150px', formatear: (f) => this.fecha(f.fecha) },
-    { campo: 'sku', titulo: 'SKU', ancho: '130px' },
+    { campo: 'fecha', titulo: 'Fecha', ancho: '110px', formatear: (f) => this.fecha(f.fecha) },
+    { campo: 'sku', titulo: 'SKU', ancho: '95px' },
     { campo: 'descripcion', titulo: 'Producto', truncar: true },
-    { campo: 'almacen', titulo: 'Almacén', ancho: '150px' },
+    { campo: 'almacen', titulo: 'Almacén', ancho: '110px' },
     {
       campo: 'tipo',
       titulo: 'Tipo',
-      ancho: '110px',
+      ancho: '80px',
       chip: (f) => (f.tipo === 'ENTRADA' ? 'ok' : 'warn'),
     },
-    { campo: 'motivo', titulo: 'Motivo', ancho: '150px', formatear: (f) => this.motivoTexto(f.motivo) },
-    { campo: 'cantidad', titulo: 'Cantidad', tipo: 'numero', ancho: '95px', formatear: (f) => `${f.tipo === 'ENTRADA' ? '+' : '−'}${f.cantidad}` },
-    { campo: 'costoUnitario', titulo: 'Costo unit.', tipo: 'moneda', ancho: '130px' },
-    { campo: 'saldoPosterior', titulo: 'Saldo', tipo: 'numero', ancho: '90px' },
-    { campo: 'referencia', titulo: 'Referencia', ancho: '150px' },
+    { campo: 'motivo', titulo: 'Motivo', ancho: '105px', formatear: (f) => this.motivoTexto(f.motivo) },
+    { campo: 'cantidad', titulo: 'Cantidad', tipo: 'numero', ancho: '70px', formatear: (f) => `${f.tipo === 'ENTRADA' ? '+' : '−'}${f.cantidad}` },
+    { campo: 'saldoPosterior', titulo: 'Saldo', tipo: 'numero', ancho: '60px' },
+    { campo: 'costoUnitario', titulo: 'Costo unit.', tipo: 'moneda', ancho: '100px' },
+    { campo: 'referencia', titulo: 'Referencia', ancho: '105px' },
   ];
 
   todas: MovimientoInventario[] = [];
@@ -160,13 +161,9 @@ export class MovimientosComponent implements OnInit {
   }
 
   private fecha(valor: string): string {
-    return new Intl.DateTimeFormat('es-MX', {
-      day: '2-digit',
-      month: 'short',
-      year: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(valor));
+    const fecha = new Date(valor);
+    const dos = (numero: number) => String(numero).padStart(2, '0');
+    return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}/${String(fecha.getFullYear()).slice(-2)} ${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`;
   }
 
   private aplicar(): void {

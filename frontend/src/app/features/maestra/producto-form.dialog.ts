@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import {
@@ -21,6 +21,7 @@ const UNIDADES = ['pieza', 'caja', 'paquete', 'juego', 'metro', 'kilogramo', 'li
 
 @Component({
   selector: 'app-producto-form',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     CommonModule,
@@ -49,12 +50,13 @@ const UNIDADES = ['pieza', 'caja', 'paquete', 'juego', 'metro', 'kilogramo', 'li
 
         <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
           <mat-label>Descripción</mat-label>
-          <input
+          <textarea
             matInput
             formControlName="descripcion"
             maxlength="200"
+            rows="2"
             placeholder="Ej. Router WiFi 6 AX3000"
-          />
+          ></textarea>
           <mat-hint align="end">
             {{ formulario.controls.descripcion.value.length }}/200
           </mat-hint>

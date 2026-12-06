@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -16,6 +16,7 @@ import { MovimientosComponent } from './movimientos.component';
 
 @Component({
   selector: 'app-inventario',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     CurrencyPipe,
@@ -92,14 +93,18 @@ import { MovimientosComponent } from './movimientos.component';
         <ng-template mat-tab-label>
           <mat-icon>inventory_2</mat-icon> Existencias
         </ng-template>
-        <div class="contenido-tab"><app-inv-existencias /></div>
+        <ng-template matTabContent>
+          <div class="contenido-tab"><app-inv-existencias /></div>
+        </ng-template>
       </mat-tab>
 
       <mat-tab>
         <ng-template mat-tab-label>
           <mat-icon>swap_vert</mat-icon> Movimientos
         </ng-template>
-        <div class="contenido-tab"><app-inv-movimientos /></div>
+        <ng-template matTabContent>
+          <div class="contenido-tab"><app-inv-movimientos /></div>
+        </ng-template>
       </mat-tab>
 
       @if (verAjustes) {
@@ -107,7 +112,9 @@ import { MovimientosComponent } from './movimientos.component';
           <ng-template mat-tab-label>
             <mat-icon>tune</mat-icon> Ajustes
           </ng-template>
-          <div class="contenido-tab"><app-inv-ajustes /></div>
+          <ng-template matTabContent>
+            <div class="contenido-tab"><app-inv-ajustes /></div>
+          </ng-template>
         </mat-tab>
       }
 
@@ -116,7 +123,9 @@ import { MovimientosComponent } from './movimientos.component';
           <ng-template mat-tab-label>
             <mat-icon>fact_check</mat-icon> Conteos
           </ng-template>
-          <div class="contenido-tab"><app-inv-conteos /></div>
+          <ng-template matTabContent>
+            <div class="contenido-tab"><app-inv-conteos /></div>
+          </ng-template>
         </mat-tab>
       }
 
@@ -125,7 +134,9 @@ import { MovimientosComponent } from './movimientos.component';
           <ng-template mat-tab-label>
             <mat-icon>notification_important</mat-icon> Alertas
           </ng-template>
-          <div class="contenido-tab"><app-inv-alertas /></div>
+          <ng-template matTabContent>
+            <div class="contenido-tab"><app-inv-alertas /></div>
+          </ng-template>
         </mat-tab>
       }
 
@@ -134,7 +145,9 @@ import { MovimientosComponent } from './movimientos.component';
           <ng-template mat-tab-label>
             <mat-icon>insights</mat-icon> Análisis ABC
           </ng-template>
-          <div class="contenido-tab"><app-inv-analisis /></div>
+          <ng-template matTabContent>
+            <div class="contenido-tab"><app-inv-analisis /></div>
+          </ng-template>
         </mat-tab>
       }
     </mat-tab-group>

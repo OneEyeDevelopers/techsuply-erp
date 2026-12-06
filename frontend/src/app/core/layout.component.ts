@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,6 +18,17 @@ interface OpcionMenu {
   roles?: string[];
 }
 
+const ETIQUETAS_ROL: Record<string, string> = {
+  ADMIN: 'Administrador',
+  COMPRAS: 'Compras',
+  ALMACEN: 'Almacén',
+  VENTAS: 'Ventas',
+  DIRECCION: 'Dirección',
+  LOGISTICA: 'Logística',
+  AUDITOR: 'Auditoría',
+  FINANZAS: 'Finanzas',
+};
+
 /**
  * Cascarón de la aplicación: barra lateral violeta contraíble con marca,
  * menú, perfil del usuario y cierre de sesión dentro de la misma barra.
@@ -26,6 +37,7 @@ interface OpcionMenu {
  */
 @Component({
   selector: 'app-layout',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     CommonModule,
@@ -124,7 +136,7 @@ interface OpcionMenu {
           </button>
           <span class="titulo-barra">TechSupply Solutions</span>
           <span class="espaciador"></span>
-          <span class="fecha">{{ hoy | date: 'EEEE d MMM' }}</span>
+          <span class="fecha">{{ fechaHoy }}</span>
         </mat-toolbar>
         <div class="contenido">
           <router-outlet />
@@ -250,7 +262,7 @@ interface OpcionMenu {
     .toggle { color: #4c1d95; }
     .titulo-barra { font-weight: 600; }
     .espaciador { flex: 1 1 auto; }
-    .fecha { font-size: 12px; color: #8a8798; text-transform: capitalize; }
+    .fecha { font-size: 12px; color: #8a8798; }
 
     .contenido { flex: 1 1 auto; overflow-y: auto; padding: 26px 30px; }
   `,
@@ -258,7 +270,14 @@ interface OpcionMenu {
 export class LayoutComponent {
   readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
-  readonly hoy = new Date();
+  readonly fechaHoy = (() => {
+    const texto = new Intl.DateTimeFormat('es-MX', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+    }).format(new Date());
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  })();
   expandido = true;
 
   readonly catalogo: OpcionMenu[] = [
@@ -316,7 +335,12 @@ export class LayoutComponent {
   }
 
   get rolesEtiqueta(): string {
-    return this.auth.roles().join(' · ');
+    const etiquetas = this.auth.roles().map((rol) => {
+      const clave = rol.replace(/^ROLE_/, '');
+      return ETIQUETAS_ROL[clave] ?? clave;
+    });
+    const visibles = etiquetas.slice(0, 2).join(' · ');
+    return etiquetas.length > 2 ? `${visibles} +${etiquetas.length - 2}` : visibles;
   }
 
   confirmarCierre(): void {
