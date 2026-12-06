@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
+import { AuthService } from '../../core/auth.service';
 import { ResumenInventario } from '../../shared/modelos';
 import { AjustesComponent } from './ajustes.component';
 import { AlertasComponent } from './alertas.component';
@@ -101,33 +102,41 @@ import { MovimientosComponent } from './movimientos.component';
         <div class="contenido-tab"><app-inv-movimientos /></div>
       </mat-tab>
 
-      <mat-tab>
-        <ng-template mat-tab-label>
-          <mat-icon>tune</mat-icon> Ajustes
-        </ng-template>
-        <div class="contenido-tab"><app-inv-ajustes /></div>
-      </mat-tab>
+      @if (verAjustes) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon>tune</mat-icon> Ajustes
+          </ng-template>
+          <div class="contenido-tab"><app-inv-ajustes /></div>
+        </mat-tab>
+      }
 
-      <mat-tab>
-        <ng-template mat-tab-label>
-          <mat-icon>fact_check</mat-icon> Conteos
-        </ng-template>
-        <div class="contenido-tab"><app-inv-conteos /></div>
-      </mat-tab>
+      @if (verConteos) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon>fact_check</mat-icon> Conteos
+          </ng-template>
+          <div class="contenido-tab"><app-inv-conteos /></div>
+        </mat-tab>
+      }
 
-      <mat-tab>
-        <ng-template mat-tab-label>
-          <mat-icon>notification_important</mat-icon> Alertas
-        </ng-template>
-        <div class="contenido-tab"><app-inv-alertas /></div>
-      </mat-tab>
+      @if (verAlertas) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon>notification_important</mat-icon> Alertas
+          </ng-template>
+          <div class="contenido-tab"><app-inv-alertas /></div>
+        </mat-tab>
+      }
 
-      <mat-tab>
-        <ng-template mat-tab-label>
-          <mat-icon>insights</mat-icon> Análisis ABC
-        </ng-template>
-        <div class="contenido-tab"><app-inv-analisis /></div>
-      </mat-tab>
+      @if (verAnalisis) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon>insights</mat-icon> Análisis ABC
+          </ng-template>
+          <div class="contenido-tab"><app-inv-analisis /></div>
+        </mat-tab>
+      }
     </mat-tab-group>
   `,
   styles: `
@@ -209,6 +218,7 @@ import { MovimientosComponent } from './movimientos.component';
 export class InventarioComponent implements OnInit {
   private readonly servicio = inject(InventarioService);
   private readonly snackbar = inject(MatSnackBar);
+  private readonly auth = inject(AuthService);
 
   resumen: ResumenInventario = {
     productosConExistencia: 0,
@@ -220,6 +230,30 @@ export class InventarioComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarResumen();
+  }
+
+  get verAjustes(): boolean {
+    return this.auth.tieneAlgunRol([
+      'ADMIN', 'COMPRAS', 'ALMACEN', 'LOGISTICA', 'DIRECCION', 'FINANZAS', 'AUDITOR',
+    ]);
+  }
+
+  get verConteos(): boolean {
+    return this.auth.tieneAlgunRol([
+      'ADMIN', 'COMPRAS', 'ALMACEN', 'LOGISTICA', 'DIRECCION', 'AUDITOR',
+    ]);
+  }
+
+  get verAlertas(): boolean {
+    return this.auth.tieneAlgunRol([
+      'ADMIN', 'COMPRAS', 'ALMACEN', 'LOGISTICA', 'DIRECCION', 'AUDITOR',
+    ]);
+  }
+
+  get verAnalisis(): boolean {
+    return this.auth.tieneAlgunRol([
+      'ADMIN', 'COMPRAS', 'ALMACEN', 'DIRECCION', 'FINANZAS', 'AUDITOR',
+    ]);
   }
 
   cargarResumen(): void {

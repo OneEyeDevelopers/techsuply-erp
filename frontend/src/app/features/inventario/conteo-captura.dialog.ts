@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { AuthService } from '../../core/auth.service';
 import { ConteoInventario } from '../../shared/modelos';
 import { InventarioService } from './inventario.service';
 
@@ -30,7 +31,7 @@ import { InventarioService } from './inventario.service';
     </h2>
 
     <mat-dialog-content>
-      @if (datos.estado === 'PROGRAMADO') {
+      @if (datos.estado === 'PROGRAMADO' && puedeCapturar) {
         <p class="nota">
           Captura la cantidad física encontrada. La diferencia se calcula contra la
           existencia del sistema al momento de programar el conteo.
@@ -58,7 +59,7 @@ import { InventarioService } from './inventario.service';
                   type="number"
                   min="0"
                   formControlName="cantidadContada"
-                  [readonly]="datos.estado !== 'PROGRAMADO'"
+                  [readonly]="datos.estado !== 'PROGRAMADO' || !puedeCapturar"
                 />
                 @if ($any(linea).controls.cantidadContada.hasError('min')) {
                   <mat-error>No puede ser negativo</mat-error>
@@ -76,12 +77,12 @@ import { InventarioService } from './inventario.service';
 
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cerrar</button>
-      @if (datos.estado === 'PROGRAMADO') {
+      @if (datos.estado === 'PROGRAMADO' && puedeCapturar) {
         <button mat-flat-button color="primary" [disabled]="guardando" (click)="guardar()">
           {{ guardando ? 'Guardando…' : 'Guardar captura' }}
         </button>
       }
-      @if (datos.estado === 'CAPTURADO') {
+      @if (datos.estado === 'CAPTURADO' && puedeCapturar) {
         <button mat-flat-button color="accent" [disabled]="guardando" (click)="cerrarConteo()">
           {{ guardando ? 'Cerrando…' : 'Cerrar conteo y generar ajustes' }}
         </button>
@@ -129,6 +130,7 @@ export class ConteoCapturaDialog {
   private readonly servicio = inject(InventarioService);
   private readonly snackbar = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(AuthService);
 
   readonly formulario = this.fb.group({
     detalles: this.fb.array(
@@ -148,6 +150,10 @@ export class ConteoCapturaDialog {
   });
 
   guardando = false;
+
+  get puedeCapturar(): boolean {
+    return this.auth.tieneAlgunRol(['ADMIN', 'ALMACEN', 'LOGISTICA']);
+  }
 
   get detalles() {
     return this.formulario.controls.detalles;

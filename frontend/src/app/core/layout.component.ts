@@ -295,7 +295,7 @@ export class LayoutComponent {
     },
     {
       ruta: '/inventario', icono: 'stacked_bar_chart', nombre: 'Inventario',
-      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'VENTAS', 'DIRECCION', 'LOGISTICA', 'AUDITOR'],
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'VENTAS', 'DIRECCION', 'LOGISTICA', 'AUDITOR', 'FINANZAS'],
     },
   ];
 
