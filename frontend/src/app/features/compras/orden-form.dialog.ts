@@ -64,14 +64,22 @@ import { OrdenCompra, Producto, Proveedor } from '../../shared/modelos';
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cantidad">
                 <mat-label>Cantidad</mat-label>
                 <input matInput type="number" min="1" formControlName="cantidad" placeholder="Ej. 10" />
-                <mat-error *ngIf="$any(linea).controls.cantidad.hasError('required')">Obligatoria</mat-error>
-                <mat-error *ngIf="$any(linea).controls.cantidad.hasError('min')">Mínimo 1</mat-error>
+                @if ($any(linea).controls.cantidad.hasError('required')) {
+                  <mat-error>Obligatoria</mat-error>
+                }
+                @if ($any(linea).controls.cantidad.hasError('min')) {
+                  <mat-error>Mínimo 1</mat-error>
+                }
               </mat-form-field>
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="precio">
                 <mat-label>Precio unit.</mat-label>
                 <input matInput type="number" min="0" formControlName="precioUnitario" placeholder="Ej. 1500" />
-                <mat-error *ngIf="$any(linea).controls.precioUnitario.hasError('required')">Obligatorio</mat-error>
-                <mat-error *ngIf="$any(linea).controls.precioUnitario.hasError('min')">No negativo</mat-error>
+                @if ($any(linea).controls.precioUnitario.hasError('required')) {
+                  <mat-error>Obligatorio</mat-error>
+                }
+                @if ($any(linea).controls.precioUnitario.hasError('min')) {
+                  <mat-error>No negativo</mat-error>
+                }
               </mat-form-field>
               <button
                 mat-icon-button

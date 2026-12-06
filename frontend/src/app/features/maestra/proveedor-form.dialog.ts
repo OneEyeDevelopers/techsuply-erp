@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +16,7 @@ import { Proveedor, ProveedorInput } from '../../shared/modelos';
 @Component({
   selector: 'app-proveedor-form',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [CommonModule, ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   template: `
     <h2 mat-dialog-title>{{ proveedor ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2>
     <mat-dialog-content>
@@ -49,8 +50,12 @@ import { Proveedor, ProveedorInput } from '../../shared/modelos';
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Días de crédito</mat-label>
           <input matInput type="number" min="0" formControlName="diasCredito" placeholder="Ej. 30" />
-          <mat-error *ngIf="formulario.controls.diasCredito.hasError('required')">Los días de crédito son obligatorios</mat-error>
-          <mat-error *ngIf="formulario.controls.diasCredito.hasError('min')">No puede ser negativo</mat-error>
+          @if (formulario.controls.diasCredito.hasError('required')) {
+            <mat-error>Los días de crédito son obligatorios</mat-error>
+          }
+          @if (formulario.controls.diasCredito.hasError('min')) {
+            <mat-error>No puede ser negativo</mat-error>
+          }
         </mat-form-field>
       </form>
     </mat-dialog-content>
@@ -67,8 +72,12 @@ import { Proveedor, ProveedorInput } from '../../shared/modelos';
     </mat-dialog-actions>
   `,
   styles: `
-    .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+    .rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 18px; }
     .ancho { grid-column: 1 / -1; }
+    @media (max-width: 640px) {
+      .rejilla { grid-template-columns: minmax(0, 1fr); }
+      .ancho { grid-column: auto; }
+    }
   `,
 })
 export class ProveedorFormDialog {

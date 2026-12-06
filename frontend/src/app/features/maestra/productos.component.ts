@@ -91,7 +91,7 @@ export class ProductosComponent implements OnInit {
 
   readonly columnas: ColumnaTabla<Producto>[] = [
     { campo: 'sku', titulo: 'SKU', ancho: '130px' },
-    { campo: 'descripcion', titulo: 'Descripción' },
+    { campo: 'descripcion', titulo: 'Descripción', truncar: true },
     {
       campo: 'lineaProductoId',
       titulo: 'Línea',

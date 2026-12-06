@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,6 +18,7 @@ import { LineaProducto, LineaProductoInput } from '../../shared/modelos';
   selector: 'app-linea-form',
   standalone: true,
   imports: [
+    CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -80,8 +82,12 @@ import { LineaProducto, LineaProductoInput } from '../../shared/modelos';
     </mat-dialog-actions>
   `,
   styles: `
-    .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+    .rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 18px; }
     .ancho { grid-column: 1 / -1; }
+    @media (max-width: 640px) {
+      .rejilla { grid-template-columns: minmax(0, 1fr); }
+      .ancho { grid-column: auto; }
+    }
   `,
 })
 export class LineaFormDialog implements OnInit {

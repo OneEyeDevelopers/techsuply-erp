@@ -1,11 +1,12 @@
 import { CommonModule, CurrencyPipe } from '@angular/common';
-import { AfterViewInit, Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatSortModule, Sort } from '@angular/material/sort';
+import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 export interface ColumnaTabla<T> {
@@ -13,6 +14,8 @@ export interface ColumnaTabla<T> {
   titulo: string;
   tipo?: 'texto' | 'moneda' | 'numero';
   ancho?: string;
+  /** Recorta el texto con puntos suspensivos y muestra el completo en tooltip. */
+  truncar?: boolean;
   /** Devuelve 'ok' | 'warn' | 'bad' | 'neutro' para pintar el chip. */
   chip?: (fila: T) => string | null;
   formatear?: (fila: T) => string;
@@ -38,6 +41,7 @@ export interface AccionFila<T> {
 @Component({
   selector: 'app-tabla',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     CurrencyPipe,
@@ -51,13 +55,18 @@ export interface AccionFila<T> {
   ],
   template: `
     <div class="tabla">
-      <table mat-table [dataSource]="dataSource" matSort (matSortChange)="orden.emit($event)">
+      <table mat-table [dataSource]="filas" matSort (matSortChange)="orden.emit($event)">
         @for (col of columnas; track col.campo) {
           <ng-container [matColumnDef]="col.campo">
             <th mat-header-cell *matHeaderCellDef mat-sort-header [style.width]="col.ancho">
               {{ col.titulo }}
             </th>
-            <td mat-cell *matCellDef="let fila">
+            <td
+              mat-cell
+              *matCellDef="let fila"
+              [class.truncar]="col.truncar"
+              [attr.title]="col.truncar ? texto(fila, col) : null"
+            >
               @if (col.chip) {
                 <span class="chip" [class]="col.chip(fila)">
                   {{ col.formatear ? col.formatear(fila) : valor(fila, col.campo) }}
@@ -139,6 +148,12 @@ export interface AccionFila<T> {
     .tabla { min-height: 320px; }
     .fila { cursor: pointer; }
     .celda-acciones { width: 96px; text-align: right; }
+    .truncar {
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .centro {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 8px; padding: 40px 0; color: #6d6a7c;
@@ -146,20 +161,9 @@ export interface AccionFila<T> {
     .vacio mat-icon { font-size: 40px; width: 40px; height: 40px; }
   `,
 })
-export class TablaComponent<T> implements AfterViewInit {
-  readonly dataSource = new MatTableDataSource<T>([]);
-  @ViewChild(MatSort) sort!: MatSort;
-
+export class TablaComponent<T> {
   @Input({ required: true }) columnas: ColumnaTabla<T>[] = [];
-
-  @Input()
-  set filas(valor: T[]) {
-    this.dataSource.data = valor ?? [];
-  }
-  get filas(): T[] {
-    return this.dataSource.data;
-  }
-
+  @Input() filas: T[] = [];
   @Input() cargando = false;
   @Input() totalElementos = 0;
   @Input() pagina = 0;
@@ -178,15 +182,13 @@ export class TablaComponent<T> implements AfterViewInit {
     return this.acciones || this.accionesFila.length > 0 ? [...nombres, 'acciones'] : nombres;
   }
 
-  ngAfterViewInit(): void {
-    // Conecta el ordenamiento de Material a la fuente de datos: evita que
-    // la tabla se quede sin renderizar cuando los datos llegan asíncronos.
-    this.dataSource.sort = this.sort;
-  }
-
   valor(fila: T, campo: string): any {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return (fila as any)[campo];
+  }
+
+  texto(fila: T, columna: ColumnaTabla<T>): string {
+    return columna.formatear ? columna.formatear(fila) : String(this.valor(fila, columna.campo) ?? '');
   }
 
   alCambiarPagina(evento: PageEvent): void {

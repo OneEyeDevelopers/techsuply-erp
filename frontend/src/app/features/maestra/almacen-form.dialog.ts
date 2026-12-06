@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +16,7 @@ import { Almacen, AlmacenInput } from '../../shared/modelos';
 @Component({
   selector: 'app-almacen-form',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [CommonModule, ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   template: `
     <h2 mat-dialog-title>{{ almacen ? 'Editar almacén' : 'Nuevo almacén' }}</h2>
     <mat-dialog-content>
@@ -28,8 +29,12 @@ import { Almacen, AlmacenInput } from '../../shared/modelos';
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Capacidad</mat-label>
           <input matInput type="number" min="1" formControlName="capacidad" placeholder="Ej. 1000" />
-          <mat-error *ngIf="formulario.controls.capacidad.hasError('required')">La capacidad es obligatoria</mat-error>
-          <mat-error *ngIf="formulario.controls.capacidad.hasError('min')">Debe ser mayor que 0</mat-error>
+          @if (formulario.controls.capacidad.hasError('required')) {
+            <mat-error>La capacidad es obligatoria</mat-error>
+          }
+          @if (formulario.controls.capacidad.hasError('min')) {
+            <mat-error>Debe ser mayor que 0</mat-error>
+          }
         </mat-form-field>
         <mat-form-field appearance="outline" class="ancho" subscriptSizing="dynamic">
           <mat-label>Nombre</mat-label>
@@ -55,8 +60,12 @@ import { Almacen, AlmacenInput } from '../../shared/modelos';
     </mat-dialog-actions>
   `,
   styles: `
-    .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+    .rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 18px; }
     .ancho { grid-column: 1 / -1; }
+    @media (max-width: 640px) {
+      .rejilla { grid-template-columns: minmax(0, 1fr); }
+      .ancho { grid-column: auto; }
+    }
   `,
 })
 export class AlmacenFormDialog {

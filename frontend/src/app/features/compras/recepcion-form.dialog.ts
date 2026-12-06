@@ -70,14 +70,22 @@ import { Almacen, DetalleOC, OrdenCompra } from '../../shared/modelos';
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cantidad">
                   <mat-label>Cantidad</mat-label>
                   <input matInput type="number" min="1" formControlName="cantidadRecibida" />
-                  <mat-error *ngIf="$any(linea).controls.cantidadRecibida.hasError('required')">Obligatoria</mat-error>
-                  <mat-error *ngIf="$any(linea).controls.cantidadRecibida.hasError('min')">Mínimo 1</mat-error>
-                  <mat-error *ngIf="$any(linea).controls.cantidadRecibida.hasError('max')">Supera lo pendiente</mat-error>
+                  @if ($any(linea).controls.cantidadRecibida.hasError('required')) {
+                    <mat-error>Obligatoria</mat-error>
+                  }
+                  @if ($any(linea).controls.cantidadRecibida.hasError('min')) {
+                    <mat-error>Mínimo 1</mat-error>
+                  }
+                  @if ($any(linea).controls.cantidadRecibida.hasError('max')) {
+                    <mat-error>Supera lo pendiente</mat-error>
+                  }
                 </mat-form-field>
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="precio">
                   <mat-label>Precio recibido</mat-label>
                   <input matInput type="number" min="0" formControlName="precioUnitarioRecibido" />
-                  <mat-error *ngIf="$any(linea).controls.precioUnitarioRecibido.hasError('min')">No negativo</mat-error>
+                  @if ($any(linea).controls.precioUnitarioRecibido.hasError('min')) {
+                    <mat-error>No negativo</mat-error>
+                  }
                 </mat-form-field>
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="calidad">
                   <mat-label>Calidad</mat-label>

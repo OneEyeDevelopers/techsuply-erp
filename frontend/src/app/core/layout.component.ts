@@ -4,7 +4,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
-import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -22,6 +21,8 @@ interface OpcionMenu {
 /**
  * Cascarón de la aplicación: barra lateral violeta contraíble con marca,
  * menú, perfil del usuario y cierre de sesión dentro de la misma barra.
+ * Usa un layout flex (no MatSidenav) para que el contenido se reacomode
+ * de inmediato en cada expansión/contracción del menú.
  */
 @Component({
   selector: 'app-layout',
@@ -32,21 +33,14 @@ interface OpcionMenu {
     RouterLink,
     RouterLinkActive,
     MatToolbarModule,
-    MatSidenavModule,
     MatListModule,
     MatIconModule,
     MatButtonModule,
     MatTooltipModule,
   ],
   template: `
-    <mat-sidenav-container class="contenedor">
-      <mat-sidenav
-        mode="side"
-        opened
-        class="menu"
-        [class.contraido]="!expandido"
-        [style.width.px]="expandido ? 252 : 84"
-      >
+    <div class="contenedor">
+      <aside class="menu" [class.contraido]="!expandido">
         <div class="marca">
           <div class="logo">TS</div>
           @if (expandido) {
@@ -55,18 +49,9 @@ interface OpcionMenu {
               <span>ERP Logístico</span>
             </div>
           }
-          <span class="espaciador"></span>
-          <button
-            mat-icon-button
-            class="toggle"
-            [matTooltip]="expandido ? 'Contraer menú' : 'Expandir menú'"
-            (click)="expandido = !expandido"
-          >
-            <mat-icon>{{ expandido ? 'chevron_left' : 'chevron_right' }}</mat-icon>
-          </button>
         </div>
 
-        <div class="secciones">
+        <nav class="secciones">
           @if (expandido) {
             <div class="seccion">Catálogos</div>
           }
@@ -106,7 +91,7 @@ interface OpcionMenu {
               </a>
             }
           </mat-nav-list>
-        </div>
+        </nav>
 
         <div class="pie-menu">
           <div class="avatar" [matTooltip]="usuario">{{ iniciales }}</div>
@@ -125,39 +110,56 @@ interface OpcionMenu {
             <mat-icon>logout</mat-icon>
           </button>
         </div>
-      </mat-sidenav>
+      </aside>
 
-      <mat-sidenav-content>
+      <main class="principal">
         <mat-toolbar class="barra">
+          <button
+            mat-icon-button
+            class="toggle"
+            [matTooltip]="expandido ? 'Contraer menú' : 'Expandir menú'"
+            (click)="expandido = !expandido"
+          >
+            <mat-icon>{{ expandido ? 'menu_open' : 'menu' }}</mat-icon>
+          </button>
           <span class="titulo-barra">TechSupply Solutions</span>
+          <span class="espaciador"></span>
+          <span class="fecha">{{ hoy | date: 'EEEE d MMM' }}</span>
         </mat-toolbar>
         <div class="contenido">
           <router-outlet />
         </div>
-      </mat-sidenav-content>
-    </mat-sidenav-container>
+      </main>
+    </div>
   `,
   styles: `
-    .contenedor { height: 100vh; background: var(--fondo-app); }
+    .contenedor {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      background: var(--fondo-app);
+    }
 
     .menu {
-      border: none;
+      flex: 0 0 auto;
+      width: 260px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       border-radius: 0 20px 20px 0;
       background: linear-gradient(175deg, #241a4f 0%, #3b1d6e 55%, #4c1d95 100%);
       color: #ece7fb;
       transition: width 0.22s ease;
     }
-    .menu.contraido { border-radius: 0 16px 16px 0; }
-    ::ng-deep .menu .mat-drawer-inner-container {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
+    .menu.contraido { width: 84px; border-radius: 0 16px 16px 0; }
 
     .marca {
       display: flex; align-items: center; gap: 12px;
-      padding: 18px 12px 14px;
+      padding: 18px 16px 14px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      min-height: 77px;
     }
     .menu.contraido .marca { justify-content: center; padding: 18px 0 14px; }
     .logo {
@@ -170,11 +172,8 @@ interface OpcionMenu {
     .marca-texto { display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap; }
     .marca-texto strong { font-size: 17px; }
     .marca-texto span { font-size: 11px; color: #b7a9e8; }
-    .espaciador { flex: 1 1 auto; }
-    ::ng-deep .menu .toggle .mat-icon { color: #c9bdf2; }
-    .menu.contraido .espaciador { display: none; }
 
-    .secciones { flex: 1 1 auto; overflow-y: auto; padding-top: 6px; }
+    .secciones { flex: 1 1 auto; min-width: 0; overflow-y: auto; overflow-x: hidden; padding-top: 6px; }
     .seccion {
       margin: 12px 22px 6px;
       font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase;
@@ -186,6 +185,7 @@ interface OpcionMenu {
       border-radius: 12px;
       margin: 3px 12px;
       height: 44px;
+      width: auto;
       transition: background 0.15s ease;
     }
     ::ng-deep .menu .mat-mdc-list-item .mdc-list-item__primary-text {
@@ -213,8 +213,9 @@ interface OpcionMenu {
       padding: 14px 16px;
       border-top: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(0, 0, 0, 0.14);
+      min-height: 73px;
     }
-    .menu.contraido .pie-menu { flex-direction: column; gap: 8px; }
+    .menu.contraido .pie-menu { flex-direction: column; gap: 8px; padding: 12px 8px; }
     .avatar {
       min-width: 36px; width: 36px; height: 36px; border-radius: 50%;
       background: linear-gradient(135deg, #7c3aed, #a855f7);
@@ -229,20 +230,35 @@ interface OpcionMenu {
     ::ng-deep .menu .logout .mat-icon { color: #c9bdf2; }
     ::ng-deep .menu .logout:hover .mat-icon { color: #fbbf24; }
 
+    .principal {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
     .barra {
+      flex: 0 0 auto;
       background: #ffffff;
       border-bottom: 1px solid var(--borde-suave);
       color: #2b2738;
       height: 64px;
+      padding: 0 18px;
+      gap: 12px;
     }
+    .toggle { color: #4c1d95; }
     .titulo-barra { font-weight: 600; }
+    .espaciador { flex: 1 1 auto; }
+    .fecha { font-size: 12px; color: #8a8798; text-transform: capitalize; }
 
-    .contenido { padding: 26px 30px; }
+    .contenido { flex: 1 1 auto; overflow-y: auto; padding: 26px 30px; }
   `,
 })
 export class LayoutComponent {
   readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  readonly hoy = new Date();
   expandido = true;
 
   readonly catalogo: OpcionMenu[] = [
@@ -279,7 +295,7 @@ export class LayoutComponent {
     },
     {
       ruta: '/inventario', icono: 'stacked_bar_chart', nombre: 'Inventario',
-      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'VENTAS', 'DIRECCION', 'LOGISTICA'],
+      roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'VENTAS', 'DIRECCION', 'LOGISTICA', 'AUDITOR'],
     },
   ];
 

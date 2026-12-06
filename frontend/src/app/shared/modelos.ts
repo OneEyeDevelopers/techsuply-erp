@@ -135,6 +135,8 @@ export interface OrdenCompra {
 export interface DetalleOC {
   id: number;
   productoId: number;
+  sku: string;
+  descripcion: string;
   cantidad: number;
   cantidadPendiente: number;
   precioUnitario: number;
@@ -167,4 +169,140 @@ export interface Departamento {
   id: number;
   codigo: string;
   nombre: string;
+}
+
+// ===== Inventario =====
+
+export type TipoMovimientoInventario = 'ENTRADA' | 'SALIDA';
+export type MotivoMovimientoInventario =
+  | 'COMPRA'
+  | 'VENTA'
+  | 'AJUSTE_POSITIVO'
+  | 'AJUSTE_NEGATIVO'
+  | 'DEVOLUCION_COMPRA';
+export type TipoAjusteInventario = 'POSITIVO' | 'NEGATIVO';
+export type EstadoAjusteInventario = 'PENDIENTE' | 'APLICADO' | 'RECHAZADO';
+export type TipoAlertaInventario = 'STOCK_BAJO' | 'OBSOLETO';
+export type EstadoAlertaInventario = 'ACTIVA' | 'RESUELTA';
+export type EstadoConteoInventario = 'PROGRAMADO' | 'CAPTURADO' | 'CERRADO';
+
+export interface ResumenInventario {
+  productosConExistencia: number;
+  unidadesFisicas: number;
+  valorInventario: number;
+  alertasActivas: number;
+  ajustesPendientes: number;
+}
+
+export interface ExistenciaInventario {
+  id: number;
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  almacenId: number;
+  almacen: string;
+  cantidadFisica: number;
+  cantidadReservada: number;
+  disponible: number;
+  costoPromedio: number;
+  umbralMinimo: number | null;
+  stockBajo: boolean;
+}
+
+export interface MovimientoInventario {
+  id: number;
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  almacenId: number;
+  almacen: string;
+  tipo: TipoMovimientoInventario;
+  motivo: MotivoMovimientoInventario;
+  cantidad: number;
+  costoUnitario: number;
+  fecha: string;
+  usuarioId: number;
+  referencia: string;
+  saldoPosterior: number;
+}
+
+export interface AjusteInventario {
+  id: number;
+  numero: string;
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  almacenId: number;
+  almacen: string;
+  tipo: TipoAjusteInventario;
+  cantidad: number;
+  motivo: string;
+  estado: EstadoAjusteInventario;
+  fecha: string;
+  solicitadoPorUsuarioId: number;
+  autorizadoPorUsuarioId: number | null;
+}
+
+export interface AjusteInventarioInput {
+  productoId: number;
+  almacenId: number;
+  tipo: TipoAjusteInventario;
+  cantidad: number;
+  motivo: string;
+}
+
+export interface AlertaInventario {
+  id: number;
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  tipo: TipoAlertaInventario;
+  estado: EstadoAlertaInventario;
+  fechaGeneracion: string;
+  fechaResolucion: string | null;
+}
+
+export interface DetalleConteoInventario {
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  cantidadSistema: number;
+  cantidadContada: number | null;
+  diferencia: number | null;
+}
+
+export interface ConteoInventario {
+  id: number;
+  numero: string;
+  almacenId: number;
+  almacen: string;
+  fecha: string;
+  claseAbc: string;
+  estado: EstadoConteoInventario;
+  detalles: DetalleConteoInventario[];
+}
+
+export interface ConteoInventarioInput {
+  almacenId: number;
+  claseAbc: string;
+  productoIds?: number[] | null;
+}
+
+export interface AnalisisAbc {
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  valorConsumoAnual: number;
+  porcentajeAcumulado: number;
+  clase: 'A' | 'B' | 'C';
+}
+
+export interface RotacionInventario {
+  productoId: number;
+  sku: string;
+  descripcion: string;
+  costoVentas: number;
+  inventarioPromedio: number;
+  rotacion: number;
+  diasInventario: number;
 }
