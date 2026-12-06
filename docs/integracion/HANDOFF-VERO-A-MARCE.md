@@ -102,7 +102,15 @@ npm start -- --host 127.0.0.1
 # abrir http://localhost:4200 (NO 127.0.0.1: CORS rechaza ese origen)
 ```
 
-## 8. Pendientes de Vero que Marce puede requerir
+## 8. Calidad al cierre de Vero
+
+- `mvn -B test`: **171 pruebas, 0 fallos** (incluye ArquitecturaTest 9/9).
+- Cobertura de la lógica de negocio (paquetes `negocio` de Compras, Inventario y
+  Maestra, medida con JaCoCo): **71.8%** — Compras 84.3%, Inventario 80.5%,
+  Maestra 87.5%. Marce debe mantener el 70% agregando pruebas a sus módulos
+  (Ventas y Contabilidad aún en 0%).
+
+## 9. Pendientes de Vero que Marce puede requerir
 
 - `EscuchaInventario.reservar/despachar` se implementan cuando Ventas publique
   `OrdenConfirmada`/`RemisionEmitida` (las firmas ya están).
