@@ -5,6 +5,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -18,6 +20,9 @@ public class DetalleConteo {
     private Integer cantidadContada;
     @Column(name = "producto_id", nullable = false)
     private Long productoId;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "conteo_id", nullable = false)
+    private Conteo conteo;
 
     protected DetalleConteo() {
     }
@@ -45,6 +50,14 @@ public class DetalleConteo {
     }
 
     public boolean estaCapturado() { return cantidadContada != null; }
+    void asignarConteo(Conteo conteo) {
+        if (conteo == null) {
+            throw new IllegalArgumentException("El conteo es obligatorio");
+        }
+        this.conteo = conteo;
+    }
     public int getCantidadSistema() { return cantidadSistema; }
     public Integer getCantidadContada() { return cantidadContada; }
+    public Long getId() { return id; }
+    public Long getProductoId() { return productoId; }
 }

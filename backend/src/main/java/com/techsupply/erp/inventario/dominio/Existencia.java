@@ -108,6 +108,7 @@ public class Existencia {
     public int getCantidadReservada() { return cantidadReservada; }
     public BigDecimal getCostoPromedio() { return costoPromedio; }
     public Integer getVersion() { return version; }
+    public Long getId() { return id; }
     public Long getProductoId() { return productoId; }
     public Long getAlmacenId() { return almacenId; }
 }

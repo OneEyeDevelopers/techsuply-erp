@@ -52,6 +52,29 @@ public class GestionMaestraFacade implements GestionMaestraApi {
     }
 
     @Override
+    public List<ProductoDto> consultarProductos(List<Long> productoIds) {
+        if (productoIds == null || productoIds.isEmpty()) {
+            return List.of();
+        }
+        return productoRepository.findAllById(productoIds).stream()
+                .map(GestionMaestraFacade::aDto)
+                .toList();
+    }
+
+    @Override
+    public List<Long> buscarIdsProducto(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return List.of();
+        }
+        String termino = texto.trim();
+        return productoRepository
+                .findAllBySkuContainingIgnoreCaseOrDescripcionContainingIgnoreCase(termino, termino)
+                .stream()
+                .map(Producto::getId)
+                .toList();
+    }
+
+    @Override
     public ProveedorDto consultarProveedor(Long proveedorId) {
         var proveedor = proveedorRepository.findById(proveedorId).orElseThrow(() ->
                 new EntityNotFoundException("No existe el proveedor " + proveedorId));
@@ -67,6 +90,18 @@ public class GestionMaestraFacade implements GestionMaestraApi {
                 new EntityNotFoundException("No existe el almacén " + almacenId));
         return new AlmacenDto(almacen.getId(), almacen.getCodigo(), almacen.getNombre(),
                 almacen.getUbicacion(), almacen.getCapacidad(), almacen.isActivo());
+    }
+
+    @Override
+    public List<AlmacenDto> consultarAlmacenes(List<Long> almacenIds) {
+        if (almacenIds == null || almacenIds.isEmpty()) {
+            return List.of();
+        }
+        return almacenRepository.findAllById(almacenIds).stream()
+                .map(almacen -> new AlmacenDto(almacen.getId(), almacen.getCodigo(),
+                        almacen.getNombre(), almacen.getUbicacion(),
+                        almacen.getCapacidad(), almacen.isActivo()))
+                .toList();
     }
 
     @Override

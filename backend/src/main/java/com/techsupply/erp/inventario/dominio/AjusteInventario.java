@@ -85,6 +85,13 @@ public class AjusteInventario {
         this.autorizadoPorUsuarioId = autorizadoPorUsuarioId;
     }
 
+    public void asociarDetalleConteo(DetalleConteo detalleConteo) {
+        if (detalleConteo == null) {
+            throw new IllegalArgumentException("El detalle del conteo es obligatorio");
+        }
+        this.detalleConteo = detalleConteo;
+    }
+
     private void validarPendiente() {
         if (estado != EstadoAjuste.PENDIENTE) {
             throw new IllegalStateException("El ajuste ya fue resuelto");
@@ -97,4 +104,10 @@ public class AjusteInventario {
     public DetalleConteo getDetalleConteo() { return detalleConteo; }
     public Long getSolicitadoPorUsuarioId() { return solicitadoPorUsuarioId; }
     public Long getAutorizadoPorUsuarioId() { return autorizadoPorUsuarioId; }
+    public Long getId() { return id; }
+    public String getNumero() { return numero; }
+    public Long getProductoId() { return productoId; }
+    public Long getAlmacenId() { return almacenId; }
+    public String getMotivo() { return motivo; }
+    public Instant getFecha() { return fecha; }
 }
