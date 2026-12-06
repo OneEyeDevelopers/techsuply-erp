@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -17,6 +17,7 @@ import { AlmacenFormDialog } from './almacen-form.dialog';
 
 @Component({
   selector: 'app-almacenes',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     FormsModule,

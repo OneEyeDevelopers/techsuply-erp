@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -19,6 +19,7 @@ import { direccionDe, ordenarFilas, paginaDe } from './inventario.util';
 
 @Component({
   selector: 'app-inv-existencias',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     FormsModule,

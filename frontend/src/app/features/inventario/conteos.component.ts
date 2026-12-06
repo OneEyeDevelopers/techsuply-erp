@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -22,6 +22,7 @@ interface ConteoFila extends ConteoInventario {
 
 @Component({
   selector: 'app-inv-conteos',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     FormsModule,

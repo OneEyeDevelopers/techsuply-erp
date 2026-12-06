@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -12,6 +12,7 @@ import { InventarioService } from './inventario.service';
 
 @Component({
   selector: 'app-conteo-form',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     ReactiveFormsModule,

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -16,6 +16,7 @@ import { Producto } from '../../shared/modelos';
  */
 @Component({
   selector: 'app-requisicion-form',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     ReactiveFormsModule,

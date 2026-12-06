@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -10,6 +10,7 @@ import { direccionDe, ordenarFilas, paginaDe } from './inventario.util';
 
 @Component({
   selector: 'app-inv-analisis',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [MatButtonModule, MatIconModule, TablaComponent],
   template: `

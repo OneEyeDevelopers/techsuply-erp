@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -27,6 +27,7 @@ const ETIQUETAS_ESTADO: Record<EstadoRequisicion, string> = {
 
 @Component({
   selector: 'app-requisiciones',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
   imports: [
     FormsModule,
