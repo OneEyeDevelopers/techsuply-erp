@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -523,6 +524,53 @@ class InventarioServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> servicio.crearAjuste(
                 new AjusteInputDto(1L, 1L, TipoAjuste.NEGATIVO, 4, "Merma")));
+    }
+
+    @Test
+    @DisplayName("El barrido diario publica stock bajo solo para productos bajo el umbral")
+    void barridoStockBajoPublicaSoloProductosBajoUmbral() {
+        when(existencias.findAll()).thenReturn(List.of(
+                existencia(1L, 1L, 5, "100.00"), existencia(2L, 1L, 30, "50.00")));
+        when(maestra.consultarProductos(List.of(1L, 2L))).thenReturn(
+                List.of(producto(1L, 10), producto(2L, 10)));
+        when(existencias.sumarExistenciaFisica(1L)).thenReturn(5L);
+        when(existencias.sumarExistenciaFisica(2L)).thenReturn(30L);
+        when(alertas.findFirstByProductoIdAndTipoAndEstado(
+                1L, TipoAlerta.STOCK_BAJO, EstadoAlerta.ACTIVA)).thenReturn(Optional.empty());
+
+        servicio.barridoStockBajo();
+
+        verify(eventos).publicar(argThat(evento -> evento instanceof StockBajoDetectado detectado
+                && detectado.productoId().equals(1L)));
+        verify(alertas).save(any(Alerta.class));
+    }
+
+    @Test
+    @DisplayName("El barrido diario publica el evento aunque la alerta ya exista")
+    void barridoStockBajoPublicaAunqueLaAlertaYaExista() {
+        Alerta activa = new Alerta(TipoAlerta.STOCK_BAJO, 1L, Instant.now());
+        when(existencias.findAll()).thenReturn(List.of(existencia(1L, 1L, 3, "100.00")));
+        when(maestra.consultarProductos(List.of(1L))).thenReturn(List.of(producto(1L, 10)));
+        when(existencias.sumarExistenciaFisica(1L)).thenReturn(3L);
+        when(alertas.findFirstByProductoIdAndTipoAndEstado(
+                1L, TipoAlerta.STOCK_BAJO, EstadoAlerta.ACTIVA)).thenReturn(Optional.of(activa));
+
+        servicio.barridoStockBajo();
+
+        verify(eventos).publicar(any(StockBajoDetectado.class));
+        verify(alertas, never()).save(any(Alerta.class));
+    }
+
+    @Test
+    @DisplayName("El barrido diario ignora productos sin umbral mínimo configurado")
+    void barridoStockBajoIgnoraProductosSinUmbral() {
+        when(existencias.findAll()).thenReturn(List.of(existencia(1L, 1L, 2, "100.00")));
+        when(maestra.consultarProductos(List.of(1L))).thenReturn(List.of(producto(1L, null)));
+        when(existencias.sumarExistenciaFisica(1L)).thenReturn(2L);
+
+        servicio.barridoStockBajo();
+
+        verify(eventos, never()).publicar(any(StockBajoDetectado.class));
     }
 
     private static Existencia existencia(Long productoId, Long almacenId, int cantidad,

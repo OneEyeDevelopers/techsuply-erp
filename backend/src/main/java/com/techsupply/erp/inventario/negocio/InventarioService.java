@@ -558,6 +558,36 @@ public class InventarioService implements InventarioApi {
         }
     }
 
+    /**
+     * Barrido diario que detecta productos ya por debajo del umbral mínimo y
+     * publica {@link StockBajoDetectado} para que Compras genere la requisición
+     * automática (RF-008). Complementa la evaluación en línea que ocurre tras
+     * cada movimiento; la deduplicación de requisiciones abiertas la resuelve
+     * el escucha de Compras (RN-C02).
+     */
+    @Scheduled(cron = "${techsupply.inventario.stock-bajo-cron:0 0 6 * * *}")
+    @Transactional
+    public void barridoStockBajo() {
+        List<Long> ids = existencias.findAll().stream()
+                .map(Existencia::getProductoId).distinct().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        Map<Long, ProductoDto> productos = productosPorId(ids);
+        for (Long id : ids) {
+            ProductoDto producto = productos.get(id);
+            if (producto == null || producto.umbralMinimo() == null) {
+                continue;
+            }
+            long total = existencias.sumarExistenciaFisica(id);
+            if (total <= producto.umbralMinimo()) {
+                crearAlertaSiNoExiste(id, TipoAlerta.STOCK_BAJO);
+                eventos.publicar(new StockBajoDetectado(id,
+                        BigDecimal.valueOf(total), BigDecimal.valueOf(producto.umbralMinimo())));
+            }
+        }
+    }
+
     // Reportes operativos para Inventario y para el módulo de Reportería.
     @Transactional(readOnly = true)
     public List<AnalisisAbcDto> analisisAbc() {
