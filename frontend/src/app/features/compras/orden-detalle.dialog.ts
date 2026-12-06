@@ -8,6 +8,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { OrdenesService } from '../../compras/ordenes.service';
 import { OrdenCompra } from '../../shared/modelos';
+import { finalize, timeout } from 'rxjs';
 
 const ETIQUETAS_ESTADO: Record<string, string> = {
   BORRADOR: 'Borrador',
@@ -45,9 +46,12 @@ const ETIQUETAS_ESTADO: Record<string, string> = {
         <p class="meta">Creada el {{ orden.fecha | date: 'medium' }}</p>
 
         <table mat-table [dataSource]="orden.detalles">
-          <ng-container matColumnDef="productoId">
+          <ng-container matColumnDef="producto">
             <th mat-header-cell *matHeaderCellDef>Producto</th>
-            <td mat-cell *matCellDef="let fila">#{{ fila.productoId }}</td>
+            <td mat-cell *matCellDef="let fila">
+              <span class="sku">{{ fila.sku || ('#' + fila.productoId) }}</span>
+              <span class="desc" [attr.title]="fila.descripcion">{{ fila.descripcion }}</span>
+            </td>
           </ng-container>
           <ng-container matColumnDef="cantidad">
             <th mat-header-cell *matHeaderCellDef>Cantidad</th>
@@ -87,6 +91,11 @@ const ETIQUETAS_ESTADO: Record<string, string> = {
     .total strong { color: #4c1d95; }
     .centro { display: flex; justify-content: center; padding: 32px 0; }
     mat-dialog-title { display: flex; align-items: center; gap: 12px; }
+    .sku { display: block; font-weight: 600; font-size: 13px; }
+    .desc {
+      display: block; max-width: 280px; color: #6d6a7c; font-size: 12px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
   `,
 })
 export class OrdenDetalleDialog implements OnInit {
@@ -95,20 +104,21 @@ export class OrdenDetalleDialog implements OnInit {
   private readonly snackbar = inject(MatSnackBar);
 
   readonly numero = this.data.numero;
-  readonly columnas = ['productoId', 'cantidad', 'precioUnitario', 'subtotal', 'importeIva'];
+  readonly columnas = ['producto', 'cantidad', 'precioUnitario', 'subtotal', 'importeIva'];
   orden: OrdenCompra | null = null;
   cargando = true;
 
   ngOnInit(): void {
     // El listado trae el resumen sin líneas; aquí se carga la orden completa.
-    this.servicio.obtener(this.data.ordenId).subscribe({
+    this.servicio.obtener(this.data.ordenId).pipe(
+      timeout(10000),
+      finalize(() => (this.cargando = false)),
+    ).subscribe({
       next: (orden) => {
         this.orden = orden;
-        this.cargando = false;
       },
       error: () => {
-        this.cargando = false;
-        this.snackbar.open('No se pudo cargar la orden', 'Cerrar');
+        this.snackbar.open('No se pudo cargar el detalle en 10 segundos. Intenta nuevamente.', 'Cerrar');
       },
     });
   }
