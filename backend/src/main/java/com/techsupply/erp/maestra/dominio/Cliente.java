@@ -1,11 +1,11 @@
 package com.techsupply.erp.maestra.dominio;
 
 import jakarta.persistence.Entity;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
@@ -50,7 +50,37 @@ public class Cliente {
         this.activo = true;
     }
 
-    public Long getId() {
-        return id;
+    public void actualizarDatos(String nombre, String identificadorFiscal, String contacto,
+            String telefono, String correo, String direccion,
+            BigDecimal limiteCredito, Integer plazoCreditoDias) {
+        if (nombre == null || nombre.isBlank() || limiteCredito == null || limiteCredito.signum() < 0
+                || plazoCreditoDias == null || plazoCreditoDias < 0) {
+            throw new IllegalArgumentException("Datos de cliente incompletos o inválidos");
+        }
+        this.nombre = nombre;
+        this.identificadorFiscal = identificadorFiscal;
+        this.contacto = contacto;
+        this.telefono = telefono;
+        this.correo = correo;
+        this.direccion = direccion;
+        this.limiteCredito = limiteCredito;
+        this.plazoCreditoDias = plazoCreditoDias;
     }
+
+    public void darDeBaja() {
+        this.activo = false;
+    }
+
+    public Long getId() { return id; }
+    public String getNombre() { return nombre; }
+    public String getIdentificadorFiscal() { return identificadorFiscal; }
+    public String getContacto() { return contacto; }
+    public String getTelefono() { return telefono; }
+    public String getCorreo() { return correo; }
+    public String getDireccion() { return direccion; }
+    public BigDecimal getLimiteCredito() { return limiteCredito; }
+    public Integer getPlazoCreditoDias() { return plazoCreditoDias; }
+    public boolean isActivo() { return activo; }
+    public ZonaEntrega getZonaEntrega() { return zonaEntrega; }
+    public Empleado getEjecutivoVentas() { return ejecutivoVentas; }
 }
