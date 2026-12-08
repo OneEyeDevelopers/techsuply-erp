@@ -3,7 +3,9 @@ package com.techsupply.erp.ventas.rest;
 import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
 import com.techsupply.erp.ventas.api.OrdenVentaDto;
+import com.techsupply.erp.ventas.api.RemisionDto;
 import com.techsupply.erp.ventas.negocio.OrdenVentaService;
+import com.techsupply.erp.ventas.negocio.RemisionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Map;
@@ -22,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrdenVentaController {
 
     private final OrdenVentaService servicio;
+    private final RemisionService remisionService;
 
-    public OrdenVentaController(OrdenVentaService servicio) {
+    public OrdenVentaController(OrdenVentaService servicio, RemisionService remisionService) {
         this.servicio = servicio;
+        this.remisionService = remisionService;
     }
 
     @GetMapping
@@ -52,5 +56,12 @@ public class OrdenVentaController {
     @Operation(summary = "Confirmar orden de venta (valida crédito, reserva stock y publica evento)")
     public OrdenVentaDto confirmar(@PathVariable Long id) {
         return servicio.confirmar(id);
+    }
+
+    @PostMapping("/{id}/remitir")
+    @PreAuthorize("hasAnyRole('ADMIN','VENTAS','ALMACEN')")
+    @Operation(summary = "Emitir remisión, registrar salida de stock y marcar orden como REMITIDA")
+    public RemisionDto remitir(@PathVariable Long id) {
+        return remisionService.emitirDesdeOrden(id);
     }
 }

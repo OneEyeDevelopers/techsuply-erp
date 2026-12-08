@@ -39,4 +39,9 @@ public class DetalleRemision {
     }
 
     void asignarRemision(Remision remision) { this.remision = remision; }
+
+    public Long getId() { return id; }
+    public int getCantidad() { return cantidad; }
+    public BigDecimal getCostoUnitario() { return costoUnitario; }
+    public DetalleOV getDetalleOV() { return detalleOV; }
 }
