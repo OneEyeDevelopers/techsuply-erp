@@ -1,7 +1,9 @@
 package com.techsupply.erp.ventas.dominio;
 
+import com.techsupply.erp.maestra.dominio.Almacen;
 import com.techsupply.erp.maestra.dominio.Cliente;
 import com.techsupply.erp.maestra.dominio.Empleado;
+import com.techsupply.erp.seguridad.dominio.Usuario;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -103,6 +105,19 @@ public class Cotizacion {
         }
         estado = EstadoCotizacion.ACEPTADA;
         OrdenVenta orden = new OrdenVenta(numero, cliente, vendedor, CanalVenta.INTERNO);
+        detalles.forEach(detalle -> orden.agregarDetalle(detalle.aOrden()));
+        return orden;
+    }
+
+    public OrdenVenta convertirEnOrden(String numeroOrden, Almacen almacen, Usuario creadaPor,
+            CanalVenta canal) {
+        if (estado != EstadoCotizacion.VIGENTE || estaVencida() || detalles.isEmpty()) {
+            throw new IllegalStateException("La cotización no puede convertirse en orden");
+        }
+        CanalVenta canalEfectivo = canal == null ? CanalVenta.INTERNO : canal;
+        estado = EstadoCotizacion.ACEPTADA;
+        OrdenVenta orden = new OrdenVenta(numeroOrden, cliente, vendedor, canalEfectivo,
+                almacen, creadaPor, this);
         detalles.forEach(detalle -> orden.agregarDetalle(detalle.aOrden()));
         return orden;
     }

@@ -2,9 +2,12 @@ package com.techsupply.erp.ventas.rest;
 
 import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.ventas.api.ConvertirCotizacionDto;
 import com.techsupply.erp.ventas.api.CotizacionDto;
 import com.techsupply.erp.ventas.api.CotizacionInputDto;
+import com.techsupply.erp.ventas.api.OrdenVentaDto;
 import com.techsupply.erp.ventas.negocio.CotizacionService;
+import com.techsupply.erp.ventas.negocio.OrdenVentaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -27,9 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class CotizacionController {
 
     private final CotizacionService servicio;
+    private final OrdenVentaService ordenVentaService;
 
-    public CotizacionController(CotizacionService servicio) {
+    public CotizacionController(CotizacionService servicio, OrdenVentaService ordenVentaService) {
         this.servicio = servicio;
+        this.ordenVentaService = ordenVentaService;
     }
 
     @GetMapping
@@ -80,5 +85,12 @@ public class CotizacionController {
     @Operation(summary = "Marcar cotización vigente como vencida")
     public CotizacionDto vencer(@PathVariable Long id) {
         return servicio.vencer(id);
+    }
+
+    @PostMapping("/{id}/convertir")
+    @PreAuthorize("hasAnyRole('ADMIN','VENTAS')")
+    @Operation(summary = "Convertir cotización vigente en orden de venta")
+    public OrdenVentaDto convertir(@PathVariable Long id, @Valid @RequestBody ConvertirCotizacionDto dto) {
+        return ordenVentaService.convertirDesdeCotizacion(id, dto);
     }
 }

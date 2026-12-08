@@ -57,7 +57,13 @@ public class DetalleOV {
         return subtotal().multiply(tasaIva).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
+    void asignarOrdenVenta(OrdenVenta ordenVenta) {
+        this.ordenVenta = ordenVenta;
+    }
+
+    public Long getId() { return id; }
     public BigDecimal getDescuentoPct() { return descuentoPct; }
+    public BigDecimal getTasaIva() { return tasaIva; }
     public int getCantidad() { return cantidad; }
     public BigDecimal getPrecioUnitario() { return precioUnitario; }
     public Producto getProducto() { return producto; }
