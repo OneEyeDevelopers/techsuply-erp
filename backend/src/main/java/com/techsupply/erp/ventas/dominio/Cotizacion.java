@@ -2,7 +2,6 @@ package com.techsupply.erp.ventas.dominio;
 
 import com.techsupply.erp.maestra.dominio.Cliente;
 import com.techsupply.erp.maestra.dominio.Empleado;
-import com.techsupply.erp.maestra.dominio.Producto;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -65,8 +64,37 @@ public class Cotizacion {
         }
         detalle.asignarCotizacion(this);
         detalles.add(detalle);
-        total = detalles.stream().map(DetalleCotizacion::subtotal)
+        total = calcularTotal();
+    }
+
+    public BigDecimal calcularTotal() {
+        return detalles.stream()
+                .map(detalle -> detalle.subtotal().add(detalle.importeIva()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void hacerVigente() {
+        if (estado != EstadoCotizacion.BORRADOR || detalles.isEmpty()) {
+            throw new IllegalStateException("La cotización no está lista para vigencia");
+        }
+        if (estaVencida()) {
+            throw new IllegalStateException("No se puede hacer vigente una cotización cuya fecha de vigencia ya expiró");
+        }
+        estado = EstadoCotizacion.VIGENTE;
+    }
+
+    public void cancelar() {
+        if (estado != EstadoCotizacion.BORRADOR && estado != EstadoCotizacion.VIGENTE) {
+            throw new IllegalStateException("Solo se pueden cancelar cotizaciones en borrador o vigentes");
+        }
+        estado = EstadoCotizacion.CANCELADA;
+    }
+
+    public void marcarVencida() {
+        if (estado != EstadoCotizacion.VIGENTE) {
+            throw new IllegalStateException("Solo se pueden vencer cotizaciones vigentes");
+        }
+        estado = EstadoCotizacion.VENCIDA;
     }
 
     public OrdenVenta convertirEnOrden() {
@@ -83,12 +111,13 @@ public class Cotizacion {
         return fechaVigencia.isBefore(LocalDate.now());
     }
 
-    public void hacerVigente() {
-        if (estado != EstadoCotizacion.BORRADOR || detalles.isEmpty()) {
-            throw new IllegalStateException("La cotización no está lista para vigencia");
-        }
-        estado = EstadoCotizacion.VIGENTE;
-    }
-
+    public Long getId() { return id; }
+    public String getNumero() { return numero; }
+    public LocalDate getFecha() { return fecha; }
+    public LocalDate getFechaVigencia() { return fechaVigencia; }
+    public EstadoCotizacion getEstado() { return estado; }
     public BigDecimal getTotal() { return total; }
+    public Cliente getCliente() { return cliente; }
+    public Empleado getVendedor() { return vendedor; }
+    public List<DetalleCotizacion> getDetalles() { return List.copyOf(detalles); }
 }
