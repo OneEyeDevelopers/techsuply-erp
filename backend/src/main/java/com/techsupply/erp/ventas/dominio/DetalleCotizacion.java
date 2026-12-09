@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "detalles_cotizacion")
@@ -46,9 +47,14 @@ public class DetalleCotizacion {
         this.tasaIva = tasaIva;
     }
 
-    BigDecimal subtotal() {
-        return precioUnitario.multiply(BigDecimal.valueOf(cantidad))
-                .multiply(BigDecimal.ONE.subtract(descuentoPct.movePointLeft(2)));
+    public BigDecimal subtotal() {
+        BigDecimal bruto = precioUnitario.multiply(BigDecimal.valueOf(cantidad));
+        return bruto.multiply(BigDecimal.ONE.subtract(descuentoPct.movePointLeft(2)))
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal importeIva() {
+        return subtotal().multiply(tasaIva).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
     void asignarCotizacion(Cotizacion cotizacion) {
@@ -58,4 +64,11 @@ public class DetalleCotizacion {
     DetalleOV aOrden() {
         return new DetalleOV(producto, cantidad, precioUnitario, descuentoPct, tasaIva);
     }
+
+    public Long getId() { return id; }
+    public int getCantidad() { return cantidad; }
+    public BigDecimal getPrecioUnitario() { return precioUnitario; }
+    public BigDecimal getDescuentoPct() { return descuentoPct; }
+    public BigDecimal getTasaIva() { return tasaIva; }
+    public Producto getProducto() { return producto; }
 }

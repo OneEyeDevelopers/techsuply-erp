@@ -165,6 +165,7 @@
                                 <include>com/techsupply/erp/compras/negocio/**</include>
                                 <include>com/techsupply/erp/inventario/negocio/**</include>
                                 <include>com/techsupply/erp/maestra/negocio/**</include>
+                                <include>com/techsupply/erp/ventas/negocio/**</include>
                                 <include>com/techsupply/erp/integracion/eventos/EscuchaCompras</include>
                             </includes>
                         </configuration>

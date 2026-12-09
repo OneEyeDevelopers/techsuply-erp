@@ -1,18 +1,18 @@
 package com.techsupply.erp.ventas.dominio;
 
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import com.techsupply.erp.maestra.dominio.Almacen;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.CascadeType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.time.Instant;
-import com.techsupply.erp.maestra.dominio.Almacen;
 
 @Entity
 @Table(name = "remisiones")
@@ -49,10 +49,6 @@ public class Remision {
         this.fecha = Instant.now();
     }
 
-    public Long getId() {
-        return id;
-    }
-
     public void agregarDetalle(DetalleRemision detalle) {
         if (detalle == null) {
             throw new IllegalArgumentException("El detalle de remisión es obligatorio");
@@ -61,5 +57,10 @@ public class Remision {
         detalles.add(detalle);
     }
 
+    public Long getId() { return id; }
+    public OrdenVenta getOrdenVenta() { return ordenVenta; }
+    public String getNumero() { return numero; }
+    public Instant getFecha() { return fecha; }
+    public Almacen getAlmacen() { return almacen; }
     public List<DetalleRemision> getDetalles() { return List.copyOf(detalles); }
 }

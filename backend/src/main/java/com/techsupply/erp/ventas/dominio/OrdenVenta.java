@@ -2,9 +2,10 @@ package com.techsupply.erp.ventas.dominio;
 
 import com.techsupply.erp.maestra.dominio.Almacen;
 import com.techsupply.erp.maestra.dominio.Cliente;
+import com.techsupply.erp.maestra.dominio.Empleado;
 import com.techsupply.erp.seguridad.dominio.Usuario;
-import jakarta.persistence.Entity;
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -12,12 +13,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
 import jakarta.persistence.OneToMany;
-import java.util.ArrayList;
-import java.util.List;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "ordenes_venta")
@@ -44,7 +45,7 @@ public class OrdenVenta {
     private Usuario creadaPor;
     @ManyToOne
     @JoinColumn(name = "vendedor_id")
-    private com.techsupply.erp.maestra.dominio.Empleado vendedor;
+    private Empleado vendedor;
     @ManyToOne
     @JoinColumn(name = "cotizacion_id")
     private Cotizacion cotizacion;
@@ -56,8 +57,7 @@ public class OrdenVenta {
 
     public OrdenVenta(Long id) { this.id = id; }
 
-    public OrdenVenta(String numero, Cliente cliente, com.techsupply.erp.maestra.dominio.Empleado vendedor,
-            CanalVenta canal) {
+    public OrdenVenta(String numero, Cliente cliente, Empleado vendedor, CanalVenta canal) {
         if (numero == null || numero.isBlank() || cliente == null || canal == null) {
             throw new IllegalArgumentException("Datos de orden de venta incompletos");
         }
@@ -70,10 +70,29 @@ public class OrdenVenta {
         this.total = BigDecimal.ZERO;
     }
 
+    public OrdenVenta(String numero, Cliente cliente, Empleado vendedor, CanalVenta canal,
+            Almacen almacen, Usuario creadaPor, Cotizacion cotizacion) {
+        this(numero, cliente, vendedor, canal);
+        if (creadaPor == null) {
+            throw new IllegalArgumentException("El usuario creador es obligatorio");
+        }
+        this.almacen = almacen;
+        this.creadaPor = creadaPor;
+        this.cotizacion = cotizacion;
+    }
+
+    public void asignarAlmacen(Almacen almacen) {
+        if (estado != EstadoOrdenVenta.BORRADOR) {
+            throw new IllegalStateException("Solo se puede cambiar el almacén en borrador");
+        }
+        this.almacen = almacen;
+    }
+
     public void agregarDetalle(DetalleOV detalle) {
         if (estado != EstadoOrdenVenta.BORRADOR || detalle == null) {
             throw new IllegalStateException("No se puede modificar la orden");
         }
+        detalle.asignarOrdenVenta(this);
         detalles.add(detalle);
         total = calcularTotal();
     }
@@ -86,6 +105,13 @@ public class OrdenVenta {
             throw new IllegalStateException("La orden confirmada requiere almacén");
         }
         estado = EstadoOrdenVenta.CONFIRMADA;
+    }
+
+    public void marcarRemitida() {
+        if (estado != EstadoOrdenVenta.CONFIRMADA) {
+            throw new IllegalStateException("Solo se pueden remitir órdenes confirmadas");
+        }
+        estado = EstadoOrdenVenta.REMITIDA;
     }
 
     public void cancelar() {
@@ -101,6 +127,15 @@ public class OrdenVenta {
     }
 
     public Long getId() { return id; }
+    public String getNumero() { return numero; }
+    public Instant getFecha() { return fecha; }
+    public CanalVenta getCanal() { return canal; }
     public EstadoOrdenVenta getEstado() { return estado; }
+    public BigDecimal getTotal() { return total; }
+    public Cliente getCliente() { return cliente; }
+    public Almacen getAlmacen() { return almacen; }
+    public Usuario getCreadaPor() { return creadaPor; }
+    public Empleado getVendedor() { return vendedor; }
+    public Cotizacion getCotizacion() { return cotizacion; }
     public List<DetalleOV> getDetalles() { return List.copyOf(detalles); }
 }

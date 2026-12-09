@@ -5,9 +5,10 @@ import com.techsupply.erp.maestra.api.ClienteDto;
 import com.techsupply.erp.maestra.api.EmpleadoDto;
 import com.techsupply.erp.maestra.api.GestionMaestraApi;
 import com.techsupply.erp.maestra.api.HistorialPrecioDto;
-import com.techsupply.erp.maestra.api.ProveedorDto;
 import com.techsupply.erp.maestra.api.ProductoDto;
+import com.techsupply.erp.maestra.api.ProveedorDto;
 import com.techsupply.erp.maestra.datos.AlmacenRepository;
+import com.techsupply.erp.maestra.datos.ClienteRepository;
 import com.techsupply.erp.maestra.datos.DepartamentoRepository;
 import com.techsupply.erp.maestra.datos.HistorialPrecioProveedorRepository;
 import com.techsupply.erp.maestra.datos.ProductoRepository;
@@ -31,17 +32,20 @@ public class GestionMaestraFacade implements GestionMaestraApi {
     private final AlmacenRepository almacenRepository;
     private final DepartamentoRepository departamentoRepository;
     private final HistorialPrecioProveedorRepository historialPrecioRepository;
+    private final ClienteRepository clienteRepository;
 
     public GestionMaestraFacade(ProductoRepository productoRepository,
             ProveedorRepository proveedorRepository,
             AlmacenRepository almacenRepository,
             DepartamentoRepository departamentoRepository,
-            HistorialPrecioProveedorRepository historialPrecioRepository) {
+            HistorialPrecioProveedorRepository historialPrecioRepository,
+            ClienteRepository clienteRepository) {
         this.productoRepository = productoRepository;
         this.proveedorRepository = proveedorRepository;
         this.almacenRepository = almacenRepository;
         this.departamentoRepository = departamentoRepository;
         this.historialPrecioRepository = historialPrecioRepository;
+        this.clienteRepository = clienteRepository;
     }
 
     @Override
@@ -117,7 +121,15 @@ public class GestionMaestraFacade implements GestionMaestraApi {
 
     @Override
     public ClienteDto consultarCliente(Long clienteId) {
-        throw new UnsupportedOperationException("Consulta de clientes no disponible");
+        if (clienteId == null) {
+            throw new IllegalArgumentException("El cliente es obligatorio");
+        }
+        var cliente = clienteRepository.findById(clienteId).orElseThrow(() ->
+                new EntityNotFoundException("No existe el cliente " + clienteId));
+        return new ClienteDto(cliente.getId(), cliente.getNombre(),
+                cliente.getIdentificadorFiscal(), cliente.getContacto(),
+                cliente.getTelefono(), cliente.getCorreo(), cliente.getDireccion(),
+                cliente.getLimiteCredito(), cliente.getPlazoCreditoDias(), cliente.isActivo());
     }
 
     @Override

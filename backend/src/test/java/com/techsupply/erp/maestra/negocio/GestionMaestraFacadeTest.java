@@ -9,10 +9,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.techsupply.erp.maestra.datos.AlmacenRepository;
+import com.techsupply.erp.maestra.datos.ClienteRepository;
 import com.techsupply.erp.maestra.datos.DepartamentoRepository;
 import com.techsupply.erp.maestra.datos.HistorialPrecioProveedorRepository;
 import com.techsupply.erp.maestra.datos.ProductoRepository;
 import com.techsupply.erp.maestra.datos.ProveedorRepository;
+import com.techsupply.erp.maestra.dominio.Cliente;
 import com.techsupply.erp.maestra.dominio.Departamento;
 import com.techsupply.erp.maestra.dominio.HistorialPrecioProveedor;
 import com.techsupply.erp.maestra.dominio.LineaProducto;
@@ -35,6 +37,7 @@ class GestionMaestraFacadeTest {
     private AlmacenRepository almacenRepository;
     private DepartamentoRepository departamentoRepository;
     private HistorialPrecioProveedorRepository historialPrecioRepository;
+    private ClienteRepository clienteRepository;
     private GestionMaestraFacade facade;
 
     @BeforeEach
@@ -44,8 +47,10 @@ class GestionMaestraFacadeTest {
         almacenRepository = mock(AlmacenRepository.class);
         departamentoRepository = mock(DepartamentoRepository.class);
         historialPrecioRepository = mock(HistorialPrecioProveedorRepository.class);
+        clienteRepository = mock(ClienteRepository.class);
         facade = new GestionMaestraFacade(productoRepository, proveedorRepository,
-                almacenRepository, departamentoRepository, historialPrecioRepository);
+                almacenRepository, departamentoRepository, historialPrecioRepository,
+                clienteRepository);
     }
 
     @Test
@@ -221,9 +226,33 @@ class GestionMaestraFacadeTest {
     }
 
     @Test
-    @DisplayName("Las consultas de cliente y empleado no están soportadas en maestra")
-    void consultasNoSoportadasLanzan() {
-        assertThrows(UnsupportedOperationException.class, () -> facade.consultarCliente(1L));
+    @DisplayName("Consultar cliente devuelve el DTO")
+    void consultarClienteDevuelveDto() {
+        Cliente cliente = new Cliente("Cliente Demo", new BigDecimal("25000.00"), 30);
+        cliente.actualizarDatos("Cliente Demo", "CDM010101AAA", "Ana", "555-0000",
+                "ana@demo.com", "Centro 1", new BigDecimal("25000.00"), 30);
+        asignarId(cliente, 12L);
+        when(clienteRepository.findById(12L)).thenReturn(Optional.of(cliente));
+
+        var resultado = facade.consultarCliente(12L);
+
+        assertEquals(12L, resultado.id());
+        assertEquals("Cliente Demo", resultado.nombre());
+        assertEquals(new BigDecimal("25000.00"), resultado.limiteCredito());
+        assertEquals(30, resultado.plazoCreditoDias());
+    }
+
+    @Test
+    @DisplayName("Consultar cliente nulo o inexistente lanza excepción")
+    void consultarClienteInvalidoLanza() {
+        assertThrows(IllegalArgumentException.class, () -> facade.consultarCliente(null));
+        when(clienteRepository.findById(404L)).thenReturn(Optional.empty());
+        assertThrows(EntityNotFoundException.class, () -> facade.consultarCliente(404L));
+    }
+
+    @Test
+    @DisplayName("La consulta de empleado no está soportada en maestra")
+    void consultaEmpleadoNoSoportadaLanza() {
         assertThrows(UnsupportedOperationException.class, () -> facade.consultarEmpleado(1L));
     }
 
