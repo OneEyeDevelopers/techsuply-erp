@@ -331,3 +331,102 @@ export interface RotacionInventario {
   rotacion: number;
   diasInventario: number;
 }
+
+// ===== Clientes y Ventas =====
+
+export interface Cliente {
+  id: number;
+  nombre: string;
+  identificadorFiscal: string | null;
+  contacto: string | null;
+  telefono: string | null;
+  correo: string | null;
+  direccion: string | null;
+  limiteCredito: number;
+  plazoCreditoDias: number;
+  activo: boolean;
+}
+
+export interface ClienteInput {
+  nombre: string;
+  identificadorFiscal?: string | null;
+  contacto?: string | null;
+  telefono?: string | null;
+  correo?: string | null;
+  direccion?: string | null;
+  limiteCredito: number;
+  plazoCreditoDias: number;
+}
+
+export type EstadoCotizacion = 'BORRADOR' | 'VIGENTE' | 'ACEPTADA' | 'VENCIDA' | 'CANCELADA';
+
+export interface DetalleCotizacion {
+  id: number;
+  productoId: number;
+  cantidad: number;
+  precioUnitario: number;
+  descuentoPct: number;
+  tasaIva: number;
+  subtotal: number;
+  importeIva: number;
+}
+
+export interface Cotizacion {
+  id: number;
+  numero: string;
+  fecha: string;
+  fechaVigencia: string;
+  estado: EstadoCotizacion;
+  total: number;
+  clienteId: number;
+  vendedorId: number;
+  detalles: DetalleCotizacion[];
+}
+
+export interface CotizacionInput {
+  clienteId: number;
+  vendedorId: number;
+  fechaVigencia: string;
+  detalles: { productoId: number; cantidad: number; descuentoPct: number }[];
+}
+
+export type CanalVenta = 'INTERNO' | 'PORTAL';
+export type EstadoOrdenVenta = 'BORRADOR' | 'CONFIRMADA' | 'REMITIDA' | 'FACTURADA' | 'CANCELADA';
+
+export interface DetalleOV {
+  id: number;
+  productoId: number;
+  cantidad: number;
+  precioUnitario: number;
+  descuentoPct: number;
+  tasaIva: number;
+  subtotal: number;
+  importeIva: number;
+}
+
+export interface OrdenVenta {
+  id: number;
+  numero: string;
+  fecha: string;
+  canal: CanalVenta;
+  estado: EstadoOrdenVenta;
+  total: number;
+  clienteId: number;
+  almacenId: number | null;
+  vendedorId: number | null;
+  cotizacionId: number | null;
+  detalles: DetalleOV[];
+}
+
+export interface ConvertirCotizacionInput {
+  almacenId: number;
+  canal: CanalVenta;
+}
+
+export interface RemisionVenta {
+  id: number;
+  numero: string;
+  fecha: string;
+  ordenVentaId: number;
+  almacenId: number;
+}

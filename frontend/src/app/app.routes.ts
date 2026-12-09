@@ -28,6 +28,11 @@ export const routes: Routes = [
           import('./features/maestra/proveedores.component').then((m) => m.ProveedoresComponent),
       },
       {
+        path: 'clientes',
+        loadComponent: () =>
+          import('./features/maestra/clientes.component').then((m) => m.ClientesComponent),
+      },
+      {
         path: 'almacenes',
         loadComponent: () =>
           import('./features/maestra/almacenes.component').then((m) => m.AlmacenesComponent),
@@ -53,6 +58,16 @@ export const routes: Routes = [
         path: 'recepciones',
         loadComponent: () =>
           import('./features/compras/recepciones.component').then((m) => m.RecepcionesComponent),
+      },
+      {
+        path: 'cotizaciones',
+        loadComponent: () =>
+          import('./features/ventas/cotizaciones.component').then((m) => m.CotizacionesComponent),
+      },
+      {
+        path: 'ordenes-venta',
+        loadComponent: () =>
+          import('./features/ventas/ordenes-venta.component').then((m) => m.OrdenesVentaComponent),
       },
       {
         path: 'inventario',
