@@ -125,10 +125,10 @@ Swagger/OpenAPI: `http://localhost:8080/swagger-ui.html`
 
 ## 8. Calidad al cierre de Vero
 
-- `mvn -B test`: **180 pruebas, 0 fallos** (incluye ArquitecturaTest 9/9).
+- `mvn -B test`: **185 pruebas, 0 fallos** (incluye ArquitecturaTest 9/9).
 - Cobertura reportada por JaCoCo (configurada en `backend/pom.xml` con
   `includes` sobre la lógica de negocio de los módulos de la Fase 3):
-  **86.5%** — Compras 90.1%, Inventario 83.6%, Maestra 87.5%.
+  **86.8%** — Compras 90.3%, Inventario 83.9%, Maestra 87.5%.
 - Cuando Marce implemente Ventas, Contabilidad, Nómina y Reportería, deberá
   agregar sus paquetes `negocio` a los `includes` de jacoco y probarlos para
   mantener el promedio arriba del 70%.
