@@ -14,6 +14,9 @@ public interface InventarioApi {
 
     int consultarDisponibilidadTotal(Long productoId);
 
+    /** Lectura contable de un ajuste aplicado (tipo, cantidad, costo y monto). */
+    AjusteContableDto consultarAjuste(Long ajusteId);
+
     void reservar(Long productoId, Long almacenId, int cantidad);
 
     void liberar(Long productoId, Long almacenId, int cantidad);
