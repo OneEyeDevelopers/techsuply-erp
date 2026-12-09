@@ -18,15 +18,21 @@ import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 import com.techsupply.erp.componentes.notificaciones.ServicioNotificaciones;
 import com.techsupply.erp.componentes.reporteria.GeneradorPdf;
 import com.techsupply.erp.compras.api.DetalleOCInputDto;
+import com.techsupply.erp.compras.api.DevolucionContableDto;
 import com.techsupply.erp.compras.api.OrdenCompraInputDto;
+import com.techsupply.erp.compras.api.OrdenContableDto;
 import com.techsupply.erp.compras.api.RecepcionDetalleInputDto;
 import com.techsupply.erp.compras.api.RecepcionInputDto;
+import com.techsupply.erp.compras.api.RecepcionContableDto;
 import com.techsupply.erp.compras.datos.CuentaPorPagarRepository;
+import com.techsupply.erp.compras.datos.DevolucionProveedorRepository;
 import com.techsupply.erp.compras.datos.OrdenCompraRepository;
 import com.techsupply.erp.compras.datos.RecepcionRepository;
 import com.techsupply.erp.compras.datos.RequisicionRepository;
 import com.techsupply.erp.compras.dominio.CuentaPorPagar;
 import com.techsupply.erp.compras.dominio.DetalleOC;
+import com.techsupply.erp.compras.dominio.DevolucionProveedor;
+import com.techsupply.erp.compras.dominio.DetalleRecepcion;
 import com.techsupply.erp.compras.dominio.DetalleRecepcion;
 import com.techsupply.erp.compras.dominio.DetalleRequisicion;
 import com.techsupply.erp.compras.dominio.EstadoCalidad;
@@ -72,6 +78,7 @@ class OrdenCompraServiceTest {
     private ServicioNotificaciones notificaciones;
     private GeneradorPdf generadorPdf;
     private RecepcionRepository recepcionRepository;
+    private DevolucionProveedorRepository devolucionRepository;
     private CuentaPorPagarRepository cuentaPorPagarRepository;
     private OrdenCompraService servicio;
 
@@ -88,10 +95,11 @@ class OrdenCompraServiceTest {
         generadorPdf = mock(GeneradorPdf.class);
         recepcionRepository = mock(RecepcionRepository.class);
         cuentaPorPagarRepository = mock(CuentaPorPagarRepository.class);
+        devolucionRepository = mock(DevolucionProveedorRepository.class);
         servicio = new OrdenCompraService(ordenCompraRepository, requisicionRepository,
                 new ReglasOrdenCompra(), gestionMaestra, inventario, secuencias, usuarioActual,
                 eventos, notificaciones, generadorPdf, new OrdenCompraMapper(gestionMaestra),
-                recepcionRepository, cuentaPorPagarRepository);
+                recepcionRepository, cuentaPorPagarRepository, devolucionRepository);
         when(usuarioActual.id()).thenReturn(7L);
         when(gestionMaestra.consultarProducto(anyLong()))
                 .thenAnswer(invocacion -> producto(invocacion.getArgument(0)));
@@ -567,6 +575,52 @@ class OrdenCompraServiceTest {
 
         assertEquals(1, resultado.contenido().size());
         assertEquals("OC-000021", resultado.contenido().get(0).numero());
+    }
+
+    @Test
+    @DisplayName("La lectura contable de una recepción separa base e IVA")
+    void consultarRecepcionSeparaBaseIva() {
+        OrdenCompra orden = ordenConDetalle("OC-000022", 5L);
+        Recepcion recepcion = recepcionConDetalle(orden, orden.getDetalles().get(0));
+        when(recepcionRepository.findById(1L)).thenReturn(Optional.of(recepcion));
+
+        RecepcionContableDto dto = servicio.consultarRecepcion(1L);
+
+        assertEquals(5L, dto.proveedorId());
+        assertEquals(new BigDecimal("1000.00"), dto.base());
+        assertEquals(new BigDecimal("160.00"), dto.iva());
+        assertEquals(new BigDecimal("1160.00"), dto.total());
+    }
+
+    @Test
+    @DisplayName("La lectura contable de una orden de compra expone base e IVA")
+    void consultarOrdenSeparaBaseIva() {
+        when(ordenCompraRepository.findById(1L))
+                .thenReturn(Optional.of(ordenConDetalle("OC-000023", 5L)));
+
+        OrdenContableDto dto = servicio.consultarOrden(1L);
+
+        assertEquals(new BigDecimal("1000.00"), dto.base());
+        assertEquals(new BigDecimal("160.00"), dto.iva());
+        assertEquals(new BigDecimal("1160.00"), dto.total());
+    }
+
+    @Test
+    @DisplayName("La lectura contable de una devolución usa precio recibido y tasa")
+    void consultarDevolucionSeparaBaseIva() {
+        OrdenCompra orden = ordenConDetalle("OC-000024", 5L);
+        Recepcion recepcion = recepcionConDetalle(orden, orden.getDetalles().get(0));
+        DetalleRecepcion detalle = recepcion.getDetalles().get(0);
+        DevolucionProveedor devolucion = new DevolucionProveedor("DEV-000001", detalle, 3,
+                "Dañado", 7L);
+        asignarId(devolucion, 99L);
+        when(devolucionRepository.findById(99L)).thenReturn(Optional.of(devolucion));
+
+        DevolucionContableDto dto = servicio.consultarDevolucion(99L);
+
+        assertEquals(new BigDecimal("300.00"), dto.base());
+        assertEquals(new BigDecimal("48.00"), dto.iva());
+        assertEquals(new BigDecimal("348.00"), dto.total());
     }
 
     private static Requisicion requisicionAprobada() {

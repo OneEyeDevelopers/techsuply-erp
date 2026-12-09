@@ -7,18 +7,23 @@ import com.techsupply.erp.componentes.notificaciones.ServicioNotificaciones;
 import com.techsupply.erp.componentes.reporteria.GeneradorPdf;
 import com.techsupply.erp.compras.api.ComprasApi;
 import com.techsupply.erp.compras.api.DetalleOCInputDto;
+import com.techsupply.erp.compras.api.DevolucionContableDto;
 import com.techsupply.erp.compras.api.DetalleRecepcionDto;
 import com.techsupply.erp.compras.api.OrdenCompraInputDto;
 import com.techsupply.erp.compras.api.OrdenCompraRespuesta;
+import com.techsupply.erp.compras.api.OrdenContableDto;
 import com.techsupply.erp.compras.api.RecepcionDetalleInputDto;
 import com.techsupply.erp.compras.api.RecepcionInputDto;
 import com.techsupply.erp.compras.api.RecepcionRespuesta;
+import com.techsupply.erp.compras.api.RecepcionContableDto;
 import com.techsupply.erp.compras.datos.CuentaPorPagarRepository;
+import com.techsupply.erp.compras.datos.DevolucionProveedorRepository;
 import com.techsupply.erp.compras.datos.OrdenCompraRepository;
 import com.techsupply.erp.compras.datos.RecepcionRepository;
 import com.techsupply.erp.compras.datos.RequisicionRepository;
 import com.techsupply.erp.compras.dominio.CuentaPorPagar;
 import com.techsupply.erp.compras.dominio.DetalleOC;
+import com.techsupply.erp.compras.dominio.DevolucionProveedor;
 import com.techsupply.erp.compras.dominio.DetalleRecepcion;
 import com.techsupply.erp.compras.dominio.DetalleRequisicion;
 import com.techsupply.erp.compras.dominio.EstadoCalidad;
@@ -70,6 +75,7 @@ public class OrdenCompraService implements ComprasApi {
     private final OrdenCompraMapper mapper;
     private final RecepcionRepository recepcionRepository;
     private final CuentaPorPagarRepository cuentaPorPagarRepository;
+    private final DevolucionProveedorRepository devolucionRepository;
 
     public OrdenCompraService(OrdenCompraRepository ordenCompraRepository,
             RequisicionRepository requisicionRepository, ReglasOrdenCompra reglas,
@@ -80,7 +86,8 @@ public class OrdenCompraService implements ComprasApi {
             ServicioNotificaciones notificaciones,
             GeneradorPdf generadorPdf,
             OrdenCompraMapper mapper, RecepcionRepository recepcionRepository,
-            CuentaPorPagarRepository cuentaPorPagarRepository) {
+            CuentaPorPagarRepository cuentaPorPagarRepository,
+            DevolucionProveedorRepository devolucionRepository) {
         this.ordenCompraRepository = ordenCompraRepository;
         this.requisicionRepository = requisicionRepository;
         this.reglas = reglas;
@@ -94,6 +101,7 @@ public class OrdenCompraService implements ComprasApi {
         this.mapper = mapper;
         this.recepcionRepository = recepcionRepository;
         this.cuentaPorPagarRepository = cuentaPorPagarRepository;
+        this.devolucionRepository = devolucionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -317,6 +325,72 @@ public class OrdenCompraService implements ComprasApi {
         }
         return aRecepcionRespuesta(recepcionRepository.findById(id).orElseThrow(() ->
                 new EntityNotFoundException("No existe la recepción " + id)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecepcionContableDto consultarRecepcion(Long recepcionId) {
+        Recepcion recepcion = recepcionRepository.findById(recepcionId).orElseThrow(() ->
+                new EntityNotFoundException("No existe la recepción " + recepcionId));
+        BigDecimal[] baseIva = baseIvaRecepcion(recepcion);
+        return new RecepcionContableDto(recepcion.getId(), recepcion.getNumero(),
+                recepcion.getFecha(), recepcion.getOrdenCompra().getProveedorId(),
+                recepcion.getAlmacenId(), baseIva[0], baseIva[1],
+                baseIva[0].add(baseIva[1]));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DevolucionContableDto consultarDevolucion(Long devolucionId) {
+        DevolucionProveedor devolucion = devolucionRepository.findById(devolucionId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "No existe la devolución " + devolucionId));
+        DetalleRecepcion detalle = devolucion.getDetalleRecepcion();
+        BigDecimal base = detalle.getPrecioUnitarioRecibido()
+                .multiply(BigDecimal.valueOf(devolucion.getCantidad()))
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal iva = base.multiply(detalle.getDetalleOC().getTasaIva())
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        Recepcion recepcion = detalle.getRecepcion();
+        return new DevolucionContableDto(devolucion.getId(), devolucion.getNumero(),
+                recepcion.getId(), recepcion.getOrdenCompra().getProveedorId(),
+                base, iva, base.add(iva));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrdenContableDto consultarOrden(Long ordenId) {
+        OrdenCompra orden = ordenCompraRepository.findById(ordenId).orElseThrow(() ->
+                new EntityNotFoundException("No existe la orden " + ordenId));
+        BigDecimal base = BigDecimal.ZERO;
+        BigDecimal iva = BigDecimal.ZERO;
+        for (DetalleOC detalle : orden.getDetalles()) {
+            BigDecimal subtotal = detalle.getPrecioUnitario()
+                    .multiply(BigDecimal.valueOf(detalle.getCantidad()))
+                    .setScale(2, RoundingMode.HALF_UP);
+            base = base.add(subtotal);
+            iva = iva.add(subtotal.multiply(detalle.getTasaIva())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));
+        }
+        return new OrdenContableDto(orden.getId(), orden.getNumero(),
+                orden.getProveedorId(), base, iva, base.add(iva));
+    }
+
+    private BigDecimal[] baseIvaRecepcion(Recepcion recepcion) {
+        BigDecimal base = BigDecimal.ZERO;
+        BigDecimal iva = BigDecimal.ZERO;
+        for (DetalleRecepcion detalle : recepcion.getDetalles()) {
+            if (detalle.getEstadoCalidad() != EstadoCalidad.ACEPTADA) {
+                continue;
+            }
+            BigDecimal subtotal = detalle.getPrecioUnitarioRecibido()
+                    .multiply(BigDecimal.valueOf(detalle.getCantidad()))
+                    .setScale(2, RoundingMode.HALF_UP);
+            base = base.add(subtotal);
+            iva = iva.add(subtotal.multiply(detalle.getDetalleOC().getTasaIva())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));
+        }
+        return new BigDecimal[] {base, iva};
     }
 
     @Transactional

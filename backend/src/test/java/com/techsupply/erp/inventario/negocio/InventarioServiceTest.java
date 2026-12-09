@@ -23,6 +23,7 @@ import com.techsupply.erp.comun.eventos.StockBajoDetectado;
 import com.techsupply.erp.comun.seguridad.UsuarioActualService;
 import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
 import com.techsupply.erp.comun.tipos.ParametroConfiguracionRepository;
+import com.techsupply.erp.inventario.api.AjusteContableDto;
 import com.techsupply.erp.inventario.api.AlertaDto;
 import com.techsupply.erp.inventario.api.AjusteDto;
 import com.techsupply.erp.inventario.api.AjusteInputDto;
@@ -636,6 +637,45 @@ class InventarioServiceTest {
 
         assertEquals(1, pagina.totalElementos());
         assertEquals("AJT-000099", pagina.contenido().get(0).numero());
+    }
+
+    @Test
+    @DisplayName("Un ajuste de bajo monto también publica AjusteAutorizado para Contabilidad")
+    void ajusteBajoMontoPublicaEvento() {
+        Existencia existencia = existencia(1L, 1L, 10, "100.00");
+        when(existencias.bloquearPorProductoYAlmacen(1L, 1L)).thenReturn(Optional.of(existencia));
+        when(secuencias.generarFolio("AJUSTE", "AJT")).thenReturn("AJT-000010");
+        AtomicReference<AjusteInventario> guardado = new AtomicReference<>();
+        when(ajustes.saveAndFlush(any())).thenAnswer(invocacion -> {
+            AjusteInventario ajuste = invocacion.getArgument(0);
+            asignarId(ajuste, 60L);
+            guardado.set(ajuste);
+            return ajuste;
+        });
+        when(ajustes.findById(60L)).thenAnswer(invocacion -> Optional.ofNullable(guardado.get()));
+
+        servicio.crearAjuste(new AjusteInputDto(1L, 1L, TipoAjuste.POSITIVO, 2, "Recuento"));
+
+        verify(eventos).publicar(argThat(evento -> evento instanceof AjusteAutorizado autorizado
+                && autorizado.ajusteId().equals(60L)));
+    }
+
+    @Test
+    @DisplayName("consultarAjuste expone tipo, costo y monto para el asiento")
+    void consultarAjusteDevuelveDto() {
+        AjusteInventario ajuste = new AjusteInventario("AJT-000020", TipoAjuste.NEGATIVO, 3,
+                "Merma", 1L, 1L, Instant.now(), 7L);
+        asignarId(ajuste, 61L);
+        when(ajustes.findById(61L)).thenReturn(Optional.of(ajuste));
+        when(existencias.findByProductoIdAndAlmacenId(1L, 1L))
+                .thenReturn(Optional.of(existencia(1L, 1L, 7, "100.00")));
+
+        AjusteContableDto dto = servicio.consultarAjuste(61L);
+
+        assertEquals("AJT-000020", dto.numero());
+        assertEquals(TipoAjuste.NEGATIVO, dto.tipo());
+        assertEquals(3, dto.cantidad());
+        assertEquals(new BigDecimal("300.00"), dto.monto());
     }
 
     private static Existencia existencia(Long productoId, Long almacenId, int cantidad,

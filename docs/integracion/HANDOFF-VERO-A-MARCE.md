@@ -25,7 +25,7 @@ Los módulos se integran con eventos de Spring (`comun/eventos`, publicados con
 | `RecepcionConfirmada(recepcionId)` | Recepción autorizada y aplicada | `EscuchaContabilidad`: asiento de CxP |
 | `DevolucionRegistrada(devolucionId)` | Devolución a proveedor registrada (RN-C08) | `EscuchaContabilidad`: cancelación proporcional de CxP |
 | `OrdenCompraEmitida` | Emisión de OC | Contabilidad (compromiso) |
-| `AjusteAutorizado(ajusteId)` | Ajuste > $5,000 aprobado (RN-S11) | Contabilidad |
+| `AjusteAutorizado(ajusteId)` | **Todo** ajuste aplicado al inventario (automático ≤ $5,000 o autorizado > $5,000, RN-S11) | Contabilidad |
 | `EventoContable(origen, origenId, origenNumero, periodoId, usuarioId, partidas)` | Contrato genérico de asientos (mínimo 2 partidas) | Módulo de Contabilidad |
 
 ### Que Ventas debe publicar (ganchos ya listos)
@@ -47,9 +47,23 @@ Interfaz `com.techsupply.erp.inventario.api.InventarioApi` disponible por DI:
 - `consultarDisponibilidad(productoId, almacenId)` y `consultarDisponibilidadTotal(productoId)`
 - `reservar(productoId, almacenId, cantidad)` / `liberar(productoId, almacenId, cantidad)`
 - `registrarSalidaVenta(productoId, almacenId, cantidad, remisionId, usuarioId)`
+- `consultarAjuste(ajusteId)` → `AjusteContableDto` (tipo, cantidad, costo y monto) para el asiento.
 
 La salida por venta usa el **costo promedio**, registra el movimiento con motivo
 `VENTA` (alimenta ABC y rotación), evalúa stock bajo y publica `StockBajoDetectado`.
+
+### ComprasApi (para Contabilidad)
+
+Interfaz `com.techsupply.erp.compras.api.ComprasApi`, métodos de lectura que
+devuelven **DTOs planos** (no entidades, para respetar AR-05):
+
+- `consultarRecepcion(recepcionId)` → `RecepcionContableDto` (proveedor, base, IVA, total).
+- `consultarDevolucion(devolucionId)` → `DevolucionContableDto` (proveedor, base, IVA, total).
+- `consultarOrden(ordenId)` → `OrdenContableDto` (proveedor, base, IVA, total) para el compromiso.
+
+`EscuchaContabilidad` puede leer estos datos con las APIs y llamar a un método
+nuevo de `ContabilidadApi`; Contabilidad resuelve periodo y cuentas por código.
+Los listeners son síncronos: un fallo revierte el documento origen (RN-F02).
 
 ## 4. Endpoints útiles para Ventas / Dashboards
 
@@ -86,28 +100,35 @@ La salida por venta usa el **costo promedio**, registra el movimiento con motivo
 - Estos datos permiten demostrar de punta a punta: requisición automática →
   aprobación → OC → recepción → devolución → kardex.
 
-## 7. Cómo correr el sistema
+## 7. Requisitos y cómo correr el sistema
+
+Necesitas: **JDK 17+** (se usa Java 25), **Maven 3.9+**, **Node 20+**, **npm 10+** y
+**PostgreSQL 14+** con una base `techsupply_erp` y usuario `techsupply`/`techsupply`.
+Las migraciones Flyway crean y siembran el esquema automáticamente al arrancar
+el backend.
 
 ```bash
-# Backend (perfil postgres; requiere PostgreSQL local con BD techsupply_erp)
-cd backend
-DB_URL=jdbc:postgresql://localhost:5432/techsupply_erp DB_USERNAME=techsupply \
-DB_PASSWORD=techsupply SECURITY_JWT_SECRET=techsupply-dev-secret-key-2026-vero \
-mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+# 1) Base de datos (una vez): crea la BD y el usuario techsupply/techsupply
 
-# Frontend (dev server con proxy /api → 8080)
+# 2) Backend (perfil postgres)
+cd backend
+DB_URL=jdbc:postgresql://localhost:5432/techsupply_erp DB_USERNAME=techsupply DB_PASSWORD=techsupply SECURITY_JWT_SECRET=techsupply-dev-secret-key-2026-vero mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+
+# 3) Frontend (otra terminal)
 cd frontend
 npm install
 npm start -- --host 127.0.0.1
-# abrir http://localhost:4200 (NO 127.0.0.1: CORS rechaza ese origen)
+# abrir http://localhost:4200  (NO 127.0.0.1: CORS rechaza ese origen)
 ```
+
+Swagger/OpenAPI: `http://localhost:8080/swagger-ui.html`
 
 ## 8. Calidad al cierre de Vero
 
-- `mvn -B test`: **180 pruebas, 0 fallos** (incluye ArquitecturaTest 9/9).
+- `mvn -B test`: **185 pruebas, 0 fallos** (incluye ArquitecturaTest 9/9).
 - Cobertura reportada por JaCoCo (configurada en `backend/pom.xml` con
   `includes` sobre la lógica de negocio de los módulos de la Fase 3):
-  **86.5%** — Compras 90.1%, Inventario 83.6%, Maestra 87.5%.
+  **86.8%** — Compras 90.3%, Inventario 83.9%, Maestra 87.5%.
 - Cuando Marce implemente Ventas, Contabilidad, Nómina y Reportería, deberá
   agregar sus paquetes `negocio` a los `includes` de jacoco y probarlos para
   mantener el promedio arriba del 70%.

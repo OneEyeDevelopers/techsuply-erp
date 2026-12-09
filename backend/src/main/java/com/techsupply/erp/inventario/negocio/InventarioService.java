@@ -135,6 +135,19 @@ public class InventarioService implements InventarioApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public AjusteContableDto consultarAjuste(Long ajusteId) {
+        AjusteInventario ajuste = ajustes.findById(ajusteId).orElseThrow(() ->
+                new EntityNotFoundException("No existe el ajuste " + ajusteId));
+        Existencia existencia = existencias.findByProductoIdAndAlmacenId(
+                ajuste.getProductoId(), ajuste.getAlmacenId()).orElse(null);
+        BigDecimal costo = existencia == null ? BigDecimal.ZERO : existencia.getCostoPromedio();
+        return new AjusteContableDto(ajuste.getId(), ajuste.getNumero(),
+                ajuste.getProductoId(), ajuste.getAlmacenId(), ajuste.getTipo(),
+                ajuste.getCantidad(), costo, costo.multiply(BigDecimal.valueOf(ajuste.getCantidad())));
+    }
+
+    @Override
     @Transactional
     public void registrarDevolucionProveedor(Long productoId, Long almacenId, int cantidad,
             BigDecimal costo, Long devolucionId, Long usuarioId) {
@@ -397,6 +410,9 @@ public class InventarioService implements InventarioApi {
             ajuste.aplicar();
             ajustes.save(ajuste);
             aplicarAjuste(ajuste, usuarioId);
+            // Contabilidad necesita el evento para TODO ajuste aplicado, no solo
+            // los autorizados por monto (RN-S11).
+            eventos.publicar(new AjusteAutorizado(ajuste.getId()));
         }
         auditoria.registrar(ajuste, null, ajuste, AccionAuditoria.CREAR);
         return mapearAjustes(List.of(ajuste)).get(0);
