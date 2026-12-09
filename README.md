@@ -1,51 +1,133 @@
-# TechSupply Solutions - Sistema ERP 
+# TechSupply Solutions — Sistema ERP
 
-Sistema de Gestión Empresarial (ERP) desarrollado para integrar y automatizar las operaciones de compras, ventas, inventario, contabilidad y recursos humanos de la distribuidora TechSupply Solutions.
+Sistema de Gestión Empresarial (ERP) que integra compras, ventas, inventario,
+contabilidad y recursos humanos de la distribuidora **TechSupply Solutions**.
+Arquitectura de **monolito modular** con frontend Angular, backend Spring Boot y
+base de datos PostgreSQL.
 
-##  Estado del Proyecto
-**Fase 1:** Análisis y Diseño Arquitectónico (Completada).
+## Estado del proyecto
 
-##  Estructura del Repositorio
+| Fase | Alcance | Estado |
+|---|---|---|
+| Fase 1 | Análisis y diseño arquitectónico (4+1 vistas, SRS, SAD, ER) | ✅ Completada |
+| Fase 2 | Componentes reutilizables, seguridad (JWT), esquema de BD | ✅ Completada |
+| Fase 3 | Gestión Maestra, Compras e Inventario | ✅ Completada |
+| Fase 4 | Ventas, Contabilidad, Reportería, QA y manuales | 🚧 En proceso |
 
-Este repositorio está organizado mediante el modelo arquitectónico de 4+1 vistas:
+## Estructura del repositorio
 
-*   **`/docs/requirements/`**: Contiene el documento de Especificación de Requisitos de Software (SRS).
-*   **`/docs/architecture/`**: Contiene el Documento de Arquitectura de Software (SAD).
-*   **`/docs/database/`**: Modelo Entidad-Relación y diseño de la base de datos relacional (DBML).
-*   **`/diagrams/`**: Código fuente de los diagramas UML en formato PlantUML (`.puml`) y sus respectivas exportaciones renderizadas (`.png`, `.svg`) divididos por vistas:
-    *   `/actividad` & `/secuencia` (Vista de Procesos)
-    *   `/arquitectura` (Vista de Implementación y Despliegue)
-    *   `/casos-uso` (Vista de Escenarios)
-    *   `/clases` (Vista Lógica)
-*   **`/backend/`, `/frontend/`, `/database/`, `/docs/api/`**: Directorios base preparados para el desarrollo incremental de los siguientes sprints (Fase 3).
+```text
+docs/
+  requirements/   SRS (Especificación de Requisitos de Software)
+  architecture/   SAD (Documento de Arquitectura de Software, 4+1 vistas)
+  database/       Modelo Entidad-Relación (DBML + PDF)
+  api/            Notas de la API REST (Swagger auto-generado)
+  integracion/    Contratos de integración entre módulos (hand-off)
+diagrams/
+  plantuml/       Fuentes .puml de los diagramas UML
+  rendered/       Exportaciones .png/.svg
+backend/          API REST — Spring Boot 3.4, Java 21, PostgreSQL
+frontend/         SPA — Angular 22, TypeScript
+database/         Scripts SQL de creación e inicialización
+scripts/          Utilidades (render de diagramas)
+```
 
-##  Tecnologías y Visualización
+## Stack tecnológico
 
-Para visualizar correctamente la documentación fuente y los diagramas en un entorno local, se recomienda utilizar:
-*   Visual Studio Code.
-*   Extensión **Markdown Preview Enhanced** (con soporte Puppeteer/Chromium para exportación a PDF).
-*   Extensión **PlantUML** para la lectura y modificación de los diagramas `.puml`.
+| Capa | Tecnología |
+|---|---|
+| Frontend | Angular 22 + Angular Material + TypeScript |
+| Backend | Java 21 + Spring Boot 3.4 (Spring Security + JWT) |
+| Base de datos | PostgreSQL 14+ (migraciones Flyway) |
+| Reportes | OpenHTMLToPDF + Google ZXing (PDF, CSV, código de barras) |
+| Documentación API | Springdoc OpenAPI (Swagger UI) |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) |
 
-> **Nota:** Todos los documentos principales (SRS, SAD, ER) cuentan con su versión pre-compilada en formato `.pdf` dentro de sus respectivos directorios para facilitar su lectura directa.
+## Reparto de módulos
 
-## Inicio con Docker
+| Integrante | Responsabilidad |
+|---|---|
+| Alejandro Serrano | Análisis, SRS, SAD (4+1 vistas), modelo ER y diagramas UML |
+| Víctor Eduardo Córdoba Bravo | Backend base, seguridad (JWT/roles), componentes reutilizables y esquema de BD |
+| Verónica Hernández Francisco | Gestión Maestra, Compras e Inventario (Fase 3) |
+| Andrés Marcelino Escobar | Ventas, Contabilidad, Reportería, QA y manuales (Fase 4) |
+
+## Cómo ejecutar el sistema
+
+### Opción 1 — Docker (todo en un comando)
 
 ```bash
 cp .env.example .env
+# edita .env y define tus contraseñas
 docker compose up --build
 ```
 
-Servicios disponibles:
+Servicios:
 
 - API: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger-ui.html`
 - PostgreSQL: puerto `5432`
-- Mailpit SMTP: puerto `1025`
-- Mailpit UI: `http://localhost:8025`
+- Mailpit SMTP: puerto `1025` · UI: `http://localhost:8025`
 
-##  Equipo de Desarrollo
+### Opción 2 — Manual (desarrollo)
 
-*   Alejandro Serrano
-*   Víctor Eduardo Córdoba Bravo
-*   Andrés Marcelino Escobar
-*   Verónica Hernández Francisco
+Requisitos: **JDK 21+**, **Maven 3.9+**, **Node 20+**, **npm 10+**, **PostgreSQL 14+**.
+
+```bash
+# 1) Base de datos (una vez): crea la BD y el usuario techsupply/techsupply
+createdb techsupply_erp
+
+# 2) Backend (perfil postgres; las migraciones Flyway crean y siembran el esquema)
+cd backend
+DB_URL=jdbc:postgresql://localhost:5432/techsupply_erp DB_USERNAME=techsupply \
+DB_PASSWORD=techsupply SECURITY_JWT_SECRET=techsupply-dev-secret-key-2026-vero \
+mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+
+# 3) Frontend (otra terminal)
+cd frontend
+npm install
+npm start -- --host 127.0.0.1
+# abrir http://localhost:4200  (NO 127.0.0.1: CORS rechaza ese origen)
+```
+
+### Usuarios de demostración (contraseña `password123`)
+
+- `victor_admin` — Administrador
+- `vero_logistica` — Compras + Logística + Almacén
+- `laura_compras` — Compras
+- `marce_comercial` — Ventas
+- `direccion_gerencia` — Dirección
+
+## Pruebas y calidad
+
+```bash
+cd backend && mvn -B test     # 185 pruebas unitarias, 0 fallos
+cd frontend && npm run build   # compilación de producción
+```
+
+- Cobertura (JaCoCo, sobre la lógica de negocio de la Fase 3): **86.8%**
+  (Compras 90.3% · Inventario 83.9% · Maestra 87.5%). La configuración con
+  `includes` está en `backend/pom.xml`.
+- Pruebas de arquitectura (reglas de dependencia entre módulos): 9/9 en verde.
+- El reporte de cobertura se genera en `backend/target/site/jacoco/index.html`.
+
+## Documentación
+
+Los documentos principales (SRS, SAD y ER) tienen versión `.md` y `.pdf`:
+
+- `docs/requirements/SRS.md` (+ `.pdf`)
+- `docs/architecture/SAD.md` (+ `.pdf`)
+- `docs/architecture/diagramas.md` (+ `.pdf`)
+- `docs/architecture/matriz-componentes.md` — matriz RD-006 de componentes reutilizables
+- `docs/database/modelo-er.md` (+ `.pdf`)
+- `docs/integracion/HANDOFF-VERO-A-MARCE.md` — contratos de integración entre módulos
+
+Para visualizar los diagramas `.puml` localmente se recomienda VS Code con la
+extensión **PlantUML**; para exportar los `.md` a PDF, **Markdown Preview Enhanced**.
+
+## Equipo de desarrollo
+
+- Alejandro Serrano
+- Víctor Eduardo Córdoba Bravo
+- Andrés Marcelino Escobar
+- Verónica Hernández Francisco
