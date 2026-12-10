@@ -80,4 +80,11 @@ public class Factura {
         }
         pagos.add(pago);
     }
+
+    public Remision getRemision() { return remision; }
+    public String getNumero() { return numero; }
+    public LocalDate getFecha() { return fecha; }
+    public LocalDate getFechaVencimiento() { return fechaVencimiento; }
+    public BigDecimal getMontoBase() { return montoBase; }
+    public BigDecimal getImpuestos() { return impuestos; }
 }

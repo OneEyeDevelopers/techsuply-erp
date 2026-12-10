@@ -48,4 +48,9 @@ public class Pago {
 
     public Long getId() { return id; }
     public BigDecimal getMonto() { return monto; }
+
+    public Factura getFactura() { return factura; }
+    public LocalDate getFecha() { return fecha; }
+    public MedioPago getMedio() { return medio; }
+    public String getReferencia() { return referencia; }
 }
