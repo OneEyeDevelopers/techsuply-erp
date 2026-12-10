@@ -104,4 +104,13 @@ public class Asiento {
     public String getNumero() { return numero; }
     public List<PartidaAsiento> getPartidas() { return List.copyOf(partidas); }
     public PeriodoContable getPeriodo() { return periodo; }
+
+    public Long getId() { return id; }
+    public LocalDate getFecha() { return fecha; }
+    public String getDescripcion() { return descripcion; }
+    public OrigenAsiento getOrigenTipo() { return origenTipo; }
+    public Long getOrigenId() { return origenId; }
+    public String getOrigenNumero() { return origenNumero; }
+    public Usuario getUsuario() { return usuario; }
+    public Asiento getContraasientoDe() { return contraasientoDe; }
 }
