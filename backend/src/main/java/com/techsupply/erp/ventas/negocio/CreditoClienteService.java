@@ -1,10 +1,10 @@
 package com.techsupply.erp.ventas.negocio;
 
-import java.util.NoSuchElementException;
 import com.techsupply.erp.maestra.api.ClienteDto;
 import com.techsupply.erp.maestra.api.GestionMaestraApi;
 import com.techsupply.erp.ventas.api.CreditoDisponibleDto;
 import com.techsupply.erp.ventas.api.FacturaContableDto;
+import com.techsupply.erp.ventas.api.FacturaDto;
 import com.techsupply.erp.ventas.api.PagoContableDto;
 import com.techsupply.erp.ventas.api.RemisionContableDto;
 import com.techsupply.erp.ventas.api.VentasApi;
@@ -19,6 +19,7 @@ import com.techsupply.erp.ventas.dominio.Remision;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.NoSuchElementException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,12 +35,13 @@ public class CreditoClienteService implements VentasApi {
     private final FacturaRepository facturaRepository;
     private final RemisionRepository remisionRepository;
     private final PagoRepository pagoRepository;
+    private final FacturaService facturaService;
     private final ValidadorCredito validadorCredito;
 
     public CreditoClienteService(GestionMaestraApi gestionMaestraApi,
             OrdenVentaRepository ordenVentaRepository,
             FacturaRepository facturaRepository) {
-        this(gestionMaestraApi, ordenVentaRepository, facturaRepository, null, null);
+        this(gestionMaestraApi, ordenVentaRepository, facturaRepository, null, null, null);
     }
 
     @Autowired
@@ -47,12 +49,14 @@ public class CreditoClienteService implements VentasApi {
             OrdenVentaRepository ordenVentaRepository,
             FacturaRepository facturaRepository,
             RemisionRepository remisionRepository,
-            PagoRepository pagoRepository) {
+            PagoRepository pagoRepository,
+            FacturaService facturaService) {
         this.gestionMaestraApi = gestionMaestraApi;
         this.ordenVentaRepository = ordenVentaRepository;
         this.facturaRepository = facturaRepository;
         this.remisionRepository = remisionRepository;
         this.pagoRepository = pagoRepository;
+        this.facturaService = facturaService;
         this.validadorCredito = new ValidadorCredito();
     }
 
@@ -122,6 +126,15 @@ public class CreditoClienteService implements VentasApi {
                 factura.getNumero(),
                 pago.getFecha(),
                 pago.getMonto());
+    }
+
+    @Override
+    @Transactional
+    public FacturaDto emitirFacturaDesdeRemision(Long remisionId) {
+        if (facturaService == null) {
+            throw new IllegalStateException("Servicio de facturación no disponible");
+        }
+        return facturaService.emitirDesdeRemision(remisionId);
     }
 
     @Transactional(readOnly = true)

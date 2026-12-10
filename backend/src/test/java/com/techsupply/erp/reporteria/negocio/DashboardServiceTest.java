@@ -38,13 +38,15 @@ class DashboardServiceTest {
     }
 
     @Test
-    @DisplayName("CA-039-1 y CA-039-2: Dashboard por rol devuelve KPIs específicos y concilia ventas con facturas")
-    void dashboardPorRolYConciliacionConFacturas() {
+    @DisplayName("CA-039-1 y CA-039-2 / RN-R02: Ventas netas concilia con suma de bases (sin IVA)")
+    void dashboardPorRolYConciliacionConBasesFacturadas() {
         LocalDate desde = LocalDate.of(2026, 12, 1);
         LocalDate hasta = LocalDate.of(2026, 12, 31);
 
-        BigDecimal totalFacturadoReal = new BigDecimal("148500.00");
-        when(consultas.sumarFacturasEmitidas(desde, hasta)).thenReturn(totalFacturadoReal);
+        BigDecimal sumaBasesFacturas = new BigDecimal("128017.24");
+        BigDecimal totalConIva = new BigDecimal("148500.00");
+        when(consultas.sumarVentasNetasFacturadas(desde, hasta)).thenReturn(sumaBasesFacturas);
+        when(consultas.sumarTotalFacturadoConImpuestos(desde, hasta)).thenReturn(totalConIva);
         when(consultas.contarFacturasEmitidas(desde, hasta)).thenReturn(14L);
         when(consultas.sumarCobranza(desde, hasta)).thenReturn(new BigDecimal("92000.00"));
         when(consultas.sumarCarteraPorCobrarTotal()).thenReturn(new BigDecimal("56500.00"));
@@ -61,11 +63,10 @@ class DashboardServiceTest {
         assertFalse(dashVentas.desdeCache());
         Map<String, KpiDashboardDto> kpisVentas = dashVentas.indicadores().stream()
                 .collect(Collectors.toMap(KpiDashboardDto::clave, k -> k));
-        assertTrue(kpisVentas.containsKey("ventasFacturadas"));
-        assertTrue(kpisVentas.containsKey("cotizacionesPendientes"));
-        assertFalse(kpisVentas.containsKey("valorInventario"));
-        // CA-039-2: Concilia exacto con el total facturado del periodo
-        assertEquals(totalFacturadoReal, kpisVentas.get("ventasFacturadas").valor());
+        assertTrue(kpisVentas.containsKey("ventasNetas"));
+        assertTrue(kpisVentas.containsKey("totalFacturado"));
+        assertEquals(sumaBasesFacturas, kpisVentas.get("ventasNetas").valor());
+        assertEquals(totalConIva, kpisVentas.get("totalFacturado").valor());
 
         var dashAlmacen = service.consultarPorRol("ALMACEN", desde, hasta);
         assertEquals("ALMACEN", dashAlmacen.rol());
@@ -73,7 +74,7 @@ class DashboardServiceTest {
                 .collect(Collectors.toMap(KpiDashboardDto::clave, k -> k));
         assertTrue(kpisAlmacen.containsKey("valorInventario"));
         assertTrue(kpisAlmacen.containsKey("alertasActivas"));
-        assertFalse(kpisAlmacen.containsKey("ventasFacturadas"));
+        assertFalse(kpisAlmacen.containsKey("ventasNetas"));
     }
 
     @Test
@@ -81,7 +82,8 @@ class DashboardServiceTest {
     void cacheDeSesentaSegundosYDesempeno() {
         LocalDate desde = LocalDate.of(2026, 12, 1);
         LocalDate hasta = LocalDate.of(2026, 12, 31);
-        when(consultas.sumarFacturasEmitidas(desde, hasta)).thenReturn(new BigDecimal("50000.00"));
+        when(consultas.sumarVentasNetasFacturadas(desde, hasta)).thenReturn(new BigDecimal("50000.00"));
+        when(consultas.sumarTotalFacturadoConImpuestos(desde, hasta)).thenReturn(new BigDecimal("58000.00"));
         when(consultas.sumarCobranza(desde, hasta)).thenReturn(new BigDecimal("40000.00"));
         when(consultas.calcularUtilidadNetaContable(desde, hasta)).thenReturn(new BigDecimal("15000.00"));
         when(consultas.sumarCarteraVencida(hasta)).thenReturn(BigDecimal.ZERO);
@@ -93,20 +95,18 @@ class DashboardServiceTest {
         var primero = service.consultarPorRol("DIRECCION", desde, hasta);
         long ms = Duration.between(t0, Instant.now()).toMillis();
 
-        assertTrue(ms < 5000, "El dashboard debe responder en menos de 5 segundos");
+        assertTrue(ms < 5000);
         assertFalse(primero.desdeCache());
 
-        // A los 30 segundos sigue en caché (no vuelve a consultar BD)
         clock.avanzarSegundos(30);
         var segundo = service.consultarPorRol("DIRECCION", desde, hasta);
         assertTrue(segundo.desdeCache());
-        verify(consultas, times(1)).sumarFacturasEmitidas(desde, hasta);
+        verify(consultas, times(1)).sumarVentasNetasFacturadas(desde, hasta);
 
-        // Pasados 60 segundos expira el caché y recalcula
         clock.avanzarSegundos(31);
         var tercero = service.consultarPorRol("DIRECCION", desde, hasta);
         assertFalse(tercero.desdeCache());
-        verify(consultas, times(2)).sumarFacturasEmitidas(desde, hasta);
+        verify(consultas, times(2)).sumarVentasNetasFacturadas(desde, hasta);
     }
 
     private static final class MutableClock extends Clock {

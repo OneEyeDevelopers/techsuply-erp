@@ -68,9 +68,7 @@ public class EscuchaContabilidad {
     @Transactional
     public void contabilizarRecepcion(RecepcionConfirmada evento) {
         require(evento);
-        if (contabilidadApi == null || comprasApi == null) {
-            return;
-        }
+        requireDependencias(contabilidadApi, comprasApi);
         var recepcion = comprasApi.consultarRecepcion(evento.recepcionId());
         List<PartidaInputDto> partidas = new ArrayList<>();
         partidas.add(PartidaInputDto.cargo(CTA_INVENTARIOS, recepcion.base()));
@@ -93,9 +91,7 @@ public class EscuchaContabilidad {
     @Transactional
     public void contabilizarDevolucion(DevolucionRegistrada evento) {
         require(evento);
-        if (contabilidadApi == null || comprasApi == null) {
-            return;
-        }
+        requireDependencias(contabilidadApi, comprasApi);
         var devolucion = comprasApi.consultarDevolucion(evento.devolucionId());
         List<PartidaInputDto> partidas = new ArrayList<>();
         partidas.add(PartidaInputDto.cargo(CTA_PROVEEDORES, devolucion.total()));
@@ -118,9 +114,7 @@ public class EscuchaContabilidad {
     @Transactional
     public void contabilizarRemision(RemisionEmitida evento) {
         require(evento);
-        if (contabilidadApi == null || ventasApi == null) {
-            return;
-        }
+        requireDependencias(contabilidadApi, ventasApi);
         var remision = ventasApi.consultarRemisionContable(evento.remisionId());
         if (remision.costoTotal().signum() <= 0) {
             return;
@@ -143,9 +137,7 @@ public class EscuchaContabilidad {
     @Transactional
     public void contabilizarFactura(FacturaEmitida evento) {
         require(evento);
-        if (contabilidadApi == null || ventasApi == null) {
-            return;
-        }
+        requireDependencias(contabilidadApi, ventasApi);
         var factura = ventasApi.consultarFacturaContable(evento.facturaId());
         List<PartidaInputDto> partidas = new ArrayList<>();
         partidas.add(PartidaInputDto.cargo(CTA_CLIENTES, factura.total()));
@@ -168,9 +160,7 @@ public class EscuchaContabilidad {
     @Transactional
     public void contabilizarPago(PagoRegistrado evento) {
         require(evento);
-        if (contabilidadApi == null || ventasApi == null) {
-            return;
-        }
+        requireDependencias(contabilidadApi, ventasApi);
         var pago = ventasApi.consultarPagoContable(evento.pagoId());
         List<PartidaInputDto> partidas = List.of(
                 PartidaInputDto.cargo(CTA_BANCOS, pago.monto()),
@@ -190,9 +180,7 @@ public class EscuchaContabilidad {
     @Transactional
     public void contabilizarAjuste(AjusteAutorizado evento) {
         require(evento);
-        if (contabilidadApi == null || inventarioApi == null) {
-            return;
-        }
+        requireDependencias(contabilidadApi, inventarioApi);
         var ajuste = inventarioApi.consultarAjuste(evento.ajusteId());
         BigDecimal monto = ajuste.monto();
         if (monto == null || monto.signum() <= 0) {
@@ -240,6 +228,14 @@ public class EscuchaContabilidad {
     private static void require(EventoDominio evento) {
         if (evento == null) {
             throw new IllegalArgumentException("El evento es obligatorio");
+        }
+    }
+
+    private static void requireDependencias(Object... deps) {
+        for (Object d : deps) {
+            if (d == null) {
+                throw new IllegalStateException("Dependencia requerida no configurada en EscuchaContabilidad");
+            }
         }
     }
 }

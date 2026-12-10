@@ -9,4 +9,6 @@ public interface VentasApi {
     FacturaContableDto consultarFacturaContable(Long facturaId);
 
     PagoContableDto consultarPagoContable(Long pagoId);
+
+    FacturaDto emitirFacturaDesdeRemision(Long remisionId);
 }

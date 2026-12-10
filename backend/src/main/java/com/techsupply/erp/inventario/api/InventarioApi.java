@@ -7,6 +7,8 @@ public interface InventarioApi {
 
     int consultarDisponibilidad(Long productoId, Long almacenId);
 
+    java.math.BigDecimal consultarCostoPromedio(Long productoId, Long almacenId);
+
     void registrarEntradaCompra(Long productoId, Long almacenId, int cantidad,
             BigDecimal costoUnitario, Long recepcionId, Long usuarioId);
 

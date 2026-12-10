@@ -18,7 +18,19 @@ public class DashboardConsultasRepository {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public BigDecimal sumarFacturasEmitidas(LocalDate desde, LocalDate hasta) {
+    public BigDecimal sumarVentasNetasFacturadas(LocalDate desde, LocalDate hasta) {
+        Object res = entityManager.createNativeQuery("""
+                SELECT COALESCE(SUM(monto_base), 0)
+                FROM facturas
+                WHERE fecha >= :desde AND fecha <= :hasta
+                """)
+                .setParameter("desde", Date.valueOf(desde))
+                .setParameter("hasta", Date.valueOf(hasta))
+                .getSingleResult();
+        return aBigDecimal(res);
+    }
+
+    public BigDecimal sumarTotalFacturadoConImpuestos(LocalDate desde, LocalDate hasta) {
         Object res = entityManager.createNativeQuery("""
                 SELECT COALESCE(SUM(monto_base + impuestos), 0)
                 FROM facturas

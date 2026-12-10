@@ -32,49 +32,48 @@ class AnalisisFinancieroServiceTest {
     }
 
     @Test
-    @DisplayName("RF-041: Calcula rentabilidad y margen bruto por cliente ordenado descendente")
+    @DisplayName("RF-042 / CA-042-1: Rentabilidad por cliente con ingreso 100,000 y costo 80,000 -> utilidad 20,000 y 20%")
     void calculaRentabilidadPorCliente() {
         LocalDate desde = LocalDate.of(2026, 12, 1);
         LocalDate hasta = LocalDate.of(2026, 12, 31);
 
         when(repository.consultarRentabilidadClientes(desde, hasta)).thenReturn(List.of(
-                new FilaCliente(1L, "Cliente Alpha", 3L, new BigDecimal("50000.00"), new BigDecimal("35000.00")),
+                new FilaCliente(1L, "Cliente Alpha", 3L, new BigDecimal("100000.00"), new BigDecimal("80000.00")),
                 new FilaCliente(2L, "Cliente Beta", 5L, new BigDecimal("80000.00"), new BigDecimal("50000.00"))));
 
         var resultado = service.rentabilidadPorCliente(desde, hasta);
 
         assertEquals(2, resultado.size());
-        // Cliente Beta primero por mayor utilidad bruta (30,000 vs 15,000)
         assertEquals("Cliente Beta", resultado.get(0).cliente());
         assertEquals(new BigDecimal("30000.00"), resultado.get(0).utilidadBruta());
         assertEquals(new BigDecimal("37.50"), resultado.get(0).margenPorcentaje());
 
         assertEquals("Cliente Alpha", resultado.get(1).cliente());
-        assertEquals(new BigDecimal("15000.00"), resultado.get(1).utilidadBruta());
-        assertEquals(new BigDecimal("30.00"), resultado.get(1).margenPorcentaje());
+        assertEquals(new BigDecimal("20000.00"), resultado.get(1).utilidadBruta());
+        assertEquals(new BigDecimal("20.00"), resultado.get(1).margenPorcentaje());
     }
 
     @Test
-    @DisplayName("RF-042 / CA-042-1: Calcula utilidad operativa de 20,000.00 y margen operativo de 20.00%")
-    void calculaMargenOperativoVeinteMilYVeintePorCiento() {
+    @DisplayName("RF-043 / CA-043-1: Margen operativo con ventas 100,000 y utilidad operativa 15,000 -> 15.00%")
+    void calculaMargenOperativoQuincePorCiento() {
         LocalDate desde = LocalDate.of(2026, 12, 1);
         LocalDate hasta = LocalDate.of(2026, 12, 31);
 
         when(repository.consultarTotalesOperativos(desde, hasta)).thenReturn(
                 new TotalesOperativos(
                         new BigDecimal("100000.00"),
-                        new BigDecimal("65000.00"),
+                        new BigDecimal("70000.00"),
                         new BigDecimal("15000.00")));
 
         var margen = service.margenOperativo(desde, hasta);
 
-        assertEquals(new BigDecimal("35000.00"), margen.utilidadBruta());
-        assertEquals(new BigDecimal("20000.00"), margen.utilidadOperativa());
-        assertEquals(new BigDecimal("20.00"), margen.margenOperativoPct());
+        assertEquals(new BigDecimal("30000.00"), margen.utilidadBruta());
+        assertEquals(new BigDecimal("15000.00"), margen.utilidadOperativa());
+        assertEquals(new BigDecimal("15.00"), margen.margenOperativoPct());
     }
 
     @Test
-    @DisplayName("RF-043 / CA-043-1: Reutiliza analisisAbc de Inventario y expone umbral 15% y conteo por clase")
+    @DisplayName("RF-041 / CA-041-1: Clasificación ABC reutilizando InventarioApi (RF-018)")
     void reutilizaAnalisisAbcDeInventario() {
         when(inventarioApi.analisisAbc()).thenReturn(List.of(
                 new AnalisisAbcDto(1L, "SKU-1", "Servidor", new BigDecimal("80000.00"), new BigDecimal("80.00"), "A"),
@@ -85,7 +84,6 @@ class AnalisisFinancieroServiceTest {
 
         verify(inventarioApi).analisisAbc();
         assertEquals(new BigDecimal("100000.00"), abc.consumoTotal());
-        assertEquals(new BigDecimal("15.00"), abc.umbralParticipacionPct());
         assertEquals(3, abc.totalProductos());
         assertEquals(1L, abc.productosClaseA());
         assertEquals(1L, abc.productosClaseB());

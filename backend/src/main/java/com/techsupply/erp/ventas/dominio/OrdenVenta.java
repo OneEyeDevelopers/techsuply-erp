@@ -114,6 +114,13 @@ public class OrdenVenta {
         estado = EstadoOrdenVenta.REMITIDA;
     }
 
+    public void marcarFacturada() {
+        if (estado != EstadoOrdenVenta.REMITIDA) {
+            throw new IllegalStateException("Solo se pueden facturar órdenes remitidas");
+        }
+        estado = EstadoOrdenVenta.FACTURADA;
+    }
+
     public void cancelar() {
         if (estado == EstadoOrdenVenta.FACTURADA || estado == EstadoOrdenVenta.CANCELADA) {
             throw new IllegalStateException("La orden no puede cancelarse");

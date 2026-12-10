@@ -6,7 +6,6 @@ import java.util.List;
 
 public record ResumenAbcReporteDto(
         BigDecimal consumoTotal,
-        BigDecimal umbralParticipacionPct,
         int totalProductos,
         long productosClaseA,
         long productosClaseB,

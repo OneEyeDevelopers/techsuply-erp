@@ -10,11 +10,15 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +27,24 @@ public class ReportesExportablesService {
 
     private static final DateTimeFormatter FORMATO_FECHA_HORA =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+
+    private static final Map<String, Set<String>> PERMISOS_POR_REPORTE = Map.ofEntries(
+            Map.entry("REP-01", Set.of("ADMIN", "DIRECCION", "VENTAS", "FINANZAS", "AUDITOR")),
+            Map.entry("REP-02", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "VENTAS", "AUDITOR")),
+            Map.entry("REP-03", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "COMPRAS", "FINANZAS", "AUDITOR")),
+            Map.entry("REP-04", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
+            Map.entry("REP-05", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
+            Map.entry("REP-06", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
+            Map.entry("REP-07", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
+            Map.entry("REP-08", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "COMPRAS", "AUDITOR")),
+            Map.entry("REP-09", Set.of("ADMIN", "DIRECCION", "COMPRAS", "FINANZAS", "AUDITOR")),
+            Map.entry("REP-10", Set.of("ADMIN", "DIRECCION", "VENTAS", "ALMACEN", "FINANZAS", "AUDITOR")),
+            Map.entry("REP-11", Set.of("ADMIN", "DIRECCION", "VENTAS", "AUDITOR")),
+            Map.entry("REP-12", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
+            Map.entry("REP-13", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "COMPRAS", "AUDITOR")),
+            Map.entry("REP-14", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "AUDITOR")),
+            Map.entry("REP-15", Set.of("DIRECCION", "RH")),
+            Map.entry("REP-16", Set.of("ADMIN", "DIRECCION", "AUDITOR")));
 
     private static final List<CatalogoReporteDto> CATALOGO = List.of(
             new CatalogoReporteDto("REP-01", "Ventas por cliente", "VENTAS",
@@ -86,10 +108,24 @@ public class ReportesExportablesService {
         return CATALOGO;
     }
 
+    public List<CatalogoReporteDto> listarCatalogo(Collection<String> rolesUsuario) {
+        Set<String> rolesNormalizados = normalizarRoles(rolesUsuario);
+        return CATALOGO.stream()
+                .filter(rep -> tienePermiso(rep.clave(), rolesNormalizados))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public ReporteGeneradoDto generar(String claveReporte, LocalDate desde, LocalDate hasta,
             String usuarioSolicitante) {
-        ReporteTabular tabular = construirTabular(claveReporte, desde, hasta, usuarioSolicitante);
+        return generar(claveReporte, desde, hasta, usuarioSolicitante, Set.of("ADMIN"));
+    }
+
+    @Transactional(readOnly = true)
+    public ReporteGeneradoDto generar(String claveReporte, LocalDate desde, LocalDate hasta,
+            String usuarioSolicitante, Collection<String> rolesUsuario) {
+        ReporteTabular tabular = construirTabular(
+                claveReporte, desde, hasta, usuarioSolicitante, normalizarRoles(rolesUsuario));
         return new ReporteGeneradoDto(
                 tabular.clave(),
                 tabular.titulo(),
@@ -104,20 +140,27 @@ public class ReportesExportablesService {
     @Transactional(readOnly = true)
     public byte[] exportar(String claveReporte, String formato, LocalDate desde, LocalDate hasta,
             String usuarioSolicitante) {
+        return exportar(claveReporte, formato, desde, hasta, usuarioSolicitante, Set.of("ADMIN"));
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportar(String claveReporte, String formato, LocalDate desde, LocalDate hasta,
+            String usuarioSolicitante, Collection<String> rolesUsuario) {
         validador.exigir(formato != null && !formato.isBlank(), "formato",
                 "El formato de exportación es obligatorio (PDF o CSV)");
         String fmt = formato.trim().toUpperCase(Locale.ROOT);
         validador.exigir("PDF".equals(fmt) || "CSV".equals(fmt), "formato",
                 "Formato no soportado: " + formato + ". Use PDF o CSV");
 
-        ReporteTabular tabular = construirTabular(claveReporte, desde, hasta, usuarioSolicitante);
+        ReporteTabular tabular = construirTabular(
+                claveReporte, desde, hasta, usuarioSolicitante, normalizarRoles(rolesUsuario));
         return "PDF".equals(fmt)
                 ? exportadorPdf.exportarTabular(tabular)
                 : exportadorCsv.exportarTabular(tabular);
     }
 
     private ReporteTabular construirTabular(String claveReporte, LocalDate desde, LocalDate hasta,
-            String usuarioSolicitante) {
+            String usuarioSolicitante, Set<String> rolesUsuario) {
         validador.exigir(claveReporte != null && !claveReporte.isBlank(), "clave",
                 "La clave del reporte es obligatoria (REP-01 a REP-16)");
         String clave = claveReporte.trim().toUpperCase(Locale.ROOT);
@@ -125,6 +168,11 @@ public class ReportesExportablesService {
                 .filter(c -> c.clave().equals(clave))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException("No existe el reporte " + claveReporte));
+
+        if (!tienePermiso(clave, rolesUsuario)) {
+            throw new AccessDeniedException(
+                    "El rol actual no tiene autorización para acceder al reporte " + clave);
+        }
 
         LocalDate hoy = LocalDate.now(ReportesConsultasRepository.ZONA_MEXICO);
         LocalDate fechaDesde = desde != null ? desde : hoy.withDayOfMonth(1);
@@ -232,5 +280,23 @@ public class ReportesExportablesService {
                 columnas,
                 filas,
                 ReporteTabular.LEYENDA_OFICIAL);
+    }
+
+    private static boolean tienePermiso(String claveReporte, Set<String> rolesNormalizados) {
+        Set<String> permitidos = PERMISOS_POR_REPORTE.getOrDefault(claveReporte, Set.of());
+        return rolesNormalizados.stream().anyMatch(permitidos::contains);
+    }
+
+    private static Set<String> normalizarRoles(Collection<String> roles) {
+        if (roles == null || roles.isEmpty()) {
+            return Set.of();
+        }
+        return roles.stream()
+                .filter(r -> r != null && !r.isBlank())
+                .map(r -> {
+                    String limpio = r.trim().toUpperCase(Locale.ROOT);
+                    return limpio.startsWith("ROLE_") ? limpio.substring(5) : limpio;
+                })
+                .collect(Collectors.toSet());
     }
 }

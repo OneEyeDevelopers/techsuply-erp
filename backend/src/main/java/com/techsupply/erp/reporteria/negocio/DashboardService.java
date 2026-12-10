@@ -75,8 +75,10 @@ public class DashboardService {
 
     private List<KpiDashboardDto> indicadoresDireccion(LocalDate desde, LocalDate hasta) {
         List<KpiDashboardDto> kpis = new ArrayList<>();
-        kpis.add(KpiDashboardDto.moneda("ventasFacturadas", "Ventas facturadas del periodo",
-                consultas.sumarFacturasEmitidas(desde, hasta), "VENTAS"));
+        kpis.add(KpiDashboardDto.moneda("ventasNetas", "Ventas netas del periodo (sin IVA)",
+                consultas.sumarVentasNetasFacturadas(desde, hasta), "VENTAS"));
+        kpis.add(KpiDashboardDto.moneda("totalFacturado", "Total facturado (con IVA)",
+                consultas.sumarTotalFacturadoConImpuestos(desde, hasta), "VENTAS"));
         kpis.add(KpiDashboardDto.moneda("cobranzaRealizada", "Cobranza realizada del periodo",
                 consultas.sumarCobranza(desde, hasta), "FINANZAS"));
         kpis.add(KpiDashboardDto.moneda("utilidadNeta", "Utilidad neta contable",
@@ -96,8 +98,10 @@ public class DashboardService {
         List<KpiDashboardDto> kpis = new ArrayList<>();
         kpis.add(KpiDashboardDto.moneda("efectivoDisponible", "Efectivo en bancos y caja",
                 consultas.calcularSaldoEfectivoBancos(hasta), "TESORERIA"));
-        kpis.add(KpiDashboardDto.moneda("ventasFacturadas", "Ingresos facturados del periodo",
-                consultas.sumarFacturasEmitidas(desde, hasta), "INGRESOS"));
+        kpis.add(KpiDashboardDto.moneda("ventasNetas", "Ventas netas del periodo (sin IVA)",
+                consultas.sumarVentasNetasFacturadas(desde, hasta), "INGRESOS"));
+        kpis.add(KpiDashboardDto.moneda("totalFacturado", "Total facturado (con IVA)",
+                consultas.sumarTotalFacturadoConImpuestos(desde, hasta), "INGRESOS"));
         kpis.add(KpiDashboardDto.moneda("carteraPorCobrar", "Saldo por cobrar a clientes",
                 consultas.sumarCarteraPorCobrarTotal(), "CXC"));
         kpis.add(KpiDashboardDto.moneda("carteraVencida", "Cartera vencida",
@@ -113,8 +117,10 @@ public class DashboardService {
 
     private List<KpiDashboardDto> indicadoresVentas(LocalDate desde, LocalDate hasta) {
         List<KpiDashboardDto> kpis = new ArrayList<>();
-        kpis.add(KpiDashboardDto.moneda("ventasFacturadas", "Ventas facturadas del periodo",
-                consultas.sumarFacturasEmitidas(desde, hasta), "VENTAS"));
+        kpis.add(KpiDashboardDto.moneda("ventasNetas", "Ventas netas del periodo (sin IVA)",
+                consultas.sumarVentasNetasFacturadas(desde, hasta), "VENTAS"));
+        kpis.add(KpiDashboardDto.moneda("totalFacturado", "Total facturado (con IVA)",
+                consultas.sumarTotalFacturadoConImpuestos(desde, hasta), "VENTAS"));
         kpis.add(KpiDashboardDto.conteo("facturasEmitidas", "Facturas emitidas",
                 consultas.contarFacturasEmitidas(desde, hasta), "VENTAS"));
         kpis.add(KpiDashboardDto.moneda("cobranzaRealizada", "Cobranza del periodo",
@@ -171,8 +177,8 @@ public class DashboardService {
                 consultas.contarEventosAuditoria(desde, hasta), "AUDITORIA"));
         kpis.add(KpiDashboardDto.conteo("asientosPeriodo", "Asientos contables del periodo",
                 consultas.contarAsientosContables(desde, hasta), "CONTABILIDAD"));
-        kpis.add(KpiDashboardDto.moneda("ventasFacturadas", "Ventas facturadas conciliadas",
-                consultas.sumarFacturasEmitidas(desde, hasta), "VENTAS"));
+        kpis.add(KpiDashboardDto.moneda("ventasNetas", "Ventas netas conciliadas (sin IVA)",
+                consultas.sumarVentasNetasFacturadas(desde, hasta), "VENTAS"));
         kpis.add(KpiDashboardDto.conteo("alertasActivas", "Alertas operativas activas",
                 consultas.contarAlertasInventarioActivas(), "CONTROL_INTERNO"));
         return kpis;

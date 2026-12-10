@@ -20,6 +20,7 @@ import com.techsupply.erp.ventas.dominio.EstadoOrdenVenta;
 import com.techsupply.erp.ventas.dominio.OrdenVenta;
 import com.techsupply.erp.ventas.dominio.Remision;
 import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -70,17 +71,20 @@ public class RemisionService {
                 "La orden no tiene partidas para remitir");
 
         Long usuarioId = usuarioActual.id();
+        Long almacenId = orden.getAlmacen().getId();
         String folio = generadorSecuencias.generarFolio("REMISION", "REM");
         Remision remision = new Remision(folio, orden, orden.getAlmacen());
 
         for (DetalleOV detalleOv : orden.getDetalles()) {
+            BigDecimal costoConsultado = inventarioApi.consultarCostoPromedio(
+                    detalleOv.getProducto().getId(), almacenId);
+            BigDecimal costoPromedio = costoConsultado != null ? costoConsultado : BigDecimal.ZERO;
             remision.agregarDetalle(new DetalleRemision(
-                    detalleOv, detalleOv.getCantidad(), detalleOv.getPrecioUnitario()));
+                    detalleOv, detalleOv.getCantidad(), costoPromedio));
         }
 
         Remision guardada = remisionRepository.save(remision);
 
-        Long almacenId = orden.getAlmacen().getId();
         for (DetalleRemision detalle : guardada.getDetalles()) {
             inventarioApi.registrarSalidaVenta(
                     detalle.getDetalleOV().getProducto().getId(),

@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -40,9 +43,9 @@ public class ReportesController {
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Listar catálogo de reportes REP-01 a REP-16")
-    public List<CatalogoReporteDto> catalogo() {
-        return reportesService.listarCatalogo();
+    @Operation(summary = "Listar catálogo de reportes autorizados para el rol actual")
+    public List<CatalogoReporteDto> catalogo(Authentication authentication) {
+        return reportesService.listarCatalogo(extraerRoles(authentication));
     }
 
     @GetMapping("/{clave}")
@@ -53,7 +56,8 @@ public class ReportesController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             Authentication authentication) {
-        return reportesService.generar(clave, desde, hasta, resolverIdentidad(authentication));
+        return reportesService.generar(
+                clave, desde, hasta, resolverIdentidad(authentication), extraerRoles(authentication));
     }
 
     @GetMapping("/{clave}/exportar")
@@ -67,7 +71,7 @@ public class ReportesController {
             Authentication authentication) {
         String fmt = formato.trim().toUpperCase(Locale.ROOT);
         byte[] contenido = reportesService.exportar(
-                clave, fmt, desde, hasta, resolverIdentidad(authentication));
+                clave, fmt, desde, hasta, resolverIdentidad(authentication), extraerRoles(authentication));
 
         boolean esPdf = "PDF".equals(fmt);
         MediaType mediaType = esPdf
@@ -80,6 +84,15 @@ public class ReportesController {
         headers.setContentType(mediaType);
         headers.setContentDisposition(ContentDisposition.attachment().filename(nombreArchivo).build());
         return ResponseEntity.ok().headers(headers).body(contenido);
+    }
+
+    private static Set<String> extraerRoles(Authentication auth) {
+        if (auth == null || auth.getAuthorities() == null) {
+            return Set.of();
+        }
+        return auth.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toSet());
     }
 
     private String resolverIdentidad(Authentication auth) {

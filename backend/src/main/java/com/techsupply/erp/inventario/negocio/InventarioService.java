@@ -93,6 +93,15 @@ public class InventarioService implements InventarioApi {
 
     @Override
     @Transactional(readOnly = true)
+    public BigDecimal consultarCostoPromedio(Long productoId, Long almacenId) {
+        validarReferencia(productoId, almacenId);
+        return existencias.findByProductoIdAndAlmacenId(productoId, almacenId)
+                .map(Existencia::getCostoPromedio)
+                .orElse(BigDecimal.ZERO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public int consultarDisponibilidadTotal(Long productoId) {
         validarProducto(productoId);
         return existencias.findAllByProductoId(productoId).stream()

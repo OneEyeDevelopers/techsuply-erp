@@ -19,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AnalisisFinancieroService {
 
-    public static final BigDecimal UMBRAL_ABC_PCT = new BigDecimal("15.00");
-
     private final AnalisisFinancieroRepository analisisRepository;
     private final InventarioApi inventarioApi;
     private final ValidadorNegocio validador;
@@ -33,6 +31,7 @@ public class AnalisisFinancieroService {
         this.validador = validador;
     }
 
+    /** RF-042: Rentabilidad por cliente (ingresos netos menos costo de ventas). */
     @Transactional(readOnly = true)
     public List<RentabilidadClienteDto> rentabilidadPorCliente(LocalDate desde, LocalDate hasta) {
         LocalDate[] rango = resolverRango(desde, hasta);
@@ -54,6 +53,7 @@ public class AnalisisFinancieroService {
                 .toList();
     }
 
+    /** RF-043: Margen operativo del periodo (utilidad operativa sobre ventas netas). */
     @Transactional(readOnly = true)
     public MargenOperativoDto margenOperativo(LocalDate desde, LocalDate hasta) {
         LocalDate[] rango = resolverRango(desde, hasta);
@@ -78,6 +78,7 @@ public class AnalisisFinancieroService {
                 margenOperativoPct);
     }
 
+    /** RF-041: Clasificación ABC reutilizando InventarioApi (RF-018). */
     @Transactional(readOnly = true)
     public ResumenAbcReporteDto reporteAbc() {
         List<AnalisisAbcDto> items = inventarioApi.analisisAbc();
@@ -92,7 +93,6 @@ public class AnalisisFinancieroService {
 
         return new ResumenAbcReporteDto(
                 consumoTotal,
-                UMBRAL_ABC_PCT,
                 items.size(),
                 claseA,
                 claseB,
