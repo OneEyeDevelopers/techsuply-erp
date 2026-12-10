@@ -1,6 +1,7 @@
 package com.techsupply.erp.inventario.api;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public interface InventarioApi {
 
@@ -16,6 +17,9 @@ public interface InventarioApi {
 
     /** Lectura contable de un ajuste aplicado (tipo, cantidad, costo y monto). */
     AjusteContableDto consultarAjuste(Long ajusteId);
+
+    /** Análisis ABC de productos según valor de consumo (reutilizable por reportería). */
+    List<AnalisisAbcDto> analisisAbc();
 
     void reservar(Long productoId, Long almacenId, int cantidad);
 
