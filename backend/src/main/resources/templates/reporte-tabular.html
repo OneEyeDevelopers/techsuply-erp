@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8" />
+<style>
+  @page { size: letter landscape; margin: 14mm; }
+  body {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    color: #2b2738;
+    font-size: 10px;
+    margin: 0;
+  }
+  .cabecera { border-bottom: 3px solid #4c1d95; padding-bottom: 8px; margin-bottom: 12px; }
+  .cabecera h1 { margin: 0; color: #4c1d95; font-size: 16px; letter-spacing: 0.5px; }
+  .cabecera .subtitulo { color: #6d6a7c; margin: 2px 0 0; font-size: 9px; }
+  .meta { width: 100%; margin-bottom: 12px; border-collapse: collapse; background: #f8f6fc; }
+  .meta td { padding: 5px 8px; border: 1px solid #e8e3f2; font-size: 9px; }
+  .meta .etiqueta { font-weight: bold; color: #4c1d95; width: 130px; }
+  table.tabla { width: 100%; border-collapse: collapse; }
+  table.tabla th {
+    background: #f3eefc; color: #5b21b6; text-transform: uppercase;
+    font-size: 8.5px; letter-spacing: 0.05em; padding: 6px 7px; text-align: left;
+    border-bottom: 1px solid #d8cef0;
+  }
+  table.tabla td { padding: 5px 7px; border-bottom: 1px solid #ebe7f5; }
+  .pie {
+    margin-top: 16px; padding-top: 8px; border-top: 1px solid #d8cef0;
+    color: #5b21b6; font-weight: bold; font-size: 9.5px; text-align: center;
+  }
+</style>
+</head>
+<body>
+  <div class="cabecera">
+    <h1 th:text="${clave + ' - ' + titulo}">REP-01 - Reporte</h1>
+    <p class="subtitulo">TechSupply Solutions · Sistema ERP Modular</p>
+  </div>
+
+  <table class="meta">
+    <tr>
+      <td class="etiqueta">Fecha de generación</td>
+      <td th:text="${fechaGeneracion}">10/12/2026 00:00</td>
+      <td class="etiqueta">Usuario solicitante</td>
+      <td th:text="${usuario}">usuario@techsupply.com</td>
+    </tr>
+    <tr>
+      <td class="etiqueta">Parámetros</td>
+      <td colspan="3" th:text="${parametrosTexto}">desde=2026-12-01, hasta=2026-12-31</td>
+    </tr>
+  </table>
+
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th th:each="col : ${columnas}" th:text="${col}">Columna</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="fila : ${filas}">
+        <td th:each="celda : ${fila}" th:text="${celda}">Valor</td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(filas)}">
+        <td th:attr="colspan=${#lists.size(columnas)}">Sin registros para los parámetros seleccionados.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="pie" th:text="${leyenda}">Documento interno sin validez fiscal</p>
+</body>
+</html>
