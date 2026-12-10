@@ -50,4 +50,5 @@ public class PartidaAsiento {
     public BigDecimal getDebe() { return debe; }
     public BigDecimal getHaber() { return haber; }
     public CuentaContable getCuenta() { return cuenta; }
+    public Asiento getAsiento() { return asiento; }
 }

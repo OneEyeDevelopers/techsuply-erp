@@ -13,5 +13,7 @@ public interface AsientoRepository extends JpaRepository<Asiento, Long>, JpaSpec
 
     Optional<Asiento> findFirstByOrigenTipoAndOrigenId(OrigenAsiento origenTipo, Long origenId);
 
+    List<Asiento> findByOrigenTipoAndOrigenIdOrderByFechaAscIdAsc(OrigenAsiento origenTipo, Long origenId);
+
     List<Asiento> findByPeriodo_IdOrderByFechaAscIdAsc(Long periodoId);
 }
