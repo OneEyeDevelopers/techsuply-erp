@@ -74,6 +74,20 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/inventario/inventario.component').then((m) => m.InventarioComponent),
       },
+      {
+        path: 'contabilidad',
+        loadComponent: () =>
+          import('./features/contabilidad/contabilidad.component').then(
+            (m) => m.ContabilidadComponent,
+          ),
+      },
+      {
+        path: 'dashboards-reporteria',
+        loadComponent: () =>
+          import('./features/reporteria/dashboards-reporteria.component').then(
+            (m) => m.DashboardsReporteriaComponent,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
