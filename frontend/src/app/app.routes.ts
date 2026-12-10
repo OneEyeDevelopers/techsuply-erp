@@ -70,6 +70,11 @@ export const routes: Routes = [
           import('./features/ventas/ordenes-venta.component').then((m) => m.OrdenesVentaComponent),
       },
       {
+        path: 'facturas',
+        loadComponent: () =>
+          import('./features/ventas/facturas.component').then((m) => m.FacturasComponent),
+      },
+      {
         path: 'inventario',
         loadComponent: () =>
           import('./features/inventario/inventario.component').then((m) => m.InventarioComponent),

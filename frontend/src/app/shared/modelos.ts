@@ -430,3 +430,42 @@ export interface RemisionVenta {
   ordenVentaId: number;
   almacenId: number;
 }
+
+
+export type EstadoFactura = 'PENDIENTE' | 'PARCIAL' | 'PAGADA' | 'VENCIDA' | 'CANCELADA';
+export type MedioPago = 'TRANSFERENCIA' | 'CHEQUE' | 'EFECTIVO' | 'TARJETA';
+
+export interface PagoFactura {
+  id: number;
+  facturaId: number;
+  monto: number;
+  fecha: string;
+  medio: MedioPago;
+  referencia: string | null;
+  registradoPorUsuarioId: number;
+}
+
+export interface FacturaVenta {
+  id: number;
+  numero: string;
+  remisionId: number;
+  remisionNumero: string;
+  ordenVentaId: number;
+  ordenVentaNumero: string;
+  clienteId: number;
+  clienteNombre: string;
+  fecha: string;
+  fechaVencimiento: string;
+  montoBase: number;
+  impuestos: number;
+  total: number;
+  saldo: number;
+  estado: EstadoFactura;
+  pagos: PagoFactura[];
+}
+
+export interface RegistrarPagoInput {
+  monto: number;
+  medio: MedioPago;
+  referencia?: string | null;
+}
