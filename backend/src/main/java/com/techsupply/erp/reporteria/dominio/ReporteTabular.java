@@ -1,8 +1,9 @@
 package com.techsupply.erp.reporteria.dominio;
 
-import java.util.LinkedHashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 public record ReporteTabular(
@@ -24,7 +25,9 @@ public record ReporteTabular(
                 || columnas == null || columnas.isEmpty() || filas == null) {
             throw new IllegalArgumentException("Metadatos o estructura del reporte incompletos");
         }
-        parametros = parametros == null ? Map.of() : Map.copyOf(new LinkedHashMap<>(parametros));
+        parametros = parametros == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new TreeMap<>(parametros));
         columnas = List.copyOf(columnas);
         filas = filas.stream().map(List::copyOf).toList();
         leyenda = (leyenda == null || leyenda.isBlank()) ? LEYENDA_OFICIAL : leyenda;
@@ -40,7 +43,7 @@ public record ReporteTabular(
     }
 
     public Map<String, Object> aModeloPlantilla() {
-        Map<String, Object> modelo = new LinkedHashMap<>();
+        Map<String, Object> modelo = new TreeMap<>();
         modelo.put("clave", clave);
         modelo.put("titulo", titulo);
         modelo.put("fechaGeneracion", fechaGeneracion);
