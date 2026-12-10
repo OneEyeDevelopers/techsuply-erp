@@ -1,7 +1,6 @@
 package com.techsupply.erp.contabilidad.datos;
 
 import com.techsupply.erp.contabilidad.dominio.PartidaAsiento;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -28,6 +27,21 @@ public interface PartidaAsientoRepository extends JpaRepository<PartidaAsiento, 
             @Param("hasta") LocalDate hasta);
 
     @Query("""
+            SELECT p
+            FROM PartidaAsiento p
+            JOIN FETCH p.asiento a
+            JOIN FETCH p.cuenta c
+            WHERE c.codigo = :codigoCuenta
+              AND a.fecha >= :desde
+              AND a.fecha <= :hasta
+            ORDER BY a.fecha ASC, a.id ASC, p.linea ASC
+            """)
+    List<PartidaAsiento> listarMovimientosPorCodigoCuenta(
+            @Param("codigoCuenta") String codigoCuenta,
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta);
+
+    @Query("""
             SELECT COALESCE(SUM(p.debe), 0), COALESCE(SUM(p.haber), 0)
             FROM PartidaAsiento p
             JOIN p.asiento a
@@ -36,6 +50,17 @@ public interface PartidaAsientoRepository extends JpaRepository<PartidaAsiento, 
             """)
     List<Object[]> sumarAntesDeFecha(
             @Param("cuentaId") Long cuentaId,
+            @Param("desde") LocalDate desde);
+
+    @Query("""
+            SELECT COALESCE(SUM(p.debe), 0), COALESCE(SUM(p.haber), 0)
+            FROM PartidaAsiento p
+            JOIN p.asiento a
+            WHERE p.cuenta.codigo = :codigoCuenta
+              AND a.fecha < :desde
+            """)
+    List<Object[]> sumarAntesDeFechaPorCodigo(
+            @Param("codigoCuenta") String codigoCuenta,
             @Param("desde") LocalDate desde);
 
     @Query("""

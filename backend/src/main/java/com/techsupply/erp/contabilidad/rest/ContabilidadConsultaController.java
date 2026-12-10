@@ -3,9 +3,13 @@ package com.techsupply.erp.contabilidad.rest;
 import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
 import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
 import com.techsupply.erp.contabilidad.api.AsientoDto;
+import com.techsupply.erp.contabilidad.api.BalanceGeneralDto;
 import com.techsupply.erp.contabilidad.api.BalancePruebaDto;
+import com.techsupply.erp.contabilidad.api.EstadoResultadosDto;
+import com.techsupply.erp.contabilidad.api.FlujoCajaDto;
 import com.techsupply.erp.contabilidad.api.MayorGeneralDto;
 import com.techsupply.erp.contabilidad.negocio.ConsultaContableService;
+import com.techsupply.erp.contabilidad.negocio.EstadosFinancierosService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
@@ -23,13 +27,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/contabilidad")
-@Tag(name = "Consultas contables", description = "Asientos, trazabilidad, mayor general y balance de prueba (RF-030, RF-031, RF-034)")
+@Tag(name = "Consultas y reportes contables",
+        description = "Asientos, trazabilidad, mayor general, balance de prueba y estados financieros (RF-030 a RF-034)")
 public class ContabilidadConsultaController {
 
     private final ConsultaContableService consultaService;
+    private final EstadosFinancierosService estadosService;
 
-    public ContabilidadConsultaController(ConsultaContableService consultaService) {
+    public ContabilidadConsultaController(ConsultaContableService consultaService,
+            EstadosFinancierosService estadosService) {
         this.consultaService = consultaService;
+        this.estadosService = estadosService;
     }
 
     @GetMapping("/asientos")
@@ -92,5 +100,31 @@ public class ContabilidadConsultaController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return consultaService.consultarBalancePrueba(desde, hasta);
+    }
+
+    @GetMapping("/estado-resultados")
+    @PreAuthorize("hasAnyRole('ADMIN','CONTABILIDAD','FINANZAS','DIRECCION','AUDITOR')")
+    @Operation(summary = "Generar Estado de Resultados (RF-032 / RN-F08)")
+    public EstadoResultadosDto estadoResultados(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return estadosService.generarEstadoResultados(desde, hasta);
+    }
+
+    @GetMapping("/balance-general")
+    @PreAuthorize("hasAnyRole('ADMIN','CONTABILIDAD','FINANZAS','DIRECCION','AUDITOR')")
+    @Operation(summary = "Generar Balance General (RF-032 / RN-F09)")
+    public BalanceGeneralDto balanceGeneral(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaCorte) {
+        return estadosService.generarBalanceGeneral(fechaCorte);
+    }
+
+    @GetMapping("/flujo-caja")
+    @PreAuthorize("hasAnyRole('ADMIN','CONTABILIDAD','FINANZAS','DIRECCION','AUDITOR')")
+    @Operation(summary = "Generar Flujo de Caja por método directo (RF-032)")
+    public FlujoCajaDto flujoCaja(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return estadosService.generarFlujoCajaDirecto(desde, hasta);
     }
 }
