@@ -11,6 +11,8 @@ public interface AsientoRepository extends JpaRepository<Asiento, Long>, JpaSpec
 
     boolean existsByOrigenTipoAndOrigenId(OrigenAsiento origenTipo, Long origenId);
 
+    boolean existsByContraasientoDe_Id(Long asientoId);
+
     Optional<Asiento> findFirstByOrigenTipoAndOrigenId(OrigenAsiento origenTipo, Long origenId);
 
     List<Asiento> findByOrigenTipoAndOrigenIdOrderByFechaAscIdAsc(OrigenAsiento origenTipo, Long origenId);
