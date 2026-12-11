@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Dashboards por rol", description = "Indicadores ejecutivos y operativos por rol con caché de 60 s (RF-039)")
 public class DashboardController {
 
+    private static final java.util.List<String> PRIORIDAD_ROLES = java.util.List.of(
+            "DIRECCION", "ADMIN", "FINANZAS", "VENTAS", "COMPRAS", "LOGISTICA", "ALMACEN", "RRHH", "AUDITOR");
+
     private final DashboardService dashboardService;
     private final UsuarioActualService usuarioActual;
 
@@ -53,7 +56,11 @@ public class DashboardController {
             return auth.getAuthorities().stream()
                     .map(GrantedAuthority::getAuthority)
                     .filter(a -> a.startsWith("ROLE_"))
-                    .findFirst()
+                    .min(java.util.Comparator.comparingInt(r -> {
+                    String limpio = r.replaceFirst("^ROLE_", "");
+                    int idx = PRIORIDAD_ROLES.indexOf(limpio);
+                    return idx >= 0 ? idx : Integer.MAX_VALUE;
+                }))
                     .orElse("DIRECCION");
         }
         return rolSolicitado;
