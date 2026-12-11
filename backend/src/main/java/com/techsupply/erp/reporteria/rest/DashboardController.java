@@ -6,7 +6,11 @@ import com.techsupply.erp.reporteria.negocio.DashboardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -20,8 +24,9 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Dashboards por rol", description = "Indicadores ejecutivos y operativos por rol con caché de 60 s (RF-039)")
 public class DashboardController {
 
-    private static final java.util.List<String> PRIORIDAD_ROLES = java.util.List.of(
-            "DIRECCION", "ADMIN", "FINANZAS", "VENTAS", "COMPRAS", "LOGISTICA", "ALMACEN", "RRHH", "AUDITOR");
+    private static final List<String> PRIORIDAD_ROLES = List.of(
+            "DIRECCION", "ADMIN", "FINANZAS", "CONTABILIDAD", "VENTAS", "COMPRAS",
+            "LOGISTICA", "ALMACEN", "INVENTARIO", "RRHH", "AUDITOR");
 
     private final DashboardService dashboardService;
     private final UsuarioActualService usuarioActual;
@@ -45,24 +50,26 @@ public class DashboardController {
         return dashboardService.consultarPorRol(rolEfectivo, desde, hasta);
     }
 
-    private static String resolverRolEfectivo(String rolSolicitado, Authentication auth) {
-        boolean esDireccionOAdmin = auth != null && auth.getAuthorities().stream()
+    static String resolverRolEfectivo(String rolSolicitado, Authentication auth) {
+        if (auth == null) {
+            throw new AccessDeniedException("Sin dashboard para este rol");
+        }
+        List<String> autoridades = auth.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
+                .toList();
+        boolean esDireccionOAdmin = autoridades.stream()
                 .anyMatch(a -> "ROLE_ADMIN".equals(a) || "ROLE_DIRECCION".equals(a));
         if (esDireccionOAdmin && rolSolicitado != null && !rolSolicitado.isBlank()) {
             return rolSolicitado;
         }
-        if (auth != null) {
-            return auth.getAuthorities().stream()
-                    .map(GrantedAuthority::getAuthority)
-                    .filter(a -> a.startsWith("ROLE_"))
-                    .min(java.util.Comparator.comparingInt(r -> {
-                    String limpio = r.replaceFirst("^ROLE_", "");
-                    int idx = PRIORIDAD_ROLES.indexOf(limpio);
-                    return idx >= 0 ? idx : Integer.MAX_VALUE;
-                }))
-                    .orElse("DIRECCION");
-        }
-        return rolSolicitado;
+        return elegirRolPrincipal(autoridades);
+    }
+
+    static String elegirRolPrincipal(Collection<String> autoridades) {
+        return autoridades.stream()
+                .map(a -> a.replaceFirst("^ROLE_", ""))
+                .filter(PRIORIDAD_ROLES::contains)
+                .min(Comparator.comparingInt(PRIORIDAD_ROLES::indexOf))
+                .orElseThrow(() -> new AccessDeniedException("Sin dashboard para este rol"));
     }
 }
