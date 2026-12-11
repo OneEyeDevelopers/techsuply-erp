@@ -43,7 +43,7 @@ public class FacturaController {
 
     @PostMapping("/desde-remision/{remisionId}")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN', 'FINANZAS', 'VENTAS')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FINANZAS')")
     public FacturaDto emitirDesdeRemision(@PathVariable Long remisionId) {
         return facturaService.emitirDesdeRemision(remisionId);
     }

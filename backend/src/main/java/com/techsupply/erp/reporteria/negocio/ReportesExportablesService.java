@@ -31,7 +31,7 @@ public class ReportesExportablesService {
     private static final Map<String, Set<String>> PERMISOS_POR_REPORTE = Map.ofEntries(
             Map.entry("REP-01", Set.of("ADMIN", "DIRECCION", "VENTAS", "FINANZAS", "AUDITOR")),
             Map.entry("REP-02", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "VENTAS", "AUDITOR")),
-            Map.entry("REP-03", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "COMPRAS", "FINANZAS", "AUDITOR")),
+            Map.entry("REP-03", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "LOGISTICA", "COMPRAS", "FINANZAS", "AUDITOR")),
             Map.entry("REP-04", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
             Map.entry("REP-05", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
             Map.entry("REP-06", Set.of("ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
@@ -40,10 +40,10 @@ public class ReportesExportablesService {
             Map.entry("REP-09", Set.of("ADMIN", "DIRECCION", "COMPRAS", "FINANZAS", "AUDITOR")),
             Map.entry("REP-10", Set.of("ADMIN", "DIRECCION", "VENTAS", "ALMACEN", "FINANZAS", "AUDITOR")),
             Map.entry("REP-11", Set.of("ADMIN", "DIRECCION", "VENTAS", "AUDITOR")),
-            Map.entry("REP-12", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
-            Map.entry("REP-13", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "COMPRAS", "AUDITOR")),
-            Map.entry("REP-14", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "AUDITOR")),
-            Map.entry("REP-15", Set.of("DIRECCION", "RH")),
+            Map.entry("REP-12", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "LOGISTICA", "FINANZAS", "CONTABILIDAD", "AUDITOR")),
+            Map.entry("REP-13", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "LOGISTICA", "COMPRAS", "AUDITOR")),
+            Map.entry("REP-14", Set.of("ADMIN", "DIRECCION", "INVENTARIO", "ALMACEN", "LOGISTICA", "AUDITOR")),
+            Map.entry("REP-15", Set.of("DIRECCION", "RRHH")),
             Map.entry("REP-16", Set.of("ADMIN", "DIRECCION", "AUDITOR")));
 
     private static final List<CatalogoReporteDto> CATALOGO = List.of(
@@ -75,7 +75,7 @@ public class ReportesExportablesService {
                     "Productos con stock bajo, agotado o próximo a caducar", false),
             new CatalogoReporteDto("REP-14", "Movimientos de inventario del periodo", "INVENTARIO",
                     "Resumen de entradas, salidas y ajustes de almacén", false),
-            new CatalogoReporteDto("REP-15", "Nómina por departamento", "RH",
+            new CatalogoReporteDto("REP-15", "Nómina por departamento", "RRHH",
                     "Percepciones, deducciones y neto pagado por área organizacional", false),
             new CatalogoReporteDto("REP-16", "Bitácora de auditoría del periodo", "AUDITORIA",
                     "Resumen de eventos auditados por entidad y tipo de acción", false));

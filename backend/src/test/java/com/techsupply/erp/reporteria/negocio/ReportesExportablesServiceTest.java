@@ -78,6 +78,14 @@ class ReportesExportablesServiceTest {
                 () -> service.generar("REP-15", desde, hasta, "admin", Set.of("ADMIN")));
         assertThrows(AccessDeniedException.class,
                 () -> service.exportar("REP-16", "CSV", desde, hasta, "finanzas", Set.of("FINANZAS")));
+
+        var catRrhh = service.listarCatalogo(Set.of("ROLE_RRHH"));
+        assertEquals(1, catRrhh.size());
+        assertEquals("REP-15", catRrhh.get(0).clave());
+
+        var catLogistica = service.listarCatalogo(Set.of("ROLE_LOGISTICA")).stream()
+                .map(c -> c.clave()).toList();
+        assertEquals(List.of("REP-03", "REP-12", "REP-13", "REP-14"), catLogistica);
     }
 
     @Test

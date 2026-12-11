@@ -214,6 +214,11 @@ public class EscuchaContabilidad {
         require(evento);
     }
 
+    /**
+     * Resuelve el usuario autenticado en el contexto HTTP actual; cuando el evento
+     * proviene de un proceso automático o tarea programada sin sesión activa, utiliza
+     * la cuenta técnica de sistema (ID 1).
+     */
     private Long usuarioActualOFallback() {
         if (usuarioActual == null) {
             return 1L;

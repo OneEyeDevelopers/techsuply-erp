@@ -23,7 +23,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,17 +39,6 @@ public class FacturaService {
     private final PublicadorEventos publicadorEventos;
     private final ServicioAuditoria auditoria;
 
-    public FacturaService(FacturaRepository facturaRepository,
-            RemisionRepository remisionRepository,
-            OrdenVentaRepository ordenVentaRepository,
-            GeneradorSecuenciasService generadorSecuencias,
-            PublicadorEventos publicadorEventos,
-            ServicioAuditoria auditoria) {
-        this(facturaRepository, remisionRepository, ordenVentaRepository, null,
-                generadorSecuencias, publicadorEventos, auditoria);
-    }
-
-    @Autowired
     public FacturaService(FacturaRepository facturaRepository,
             RemisionRepository remisionRepository,
             OrdenVentaRepository ordenVentaRepository,
@@ -124,7 +112,7 @@ public class FacturaService {
     }
 
     private FacturaDto aDtoConPagosDesdeRepo(Factura f) {
-        List<Pago> pagos = (pagoRepository != null && f.getId() != null)
+        List<Pago> pagos = f.getId() != null
                 ? pagoRepository.findByFacturaIdOrderByFechaAscIdAsc(f.getId())
                 : List.of();
         return aDtoConPagos(f, pagos);

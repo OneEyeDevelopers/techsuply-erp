@@ -77,8 +77,9 @@ class FacturaYPagoServiceTest {
             return f;
         });
 
+        PagoRepository pagoRepo = mock(PagoRepository.class);
         FacturaService service = new FacturaService(
-                facturaRepo, remisionRepo, ordenRepo, secuencias, eventos, auditoria);
+                facturaRepo, remisionRepo, ordenRepo, pagoRepo, secuencias, eventos, auditoria);
 
         var dto = service.emitirDesdeRemision(7L);
 

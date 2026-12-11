@@ -18,7 +18,7 @@ public class DashboardService {
 
     private static final Set<String> ROLES_SOPORTADOS = Set.of(
             "ADMIN", "DIRECCION", "FINANZAS", "CONTABILIDAD",
-            "VENTAS", "COMPRAS", "ALMACEN", "INVENTARIO", "RH", "AUDITOR");
+            "VENTAS", "COMPRAS", "ALMACEN", "INVENTARIO", "LOGISTICA", "RRHH", "AUDITOR");
 
     private final DashboardConsultasRepository consultas;
     private final DashboardCache cache;
@@ -65,8 +65,8 @@ public class DashboardService {
             case "FINANZAS", "CONTABILIDAD" -> indicadoresFinanzas(desde, hasta);
             case "VENTAS" -> indicadoresVentas(desde, hasta);
             case "COMPRAS" -> indicadoresCompras(desde, hasta);
-            case "ALMACEN", "INVENTARIO" -> indicadoresInventario(desde, hasta);
-            case "RH" -> indicadoresRh(desde, hasta);
+            case "ALMACEN", "INVENTARIO", "LOGISTICA" -> indicadoresInventario(desde, hasta);
+            case "RRHH" -> indicadoresRh(desde, hasta);
             case "AUDITOR" -> indicadoresAuditor(desde, hasta);
             default -> List.of();
         };

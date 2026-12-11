@@ -39,7 +39,7 @@ const ETIQUETAS_ESTADO: Record<string, string> = {
         <p>Emisión de facturas desde remisión, control de cartera por vencer y registro de abonos</p>
       </div>
 
-      @if (auth.tieneAlgunRol(['ADMIN', 'FINANZAS', 'VENTAS'])) {
+      @if (auth.tieneAlgunRol(['ADMIN', 'FINANZAS'])) {
         <div class="emision-rapida">
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-remision">
             <mat-label>ID Remisión</mat-label>

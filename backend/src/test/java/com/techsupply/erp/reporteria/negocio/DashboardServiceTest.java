@@ -68,6 +68,17 @@ class DashboardServiceTest {
         assertEquals(sumaBasesFacturas, kpisVentas.get("ventasNetas").valor());
         assertEquals(totalConIva, kpisVentas.get("totalFacturado").valor());
 
+        when(consultas.contarEmpleadosActivos()).thenReturn(24L);
+        when(consultas.sumarNominaNetaPeriodo(desde, hasta)).thenReturn(new BigDecimal("180000.00"));
+
+        var dashRrhh = service.consultarPorRol("RRHH", desde, hasta);
+        assertEquals("RRHH", dashRrhh.rol());
+        assertEquals(2, dashRrhh.indicadores().size());
+
+        var dashLogistica = service.consultarPorRol("LOGISTICA", desde, hasta);
+        assertEquals("LOGISTICA", dashLogistica.rol());
+        assertEquals(4, dashLogistica.indicadores().size());
+
         var dashAlmacen = service.consultarPorRol("ALMACEN", desde, hasta);
         assertEquals("ALMACEN", dashAlmacen.rol());
         Map<String, KpiDashboardDto> kpisAlmacen = dashAlmacen.indicadores().stream()
