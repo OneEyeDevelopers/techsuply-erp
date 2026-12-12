@@ -60,4 +60,19 @@ public class CuentaContable {
 
     public Long getId() { return id; }
     public boolean isActiva() { return activa; }
+
+    public String getCodigo() { return codigo; }
+    public String getNombre() { return nombre; }
+    public TipoCuenta getTipo() { return tipo; }
+    public Naturaleza getNaturaleza() { return naturaleza; }
+    public int getNivel() { return nivel; }
+    public CuentaContable getPadre() { return padre; }
+
+    public void desactivar() {
+        this.activa = false;
+    }
+
+    public void activar() {
+        this.activa = true;
+    }
 }

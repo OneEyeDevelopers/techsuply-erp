@@ -316,6 +316,18 @@ export class LayoutComponent {
       ruta: '/inventario', icono: 'stacked_bar_chart', nombre: 'Inventario',
       roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'VENTAS', 'DIRECCION', 'LOGISTICA', 'AUDITOR', 'FINANZAS'],
     },
+    {
+      ruta: '/facturas', icono: 'receipt_long', nombre: 'Facturas y cobros',
+      roles: ['ADMIN', 'FINANZAS', 'VENTAS', 'DIRECCION', 'AUDITOR'],
+    },
+    {
+      ruta: '/contabilidad', icono: 'account_balance', nombre: 'Contabilidad',
+      roles: ['ADMIN', 'FINANZAS', 'DIRECCION', 'AUDITOR'],
+    },
+    {
+      ruta: '/dashboards-reporteria', icono: 'insights', nombre: 'Dashboards y Reportes',
+      roles: ['ADMIN', 'DIRECCION', 'FINANZAS', 'VENTAS', 'COMPRAS', 'ALMACEN', 'AUDITOR'],
+    },
   ];
 
   opcionesVisibles(opciones: OpcionMenu[]): OpcionMenu[] {

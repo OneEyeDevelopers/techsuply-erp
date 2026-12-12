@@ -64,4 +64,10 @@ public class PeriodoContable {
     }
 
     public EstadoPeriodo getEstado() { return estado; }
+
+    public Long getId() { return id; }
+    public int getAnio() { return anio; }
+    public int getMes() { return mes; }
+    public com.techsupply.erp.seguridad.dominio.Usuario getCerradoPor() { return cerradoPor; }
+    public Instant getFechaCierre() { return fechaCierre; }
 }

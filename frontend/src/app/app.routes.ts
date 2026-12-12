@@ -70,9 +70,28 @@ export const routes: Routes = [
           import('./features/ventas/ordenes-venta.component').then((m) => m.OrdenesVentaComponent),
       },
       {
+        path: 'facturas',
+        loadComponent: () =>
+          import('./features/ventas/facturas.component').then((m) => m.FacturasComponent),
+      },
+      {
         path: 'inventario',
         loadComponent: () =>
           import('./features/inventario/inventario.component').then((m) => m.InventarioComponent),
+      },
+      {
+        path: 'contabilidad',
+        loadComponent: () =>
+          import('./features/contabilidad/contabilidad.component').then(
+            (m) => m.ContabilidadComponent,
+          ),
+      },
+      {
+        path: 'dashboards-reporteria',
+        loadComponent: () =>
+          import('./features/reporteria/dashboards-reporteria.component').then(
+            (m) => m.DashboardsReporteriaComponent,
+          ),
       },
     ],
   },
