@@ -15,7 +15,7 @@ class ValidadorCreditoTest {
     private final ValidadorCredito validador = new ValidadorCredito();
 
     @Test
-    @DisplayName("Calcula el crédito disponible descontando comprometido y facturado")
+    @DisplayName("CA-025-2: Calcula el crédito disponible descontando comprometido y facturado")
     void calculaCreditoDisponible() {
         var estado = validador.calcularEstadoCredito(
                 clienteActivo(new BigDecimal("10000.00")),
@@ -40,7 +40,7 @@ class ValidadorCreditoTest {
     }
 
     @Test
-    @DisplayName("Caso límite excedido: rechaza cuando el monto supera por un centavo el disponible")
+    @DisplayName("CA-025-1: Caso límite excedido: rechaza cuando el monto supera por un centavo el disponible")
     void rechazaMontoExcedido() {
         assertThrows(ExcepcionValidacion.class, () -> validador.validar(
                 clienteActivo(new BigDecimal("5000.00")),

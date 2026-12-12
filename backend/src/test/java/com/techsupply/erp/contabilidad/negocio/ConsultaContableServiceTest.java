@@ -61,7 +61,7 @@ class ConsultaContableServiceTest {
     }
 
     @Test
-    @DisplayName("RF-028: Alta y baja lógica de cuenta contable con auditoría")
+    @DisplayName("RF-028 / CA-028-1: Alta y baja lógica de cuenta contable con auditoría")
     void altaYBajaDeCuentaContable() {
         when(cuentaRepository.findByCodigo("1105")).thenReturn(Optional.empty());
         when(cuentaRepository.save(any())).thenAnswer(inv -> {
@@ -87,7 +87,7 @@ class ConsultaContableServiceTest {
     }
 
     @Test
-    @DisplayName("RF-030 y RF-034: Mayor general calcula saldo inicial, saldo corrido y trazabilidad con documento")
+    @DisplayName("RF-030 / RF-034 / CA-030-1 / CA-034-1 / CA-034-2: Mayor general calcula saldo inicial, saldo corrido y trazabilidad con documento")
     void mayorGeneralYTrazabilidadDocumento() {
         CuentaContable bancos = cuenta(1L, "1101", "Bancos y caja", TipoCuenta.ACTIVO, Naturaleza.DEUDORA);
         CuentaContable clientes = cuenta(2L, "1102", "Clientes", TipoCuenta.ACTIVO, Naturaleza.DEUDORA);
@@ -125,7 +125,7 @@ class ConsultaContableServiceTest {
     }
 
     @Test
-    @DisplayName("RF-031 / CA-031-1 y CA-031-2: Balance de prueba cuadra sumas iguales en menos de 2 segundos")
+    @DisplayName("RF-031 / CA-031-1 / CA-031-2: Balance de prueba cuadra sumas iguales en menos de 2 segundos")
     void balanceDePruebaCuadradoEnMenosDeDosSegundos() {
         CuentaContable bancos = cuenta(1L, "1101", "Bancos y caja", TipoCuenta.ACTIVO, Naturaleza.DEUDORA);
         CuentaContable ventas = cuenta(8L, "4101", "Ventas", TipoCuenta.INGRESOS, Naturaleza.ACREEDORA);

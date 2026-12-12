@@ -85,7 +85,7 @@ class OrdenVentaServiceTest {
     }
 
     @Test
-    @DisplayName("Convierte cotización VIGENTE en OrdenVenta BORRADOR con folio OV y vínculo")
+    @DisplayName("CA-020-1: Convierte cotización VIGENTE en OrdenVenta BORRADOR con folio OV y vínculo")
     void convierteCotizacionVigenteEnOrden() {
         Cotizacion cotizacion = cotizacionVigente(15L);
         when(cotizacionRepository.findById(15L)).thenReturn(Optional.of(cotizacion));
@@ -111,7 +111,7 @@ class OrdenVentaServiceTest {
     }
 
     @Test
-    @DisplayName("Confirmar orden valida crédito, reserva stock en InventarioApi y publica OrdenConfirmada")
+    @DisplayName("CA-021-1: Confirmar orden valida crédito, reserva stock en InventarioApi y publica OrdenConfirmada")
     void confirmarOrdenValidaCreditoReservaStockYPublicaEvento() {
         OrdenVenta orden = ordenEnBorrador(42L, 1L, 3L, 10L, 4);
         when(ordenVentaRepository.findById(42L)).thenReturn(Optional.of(orden));
@@ -128,7 +128,7 @@ class OrdenVentaServiceTest {
     }
 
     @Test
-    @DisplayName("Confirmar orden no reserva stock ni publica evento si el crédito es insuficiente")
+    @DisplayName("CA-025-1: Confirmar orden no reserva stock ni publica evento si el crédito es insuficiente")
     void confirmarFallaSiCreditoInsuficiente() {
         OrdenVenta orden = ordenEnBorrador(42L, 1L, 3L, 10L, 4);
         when(ordenVentaRepository.findById(42L)).thenReturn(Optional.of(orden));
@@ -143,7 +143,7 @@ class OrdenVentaServiceTest {
     }
 
     @Test
-    @DisplayName("Confirmar orden no cambia estado ni publica evento si InventarioApi rechaza la reserva")
+    @DisplayName("CA-022-1: Confirmar orden no cambia estado ni publica evento si InventarioApi rechaza la reserva")
     void confirmarFallaSiInventarioSinStock() {
         OrdenVenta orden = ordenEnBorrador(42L, 1L, 3L, 10L, 50);
         when(ordenVentaRepository.findById(42L)).thenReturn(Optional.of(orden));

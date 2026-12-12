@@ -6,11 +6,13 @@ import static org.mockito.Mockito.mock;
 
 import com.techsupply.erp.maestra.dominio.Empleado;
 import java.math.BigDecimal;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class ComisionPorPorcentajeTest {
 
     @Test
+    @DisplayName("CA-024.1-1: Calcula comision sobre ventas cobradas")
     void calculaComisionSobreVentasCobradas() {
         ComisionPorPorcentaje calculadora = new ComisionPorPorcentaje(new BigDecimal("3.5"));
         Empleado vendedor = mock(Empleado.class);

@@ -72,7 +72,7 @@ class AsientoManualYContraasientoTest {
     }
 
     @Test
-    @DisplayName("CA-029.1-1: Registra asiento manual balanceado en periodo abierto y audita")
+    @DisplayName("RF-029.1: Registra asiento manual balanceado en periodo abierto y audita")
     void registraAsientoManualBalanceado() {
         PeriodoContable dic = new PeriodoContable(2026, 12);
         asignarId(dic, 12L);
@@ -104,7 +104,7 @@ class AsientoManualYContraasientoTest {
     }
 
     @Test
-    @DisplayName("CA-029.1-2: Contraasiento invierte cargos y abonos y bloquea duplicados")
+    @DisplayName("RF-029.1: Contraasiento invierte cargos y abonos y bloquea duplicados")
     void generaContraasientoYBloqueaDuplicados() {
         PeriodoContable dic = new PeriodoContable(2026, 12);
         asignarId(dic, 12L);

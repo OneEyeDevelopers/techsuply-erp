@@ -43,7 +43,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class FacturaYPagoServiceTest {
 
     @Test
-    @DisplayName("CA-029-2: Emite factura desde remisión, marca orden FACTURADA y publica FacturaEmitida")
+    @DisplayName("RF-023: Emite factura desde remisión, marca orden FACTURADA y publica FacturaEmitida")
     void emiteFacturaDesdeRemisionYPublicaEvento() {
         FacturaRepository facturaRepo = mock(FacturaRepository.class);
         RemisionRepository remisionRepo = mock(RemisionRepository.class);
@@ -93,7 +93,7 @@ class FacturaYPagoServiceTest {
     }
 
     @Test
-    @DisplayName("CA-029-4: Registra pago parcial válido, rechaza exceso sobre saldo y publica PagoRegistrado")
+    @DisplayName("CA-025.1-1 / CA-025.1-2: Registra pago parcial válido, rechaza exceso sobre saldo y publica PagoRegistrado")
     void registraPagoYValidaSaldo() {
         FacturaRepository facturaRepo = mock(FacturaRepository.class);
         PagoRepository pagoRepo = mock(PagoRepository.class);

@@ -38,7 +38,7 @@ class DashboardServiceTest {
     }
 
     @Test
-    @DisplayName("CA-039-1 y CA-039-2 / RN-R02: Ventas netas concilia con suma de bases (sin IVA)")
+    @DisplayName("CA-039-1 / CA-039-2 / RN-R02: Ventas netas concilia con suma de bases (sin IVA)")
     void dashboardPorRolYConciliacionConBasesFacturadas() {
         LocalDate desde = LocalDate.of(2026, 12, 1);
         LocalDate hasta = LocalDate.of(2026, 12, 31);

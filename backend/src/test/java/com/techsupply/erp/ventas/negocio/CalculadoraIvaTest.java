@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class CalculadoraIvaTest {
@@ -11,6 +12,7 @@ class CalculadoraIvaTest {
     private final CalculadoraIva calculadora = new CalculadoraIva();
 
     @Test
+    @DisplayName("CA-024-1: Calcula iva con redondeo half up")
     void calculaIvaConRedondeoHalfUp() {
         BigDecimal resultado = calculadora.calcular(new BigDecimal("100.00"), new BigDecimal("16"));
         assertThat(resultado).isEqualByComparingTo("16.00");
