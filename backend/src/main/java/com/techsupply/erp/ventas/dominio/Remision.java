@@ -2,6 +2,7 @@ package com.techsupply.erp.ventas.dominio;
 
 import com.techsupply.erp.maestra.dominio.Almacen;
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -26,6 +27,8 @@ public class Remision {
     private OrdenVenta ordenVenta;
     private String numero;
     private Instant fecha;
+    @Column(name = "emitida_por_usuario_id", nullable = false)
+    private Long emitidaPorUsuarioId;
     @ManyToOne(optional = false)
     @JoinColumn(name = "almacen_id")
     private Almacen almacen;
@@ -39,13 +42,15 @@ public class Remision {
         this.id = id;
     }
 
-    public Remision(String numero, OrdenVenta ordenVenta, Almacen almacen) {
-        if (numero == null || numero.isBlank() || ordenVenta == null || almacen == null) {
+    public Remision(String numero, OrdenVenta ordenVenta, Almacen almacen, Long emitidaPorUsuarioId) {
+        if (numero == null || numero.isBlank() || ordenVenta == null || almacen == null
+                || emitidaPorUsuarioId == null) {
             throw new IllegalArgumentException("Datos de remisión incompletos");
         }
         this.numero = numero;
         this.ordenVenta = ordenVenta;
         this.almacen = almacen;
+        this.emitidaPorUsuarioId = emitidaPorUsuarioId;
         this.fecha = Instant.now();
     }
 
@@ -62,5 +67,6 @@ public class Remision {
     public String getNumero() { return numero; }
     public Instant getFecha() { return fecha; }
     public Almacen getAlmacen() { return almacen; }
+    public Long getEmitidaPorUsuarioId() { return emitidaPorUsuarioId; }
     public List<DetalleRemision> getDetalles() { return List.copyOf(detalles); }
 }

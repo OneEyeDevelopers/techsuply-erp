@@ -65,7 +65,7 @@ class FacturaYPagoServiceTest {
         orden.confirmar();
         orden.marcarRemitida();
 
-        Remision remision = new Remision("REM-000001", orden, almacen);
+        Remision remision = new Remision("REM-000001", orden, almacen, 1L);
         ReflectionTestUtils.setField(remision, "id", 7L);
 
         when(facturaRepo.findByRemisionId(7L)).thenReturn(Optional.empty());
@@ -163,14 +163,14 @@ class FacturaYPagoServiceTest {
         ov1.agregarDetalle(new DetalleOV(prod, 1, new BigDecimal("1000.00"), BigDecimal.ZERO, new BigDecimal("16.00")));
         ov1.confirmar();
         ov1.marcarRemitida();
-        Remision rem1 = new Remision("REM-000010", ov1, almacen);
+        Remision rem1 = new Remision("REM-000010", ov1, almacen, 1L);
         ReflectionTestUtils.setField(rem1, "id", 10L);
 
         OrdenVenta ov2 = new OrdenVenta("OV-000011", cliente, null, CanalVenta.values()[0], almacen, creador, null);
         ov2.agregarDetalle(new DetalleOV(prod, 2, new BigDecimal("1000.00"), BigDecimal.ZERO, new BigDecimal("16.00")));
         ov2.confirmar();
         ov2.marcarRemitida();
-        Remision rem2 = new Remision("REM-000011", ov2, almacen);
+        Remision rem2 = new Remision("REM-000011", ov2, almacen, 1L);
         ReflectionTestUtils.setField(rem2, "id", 11L);
 
         when(facturaRepo.findByRemisionId(10L)).thenReturn(Optional.empty());

@@ -24,11 +24,11 @@ public class FabricaDocumentosVenta {
         this.calculadoraImpuestos = calculadoraImpuestos;
     }
 
-    public Remision crearRemision(OrdenVenta orden, Almacen almacen) {
+    public Remision crearRemision(OrdenVenta orden, Almacen almacen, Long usuarioId) {
         if (orden == null || almacen == null) {
             throw new IllegalArgumentException("Orden y almacén son obligatorios");
         }
-        return new Remision(numero(secuenciaRemisiones), orden, almacen);
+        return new Remision(numero(secuenciaRemisiones), orden, almacen, usuarioId);
     }
 
     public Factura crearFactura(Remision remision) {
