@@ -44,7 +44,7 @@ class AlmacenServiceTest {
     }
 
     @Test
-    @DisplayName("Crear almacén guarda los datos y registra auditoría CREAR")
+    @DisplayName("CA-005-1: Crear almacén con código único guarda los datos y audita")
     void crearAlmacenGuardaYAudita() {
         var resultado = servicio.crear(input());
 

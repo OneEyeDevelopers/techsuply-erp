@@ -160,4 +160,20 @@ class EscuchaContabilidadTest {
                         PartidaInputDto.cargo("5102", new BigDecimal("5000.00")),
                         PartidaInputDto.abono("1103", new BigDecimal("5000.00")))));
     }
+
+    @Test
+    @DisplayName("CA-029.3-2: Remisión de 5 piezas con costo promedio 110 contabiliza costo de ventas de 550")
+    void contabilizaRemisionConCostoPromedioPonderado() {
+        Instant instante = Instant.parse("2026-12-10T12:00:00Z");
+        when(ventasApi.consultarRemisionContable(15L)).thenReturn(new RemisionContableDto(
+                15L, "REM-000015", instante, 9L, new BigDecimal("550.00")));
+
+        escucha.contabilizarRemision(new RemisionEmitida(15L, 9L, instante));
+
+        verify(contabilidadApi).registrarAsiento(
+                eq("REMISION"), eq(15L), eq("REM-000015"), eq(instante), any(), eq(1L),
+                eq(List.of(
+                        PartidaInputDto.cargo("5101", new BigDecimal("550.00")),
+                        PartidaInputDto.abono("1103", new BigDecimal("550.00")))));
+    }
 }

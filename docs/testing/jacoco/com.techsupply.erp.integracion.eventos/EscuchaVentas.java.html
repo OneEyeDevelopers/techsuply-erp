@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EscuchaVentas.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.integracion.eventos</a> &gt; <span class="el_source">EscuchaVentas.java</span></div><h1>EscuchaVentas.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.integracion.eventos;
+
+import com.techsupply.erp.comun.eventos.RemisionEmitida;
+import com.techsupply.erp.ventas.api.VentasApi;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Automatiza el paso 7 del proceso 3.4 del SRS: al emitirse una remisión,
+ * se genera inmediatamente su factura correspondiente en la misma transacción.
+ */
+@Component
+public class EscuchaVentas {
+
+    private final VentasApi ventasApi;
+
+<span class="nc" id="L19">    public EscuchaVentas(VentasApi ventasApi) {</span>
+<span class="nc" id="L20">        this.ventasApi = ventasApi;</span>
+<span class="nc" id="L21">    }</span>
+
+    @EventListener
+    @Order(20)
+    @Transactional
+    public void facturarAlEmitirRemision(RemisionEmitida evento) {
+<span class="nc bnc" id="L27" title="All 2 branches missed.">        if (evento == null) {</span>
+<span class="nc" id="L28">            throw new IllegalArgumentException(&quot;El evento RemisionEmitida es obligatorio&quot;);</span>
+        }
+<span class="nc" id="L30">        ventasApi.emitirFacturaDesdeRemision(evento.remisionId());</span>
+<span class="nc" id="L31">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

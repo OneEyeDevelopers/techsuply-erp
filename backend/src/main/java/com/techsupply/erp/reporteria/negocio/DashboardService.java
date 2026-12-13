@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ public class DashboardService {
     private final ValidadorNegocio validador;
     private final Clock clock;
 
+    @Autowired
     public DashboardService(DashboardConsultasRepository consultas,
             DashboardCache cache,
             ValidadorNegocio validador) {

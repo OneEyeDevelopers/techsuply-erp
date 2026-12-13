@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServicioEnvios.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">ServicioEnvios.java</span></div><h1>ServicioEnvios.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.maestra.dominio.RutaEntrega;
+import com.techsupply.erp.ventas.dominio.EstadoEnvio;
+import com.techsupply.erp.ventas.dominio.OrdenVenta;
+import com.techsupply.erp.ventas.integracion.TransportistaGateway;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ServicioEnvios {
+
+    private final TransportistaGateway transportista;
+
+<span class="nc" id="L14">    public ServicioEnvios(TransportistaGateway transportista) {</span>
+<span class="nc bnc" id="L15" title="All 2 branches missed.">        if (transportista == null) {</span>
+<span class="nc" id="L16">            throw new IllegalArgumentException(&quot;El gateway de transportista es obligatorio&quot;);</span>
+        }
+<span class="nc" id="L18">        this.transportista = transportista;</span>
+<span class="nc" id="L19">    }</span>
+
+    public String crearEnvio(OrdenVenta orden, RutaEntrega ruta) {
+<span class="nc" id="L22">        return transportista.crearEnvio(orden, ruta);</span>
+    }
+
+    public EstadoEnvio consultarEstado(String referencia) {
+<span class="nc" id="L26">        return transportista.consultarEstado(referencia);</span>
+    }
+
+    public void cancelarEnvio(String referencia) {
+<span class="nc" id="L30">        transportista.cancelarEnvio(referencia);</span>
+<span class="nc" id="L31">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

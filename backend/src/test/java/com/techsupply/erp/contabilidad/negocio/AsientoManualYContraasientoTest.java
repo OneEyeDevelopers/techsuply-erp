@@ -140,6 +140,32 @@ class AsientoManualYContraasientoTest {
         verify(asientoRepository).save(any(Asiento.class));
     }
 
+    @Test
+    @DisplayName("CA-028-2 / CA-029.1-1: Rechaza asiento sobre cuenta que no es de detalle o sin descripción")
+    void rechazaCuentaNoDetalleYAsientoSinDescripcion() {
+        PeriodoContable dic = new PeriodoContable(2026, 12);
+        asignarId(dic, 12L);
+        CuentaContable cuentaPadre = new CuentaContable("1000", "ACTIVO", TipoCuenta.ACTIVO, Naturaleza.DEUDORA, 1, false, null);
+        asignarId(cuentaPadre, 20L);
+        CuentaContable bancos = cuenta(1L, "1101", "Bancos y caja", TipoCuenta.ACTIVO, Naturaleza.DEUDORA);
+
+        when(periodoRepository.findByAnioAndMes(2026, 12)).thenReturn(Optional.of(dic));
+        when(cuentaRepository.findByCodigo("1000")).thenReturn(Optional.of(cuentaPadre));
+        when(cuentaRepository.findByCodigo("1101")).thenReturn(Optional.of(bancos));
+
+        var sinDescripcion = new AsientoManualInputDto(
+                LocalDate.of(2026, 12, 9), "   ",
+                List.of(PartidaInputDto.cargo("1101", new BigDecimal("100.00")),
+                        PartidaInputDto.abono("1101", new BigDecimal("100.00"))));
+        assertThrows(ExcepcionValidacion.class, () -> service.registrarAsientoManual(sinDescripcion, 4L));
+
+        var sobreCuentaPadre = new AsientoManualInputDto(
+                LocalDate.of(2026, 12, 9), "Movimiento inválido en cuenta padre",
+                List.of(PartidaInputDto.cargo("1000", new BigDecimal("100.00")),
+                        PartidaInputDto.abono("1101", new BigDecimal("100.00"))));
+        assertThrows(ExcepcionValidacion.class, () -> service.registrarAsientoManual(sobreCuentaPadre, 4L));
+    }
+
     private static CuentaContable cuenta(Long id, String codigo, String nombre,
             TipoCuenta tipo, Naturaleza naturaleza) {
         CuentaContable c = new CuentaContable(codigo, nombre, tipo, naturaleza, 1, true, null);

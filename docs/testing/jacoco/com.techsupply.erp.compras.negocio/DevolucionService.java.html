@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DevolucionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.compras.negocio</a> &gt; <span class="el_source">DevolucionService.java</span></div><h1>DevolucionService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.compras.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.notificaciones.ServicioNotificaciones;
+import com.techsupply.erp.compras.api.DevolucionInputDto;
+import com.techsupply.erp.compras.api.DevolucionRespuesta;
+import com.techsupply.erp.compras.datos.DevolucionProveedorRepository;
+import com.techsupply.erp.compras.datos.RecepcionRepository;
+import com.techsupply.erp.compras.dominio.DevolucionProveedor;
+import com.techsupply.erp.compras.dominio.DetalleRecepcion;
+import com.techsupply.erp.compras.dominio.EstadoCalidad;
+import com.techsupply.erp.compras.dominio.EstadoRecepcion;
+import com.techsupply.erp.compras.dominio.Recepcion;
+import com.techsupply.erp.comun.eventos.DevolucionRegistrada;
+import com.techsupply.erp.comun.eventos.PublicadorEventos;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.inventario.api.InventarioApi;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import com.techsupply.erp.maestra.api.ProductoDto;
+import jakarta.persistence.EntityNotFoundException;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * RN-C08: devoluciones a proveedor contra una recepción confirmada. La salida
+ * de inventario se aplica en la misma transacción (movimiento
+ * {@code DEVOLUCION_COMPRA}) y se publica {@link DevolucionRegistrada} para
+ * que Contabilidad cancele la parte proporcional de la cuenta por pagar.
+ */
+@Service
+public class DevolucionService {
+
+    private final DevolucionProveedorRepository devoluciones;
+    private final RecepcionRepository recepciones;
+    private final GestionMaestraApi gestionMaestra;
+    private final InventarioApi inventario;
+    private final GeneradorSecuenciasService secuencias;
+    private final UsuarioActualService usuarioActual;
+    private final ServicioAuditoria auditoria;
+    private final ServicioNotificaciones notificaciones;
+    private final PublicadorEventos publicadorEventos;
+
+    public DevolucionService(DevolucionProveedorRepository devoluciones,
+            RecepcionRepository recepciones,
+            GestionMaestraApi gestionMaestra,
+            InventarioApi inventario,
+            GeneradorSecuenciasService secuencias,
+            UsuarioActualService usuarioActual,
+            ServicioAuditoria auditoria,
+            ServicioNotificaciones notificaciones,
+<span class="fc" id="L61">            PublicadorEventos publicadorEventos) {</span>
+<span class="fc" id="L62">        this.devoluciones = devoluciones;</span>
+<span class="fc" id="L63">        this.recepciones = recepciones;</span>
+<span class="fc" id="L64">        this.gestionMaestra = gestionMaestra;</span>
+<span class="fc" id="L65">        this.inventario = inventario;</span>
+<span class="fc" id="L66">        this.secuencias = secuencias;</span>
+<span class="fc" id="L67">        this.usuarioActual = usuarioActual;</span>
+<span class="fc" id="L68">        this.auditoria = auditoria;</span>
+<span class="fc" id="L69">        this.notificaciones = notificaciones;</span>
+<span class="fc" id="L70">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L71">    }</span>
+
+    @Transactional
+    public DevolucionRespuesta crear(DevolucionInputDto input) {
+<span class="pc bpc" id="L75" title="2 of 6 branches missed.">        if (input == null || input.motivo() == null || input.motivo().isBlank()) {</span>
+<span class="fc" id="L76">            throw new IllegalArgumentException(&quot;La devolución requiere un motivo&quot;);</span>
+        }
+<span class="fc" id="L78">        Recepcion recepcion = recepciones.findById(input.recepcionId()).orElseThrow(() -&gt;</span>
+<span class="fc" id="L79">                new EntityNotFoundException(&quot;No existe la recepción &quot; + input.recepcionId()));</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (recepcion.getEstado() != EstadoRecepcion.CONFIRMADA</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">                &amp;&amp; recepcion.getEstado() != EstadoRecepcion.RECIBIDA) {</span>
+<span class="fc" id="L82">            throw new IllegalStateException(</span>
+                    &quot;Solo se puede devolver sobre una recepción confirmada&quot;);
+        }
+<span class="fc" id="L85">        DetalleRecepcion detalle = recepcion.getDetalles().stream()</span>
+<span class="fc" id="L86">                .filter(linea -&gt; linea.getId().equals(input.detalleRecepcionId()))</span>
+<span class="fc" id="L87">                .findFirst()</span>
+<span class="fc" id="L88">                .orElseThrow(() -&gt; new EntityNotFoundException(</span>
+<span class="fc" id="L89">                        &quot;La recepción no incluye la línea &quot; + input.detalleRecepcionId()));</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (detalle.getEstadoCalidad() != EstadoCalidad.ACEPTADA) {</span>
+<span class="fc" id="L91">            throw new IllegalStateException(</span>
+                    &quot;No se puede devolver una línea con calidad no aceptada&quot;);
+        }
+<span class="fc" id="L94">        int yaDevuelto = devoluciones.sumarDevuelto(detalle.getId());</span>
+<span class="pc bpc" id="L95" title="1 of 4 branches missed.">        if (input.cantidad() &lt;= 0 || input.cantidad() &gt; detalle.getCantidad() - yaDevuelto) {</span>
+<span class="fc" id="L96">            throw new IllegalStateException(</span>
+                    &quot;La cantidad excede lo recibido pendiente de devolver&quot;);
+        }
+<span class="fc" id="L99">        DevolucionProveedor devolucion = new DevolucionProveedor(</span>
+<span class="fc" id="L100">                secuencias.generarFolio(&quot;DEVOLUCION_PROVEEDOR&quot;, &quot;DEV&quot;),</span>
+<span class="fc" id="L101">                detalle, input.cantidad(), input.motivo().trim(), usuarioActual.id());</span>
+<span class="fc" id="L102">        devoluciones.save(devolucion);</span>
+<span class="fc" id="L103">        inventario.registrarDevolucionProveedor(detalle.getDetalleOC().getProductoId(),</span>
+<span class="fc" id="L104">                recepcion.getAlmacenId(), input.cantidad(),</span>
+<span class="fc" id="L105">                detalle.getPrecioUnitarioRecibido(), devolucion.getId(), usuarioActual.id());</span>
+<span class="fc" id="L106">        publicadorEventos.publicar(new DevolucionRegistrada(devolucion.getId()));</span>
+<span class="fc" id="L107">        notificaciones.notificar(&quot;COMPRAS&quot;,</span>
+<span class="fc" id="L108">                &quot;Devolución &quot; + devolucion.getNumero() + &quot; registrada contra &quot;</span>
+<span class="fc" id="L109">                        + recepcion.getNumero());</span>
+<span class="fc" id="L110">        var respuesta = aRespuesta(devolucion, recepcion);</span>
+        // Se audita el DTO plano y no la entidad: serializar el grafo JPA
+        // completo (devolución → detalle → recepción → orden) rompe el JSON.
+<span class="fc" id="L113">        auditoria.registrar(&quot;devoluciones_proveedor&quot;, devolucion.getId(), null,</span>
+                respuesta, AccionAuditoria.CREAR);
+<span class="fc" id="L115">        return respuesta;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;DevolucionRespuesta&gt; listar(FiltroBusqueda filtro) {
+<span class="fc" id="L120">        var pagina = devoluciones.findAll(PageRequest.of(filtro.pagina(), filtro.tamanio(),</span>
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">                Sort.by(filtro.direccion(), filtro.orden().equals(&quot;fecha&quot;)</span>
+<span class="pc" id="L122">                        ? &quot;fecha&quot; : &quot;id&quot;)));</span>
+<span class="fc" id="L123">        Map&lt;Long, Recepcion&gt; recepcionesPorId = recepciones</span>
+<span class="fc" id="L124">                .findAllById(pagina.getContent().stream()</span>
+<span class="fc" id="L125">                        .map(d -&gt; d.getDetalleRecepcion().getRecepcion().getId())</span>
+<span class="fc" id="L126">                        .distinct().toList())</span>
+<span class="fc" id="L127">                .stream().collect(Collectors.toMap(Recepcion::getId, Function.identity()));</span>
+<span class="fc" id="L128">        List&lt;Long&gt; productoIds = pagina.getContent().stream()</span>
+<span class="fc" id="L129">                .map(d -&gt; d.getDetalleRecepcion().getDetalleOC().getProductoId())</span>
+<span class="fc" id="L130">                .distinct().toList();</span>
+<span class="fc" id="L131">        Map&lt;Long, ProductoDto&gt; productos = gestionMaestra.consultarProductos(productoIds)</span>
+<span class="fc" id="L132">                .stream().collect(Collectors.toMap(ProductoDto::id, Function.identity()));</span>
+<span class="fc" id="L133">        return ResultadoPaginado.de(pagina.map(d -&gt; aRespuesta(d,</span>
+<span class="fc" id="L134">                recepcionesPorId.get(d.getDetalleRecepcion().getRecepcion().getId()),</span>
+                productos)));
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;DevolucionRespuesta&gt; listarPorRecepcion(Long recepcionId) {
+<span class="fc" id="L140">        Recepcion recepcion = recepciones.findById(recepcionId).orElseThrow(() -&gt;</span>
+<span class="nc" id="L141">                new EntityNotFoundException(&quot;No existe la recepción &quot; + recepcionId));</span>
+<span class="fc" id="L142">        return devoluciones.findAllByDetalleRecepcion_Recepcion_IdOrderByFechaDesc(recepcionId)</span>
+<span class="fc" id="L143">                .stream().map(d -&gt; aRespuesta(d, recepcion)).toList();</span>
+    }
+
+    private DevolucionRespuesta aRespuesta(DevolucionProveedor devolucion,
+            Recepcion recepcion) {
+<span class="fc" id="L148">        ProductoDto producto = gestionMaestra.consultarProducto(</span>
+<span class="fc" id="L149">                devolucion.getDetalleRecepcion().getDetalleOC().getProductoId());</span>
+<span class="fc" id="L150">        return aRespuesta(devolucion, recepcion, Map.of(producto.id(), producto));</span>
+    }
+
+    private DevolucionRespuesta aRespuesta(DevolucionProveedor devolucion,
+            Recepcion recepcion, Map&lt;Long, ProductoDto&gt; productos) {
+<span class="fc" id="L155">        ProductoDto producto = productos.getOrDefault(</span>
+<span class="fc" id="L156">                devolucion.getDetalleRecepcion().getDetalleOC().getProductoId(),</span>
+<span class="fc" id="L157">                new ProductoDto(0L, &quot;&quot;, &quot;&quot;, &quot;&quot;, java.math.BigDecimal.ZERO,</span>
+<span class="fc" id="L158">                        java.math.BigDecimal.ZERO, 0L, 0L, null, null, null, null, false));</span>
+<span class="fc" id="L159">        var almacen = gestionMaestra.consultarAlmacen(recepcion.getAlmacenId());</span>
+<span class="fc" id="L160">        return new DevolucionRespuesta(devolucion.getId(), devolucion.getNumero(),</span>
+<span class="fc" id="L161">                devolucion.getFecha(), recepcion.getId(), recepcion.getNumero(),</span>
+<span class="fc" id="L162">                producto.id(), producto.sku(), producto.descripcion(),</span>
+<span class="fc" id="L163">                recepcion.getAlmacenId(), almacen.nombre(), devolucion.getCantidad(),</span>
+<span class="fc" id="L164">                devolucion.getDetalleRecepcion().getPrecioUnitarioRecibido(),</span>
+<span class="fc" id="L165">                devolucion.getMotivo(), devolucion.getRegistradaPorUsuarioId());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

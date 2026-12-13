@@ -1,0 +1,970 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventarioService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.inventario.negocio</a> &gt; <span class="el_source">InventarioService.java</span></div><h1>InventarioService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.inventario.negocio;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.MultiFormatWriter;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
+import com.google.zxing.common.BitMatrix;
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.reporteria.GeneradorPdf;
+import com.techsupply.erp.comun.eventos.AjusteAutorizado;
+import com.techsupply.erp.comun.eventos.PublicadorEventos;
+import com.techsupply.erp.comun.eventos.StockBajoDetectado;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.comun.tipos.ParametroConfiguracionRepository;
+import com.techsupply.erp.inventario.api.*;
+import com.techsupply.erp.inventario.datos.*;
+import com.techsupply.erp.inventario.dominio.*;
+import com.techsupply.erp.maestra.api.AlmacenDto;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import com.techsupply.erp.maestra.api.ProductoDto;
+import jakarta.persistence.EntityNotFoundException;
+import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Casos de uso de Inventario. Cada cambio de stock y su movimiento se guardan
+ * en la misma transacción; los cambios de stock generan alertas y auditoría.
+ */
+@Service
+public class InventarioService implements InventarioApi {
+<span class="fc" id="L44">    private static final BigDecimal CIEN = BigDecimal.valueOf(100);</span>
+
+    private final ExistenciaRepository existencias;
+    private final MovimientoInventarioRepository movimientos;
+    private final AjusteInventarioRepository ajustes;
+    private final AlertaRepository alertas;
+    private final ConteoRepository conteos;
+    private final ParametroConfiguracionRepository parametros;
+    private final GestionMaestraApi maestra;
+    private final GeneradorSecuenciasService secuencias;
+    private final UsuarioActualService usuarioActual;
+    private final PublicadorEventos eventos;
+    private final ServicioAuditoria auditoria;
+    private final GeneradorPdf generadorPdf;
+
+    public InventarioService(ExistenciaRepository existencias,
+            MovimientoInventarioRepository movimientos,
+            AjusteInventarioRepository ajustes,
+            AlertaRepository alertas,
+            ConteoRepository conteos,
+            ParametroConfiguracionRepository parametros,
+            GestionMaestraApi maestra,
+            GeneradorSecuenciasService secuencias,
+            UsuarioActualService usuarioActual,
+            PublicadorEventos eventos,
+            ServicioAuditoria auditoria,
+<span class="fc" id="L70">            GeneradorPdf generadorPdf) {</span>
+<span class="fc" id="L71">        this.existencias = existencias;</span>
+<span class="fc" id="L72">        this.movimientos = movimientos;</span>
+<span class="fc" id="L73">        this.ajustes = ajustes;</span>
+<span class="fc" id="L74">        this.alertas = alertas;</span>
+<span class="fc" id="L75">        this.conteos = conteos;</span>
+<span class="fc" id="L76">        this.parametros = parametros;</span>
+<span class="fc" id="L77">        this.maestra = maestra;</span>
+<span class="fc" id="L78">        this.secuencias = secuencias;</span>
+<span class="fc" id="L79">        this.usuarioActual = usuarioActual;</span>
+<span class="fc" id="L80">        this.eventos = eventos;</span>
+<span class="fc" id="L81">        this.auditoria = auditoria;</span>
+<span class="fc" id="L82">        this.generadorPdf = generadorPdf;</span>
+<span class="fc" id="L83">    }</span>
+
+    // Contrato público consumido por Compras y Ventas.
+    @Override
+    @Transactional(readOnly = true)
+    public int consultarDisponibilidad(Long productoId, Long almacenId) {
+<span class="fc" id="L89">        validarReferencia(productoId, almacenId);</span>
+<span class="fc" id="L90">        return existencias.findByProductoIdAndAlmacenId(productoId, almacenId)</span>
+<span class="fc" id="L91">                .map(Existencia::disponible).orElse(0);</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal consultarCostoPromedio(Long productoId, Long almacenId) {
+<span class="nc" id="L97">        validarReferencia(productoId, almacenId);</span>
+<span class="nc" id="L98">        return existencias.findByProductoIdAndAlmacenId(productoId, almacenId)</span>
+<span class="nc" id="L99">                .map(Existencia::getCostoPromedio)</span>
+<span class="nc" id="L100">                .orElse(BigDecimal.ZERO);</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int consultarDisponibilidadTotal(Long productoId) {
+<span class="fc" id="L106">        validarProducto(productoId);</span>
+<span class="fc" id="L107">        return existencias.findAllByProductoId(productoId).stream()</span>
+<span class="fc" id="L108">                .mapToInt(Existencia::disponible).sum();</span>
+    }
+
+    @Override
+    @Transactional
+    public void reservar(Long productoId, Long almacenId, int cantidad) {
+<span class="fc" id="L114">        Existencia existencia = bloquearExistencia(productoId, almacenId);</span>
+<span class="fc" id="L115">        existencia.reservar(cantidad);</span>
+<span class="fc" id="L116">        existencias.save(existencia);</span>
+<span class="fc" id="L117">        auditarExistencia(existencia);</span>
+<span class="fc" id="L118">    }</span>
+
+    @Override
+    @Transactional
+    public void liberar(Long productoId, Long almacenId, int cantidad) {
+<span class="fc" id="L123">        Existencia existencia = bloquearExistencia(productoId, almacenId);</span>
+<span class="fc" id="L124">        existencia.liberar(cantidad);</span>
+<span class="fc" id="L125">        existencias.save(existencia);</span>
+<span class="fc" id="L126">        auditarExistencia(existencia);</span>
+<span class="fc" id="L127">    }</span>
+
+    @Override
+    @Transactional
+    public void registrarEntradaCompra(Long productoId, Long almacenId, int cantidad,
+            BigDecimal costo, Long recepcionId, Long usuarioId) {
+<span class="fc" id="L133">        validarReferencia(productoId, almacenId);</span>
+<span class="pc bpc" id="L134" title="2 of 4 branches missed.">        if (recepcionId == null || usuarioId == null) {</span>
+<span class="nc" id="L135">            throw new IllegalArgumentException(&quot;Recepción y usuario son obligatorios&quot;);</span>
+        }
+<span class="fc" id="L137">        Existencia existencia = bloquearOCrearExistencia(productoId, almacenId);</span>
+<span class="fc" id="L138">        existencia.registrarEntrada(cantidad, costo);</span>
+<span class="fc" id="L139">        existencias.save(existencia);</span>
+<span class="fc" id="L140">        registrarMovimiento(productoId, almacenId, TipoMovimiento.ENTRADA,</span>
+                MotivoMovimiento.COMPRA, cantidad, costo, existencia,
+                recepcionId, null, null, null, usuarioId);
+<span class="fc" id="L143">        evaluarAlertaStockBajo(productoId);</span>
+<span class="fc" id="L144">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public AjusteContableDto consultarAjuste(Long ajusteId) {
+<span class="fc" id="L149">        AjusteInventario ajuste = ajustes.findById(ajusteId).orElseThrow(() -&gt;</span>
+<span class="nc" id="L150">                new EntityNotFoundException(&quot;No existe el ajuste &quot; + ajusteId));</span>
+<span class="fc" id="L151">        Existencia existencia = existencias.findByProductoIdAndAlmacenId(</span>
+<span class="fc" id="L152">                ajuste.getProductoId(), ajuste.getAlmacenId()).orElse(null);</span>
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        BigDecimal costo = existencia == null ? BigDecimal.ZERO : existencia.getCostoPromedio();</span>
+<span class="fc" id="L154">        return new AjusteContableDto(ajuste.getId(), ajuste.getNumero(),</span>
+<span class="fc" id="L155">                ajuste.getProductoId(), ajuste.getAlmacenId(), ajuste.getTipo(),</span>
+<span class="fc" id="L156">                ajuste.getCantidad(), costo, costo.multiply(BigDecimal.valueOf(ajuste.getCantidad())));</span>
+    }
+
+    @Override
+    @Transactional
+    public void registrarDevolucionProveedor(Long productoId, Long almacenId, int cantidad,
+            BigDecimal costo, Long devolucionId, Long usuarioId) {
+<span class="fc" id="L163">        validarReferencia(productoId, almacenId);</span>
+<span class="pc bpc" id="L164" title="2 of 4 branches missed.">        if (devolucionId == null || usuarioId == null) {</span>
+<span class="nc" id="L165">            throw new IllegalArgumentException(&quot;Devolución y usuario son obligatorios&quot;);</span>
+        }
+<span class="fc" id="L167">        Existencia existencia = bloquearExistencia(productoId, almacenId);</span>
+<span class="fc" id="L168">        existencia.registrarSalida(cantidad);</span>
+<span class="fc" id="L169">        existencias.save(existencia);</span>
+<span class="fc" id="L170">        registrarMovimiento(productoId, almacenId, TipoMovimiento.SALIDA,</span>
+                MotivoMovimiento.DEVOLUCION_COMPRA, cantidad, costo, existencia,
+                null, null, null, devolucionId, usuarioId);
+<span class="fc" id="L173">        evaluarAlertaStockBajo(productoId);</span>
+<span class="fc" id="L174">    }</span>
+
+    @Override
+    @Transactional
+    public void registrarSalidaVenta(Long productoId, Long almacenId, int cantidad,
+            Long remisionId, Long usuarioId) {
+<span class="fc" id="L180">        validarReferencia(productoId, almacenId);</span>
+<span class="pc bpc" id="L181" title="2 of 4 branches missed.">        if (remisionId == null || usuarioId == null) {</span>
+<span class="nc" id="L182">            throw new IllegalArgumentException(&quot;Remisión y usuario son obligatorios&quot;);</span>
+        }
+<span class="fc" id="L184">        Existencia existencia = bloquearExistencia(productoId, almacenId);</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        if (existencia.getCantidadReservada() &gt;= cantidad) {</span>
+<span class="fc" id="L186">            existencia.liberar(cantidad);</span>
+        }
+<span class="fc" id="L188">        existencia.registrarSalida(cantidad);</span>
+<span class="fc" id="L189">        existencias.save(existencia);</span>
+<span class="fc" id="L190">        registrarMovimiento(productoId, almacenId, TipoMovimiento.SALIDA,</span>
+<span class="fc" id="L191">                MotivoMovimiento.VENTA, cantidad, existencia.getCostoPromedio(),</span>
+                existencia, null, remisionId, null, null, usuarioId);
+<span class="fc" id="L193">        evaluarAlertaStockBajo(productoId);</span>
+<span class="fc" id="L194">    }</span>
+
+    @Override
+    @Transactional
+    public void registrarSalidaAjuste(Long productoId, Long almacenId, int cantidad,
+            Long ajusteId, Long usuarioId) {
+<span class="nc" id="L200">        registrarMovimientoAjuste(productoId, almacenId, cantidad, false, ajusteId, usuarioId);</span>
+<span class="nc" id="L201">    }</span>
+
+    @Override
+    @Transactional
+    public void registrarEntradaAjuste(Long productoId, Long almacenId, int cantidad,
+            Long ajusteId, Long usuarioId) {
+<span class="nc" id="L207">        registrarMovimientoAjuste(productoId, almacenId, cantidad, true, ajusteId, usuarioId);</span>
+<span class="nc" id="L208">    }</span>
+
+    @Override
+    @Transactional
+    public void registrarMovimientoAjuste(Long productoId, Long almacenId, int cantidad,
+            boolean entrada, Long ajusteId, Long usuarioId) {
+<span class="fc" id="L214">        validarReferencia(productoId, almacenId);</span>
+<span class="fc" id="L215">        AjusteInventario ajuste = ajustes.findById(ajusteId).orElseThrow(() -&gt;</span>
+<span class="nc" id="L216">                new EntityNotFoundException(&quot;No existe el ajuste &quot; + ajusteId));</span>
+<span class="fc" id="L217">        Existencia existencia = bloquearOCrearExistencia(productoId, almacenId);</span>
+<span class="fc" id="L218">        BigDecimal costo = existencia.getCostoPromedio();</span>
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">        if (entrada) {</span>
+<span class="fc" id="L220">            existencia.registrarEntrada(cantidad, costo);</span>
+        } else {
+<span class="nc" id="L222">            existencia.registrarSalida(cantidad);</span>
+        }
+<span class="fc" id="L224">        existencias.save(existencia);</span>
+<span class="fc" id="L225">        registrarMovimiento(productoId, almacenId,</span>
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">                entrada ? TipoMovimiento.ENTRADA : TipoMovimiento.SALIDA,</span>
+<span class="pc bpc" id="L227" title="1 of 2 branches missed.">                entrada ? MotivoMovimiento.AJUSTE_POSITIVO : MotivoMovimiento.AJUSTE_NEGATIVO,</span>
+                cantidad, costo, existencia, null, null, ajuste, null, usuarioId);
+<span class="fc" id="L229">        evaluarAlertaStockBajo(productoId);</span>
+<span class="fc" id="L230">    }</span>
+
+    @Transactional(readOnly = true)
+    public ResumenInventarioDto resumen() {
+<span class="fc" id="L234">        List&lt;Existencia&gt; todas = existencias.findAll();</span>
+<span class="fc" id="L235">        Set&lt;Long&gt; productos = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L236">        long unidades = 0;</span>
+<span class="fc" id="L237">        BigDecimal valor = BigDecimal.ZERO;</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">        for (Existencia existencia : todas) {</span>
+<span class="fc" id="L239">            productos.add(existencia.getProductoId());</span>
+<span class="fc" id="L240">            unidades += existencia.getCantidadFisica();</span>
+<span class="fc" id="L241">            valor = valor.add(existencia.getCostoPromedio()</span>
+<span class="fc" id="L242">                    .multiply(BigDecimal.valueOf(existencia.getCantidadFisica())));</span>
+<span class="fc" id="L243">        }</span>
+<span class="fc" id="L244">        return new ResumenInventarioDto(productos.size(), unidades,</span>
+<span class="fc" id="L245">                valor.setScale(2, RoundingMode.HALF_UP),</span>
+<span class="fc" id="L246">                alertas.countByEstado(EstadoAlerta.ACTIVA),</span>
+<span class="fc" id="L247">                ajustes.countByEstado(EstadoAjuste.PENDIENTE));</span>
+    }
+
+    // Existencias: la búsqueda textual se convierte a IDs de producto antes de consultar la BD.
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;ExistenciaDto&gt; listarExistencias(int pagina, int tamanio,
+            String q, Long productoId, Long almacenId, Boolean soloStockBajo) {
+<span class="fc" id="L254">        validarPaginacion(pagina, tamanio);</span>
+<span class="fc" id="L255">        Specification&lt;Existencia&gt; spec = Specification.where(null);</span>
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">        if (productoId != null) {</span>
+<span class="nc" id="L257">            spec = spec.and((root, query, cb) -&gt; cb.equal(root.get(&quot;productoId&quot;), productoId));</span>
+        }
+<span class="pc bpc" id="L259" title="1 of 2 branches missed.">        if (almacenId != null) {</span>
+<span class="nc" id="L260">            spec = spec.and((root, query, cb) -&gt; cb.equal(root.get(&quot;almacenId&quot;), almacenId));</span>
+        }
+<span class="pc bpc" id="L262" title="3 of 4 branches missed.">        if (q != null &amp;&amp; !q.isBlank()) {</span>
+<span class="nc" id="L263">            List&lt;Long&gt; ids = maestra.buscarIdsProducto(q);</span>
+<span class="nc bnc" id="L264" title="All 2 branches missed.">            if (ids.isEmpty()) {</span>
+<span class="nc" id="L265">                return paginaVacia(pagina, tamanio);</span>
+            }
+<span class="nc" id="L267">            spec = spec.and((root, query, cb) -&gt; root.get(&quot;productoId&quot;).in(ids));</span>
+        }
+<span class="fc" id="L269">        Pageable pageable = PageRequest.of(pagina, tamanio,</span>
+<span class="fc" id="L270">                Sort.by(Sort.Direction.ASC, &quot;productoId&quot;, &quot;almacenId&quot;));</span>
+<span class="fc" id="L271">        Page&lt;Existencia&gt; page = existencias.findAll(spec, pageable);</span>
+<span class="fc" id="L272">        Catalogos catalogos = catalogos(page.getContent().stream().map(Existencia::getProductoId).toList(),</span>
+<span class="fc" id="L273">                page.getContent().stream().map(Existencia::getAlmacenId).toList());</span>
+<span class="fc" id="L274">        Map&lt;Long, Long&gt; totalPorProducto = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L275">        List&lt;ExistenciaDto&gt; filas = page.getContent().stream()</span>
+<span class="fc" id="L276">                .map(e -&gt; existenciaDto(e, catalogos, totalPorProducto))</span>
+<span class="pc bpc" id="L277" title="2 of 6 branches missed.">                .filter(e -&gt; soloStockBajo == null || !soloStockBajo || e.stockBajo())</span>
+<span class="fc" id="L278">                .toList();</span>
+<span class="pc bpc" id="L279" title="1 of 2 branches missed.">        if (Boolean.TRUE.equals(soloStockBajo)) {</span>
+<span class="fc" id="L280">            return paginar(filas, pagina, tamanio);</span>
+        }
+<span class="nc" id="L282">        return ResultadoPaginado.de(new PageImpl&lt;&gt;(filas, pageable, page.getTotalElements()));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;MovimientoDto&gt; kardex(Long productoId, Long almacenId) {
+<span class="fc" id="L287">        validarProducto(productoId);</span>
+<span class="fc" id="L288">        List&lt;MovimientoInventario&gt; filas = movimientos</span>
+<span class="fc" id="L289">                .findAllByProductoIdOrderByFechaAscIdAsc(productoId).stream()</span>
+<span class="pc bpc" id="L290" title="3 of 4 branches missed.">                .filter(m -&gt; almacenId == null || almacenId.equals(m.getAlmacenId()))</span>
+<span class="fc" id="L291">                .toList();</span>
+<span class="fc" id="L292">        Map&lt;Long, Long&gt; netos = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">        for (MovimientoInventario m : filas) {</span>
+<span class="fc bfc" id="L294" title="All 2 branches covered.">            netos.merge(m.getAlmacenId(), m.getTipo() == TipoMovimiento.ENTRADA</span>
+<span class="fc" id="L295">                    ? (long) m.getCantidad() : -(long) m.getCantidad(), Long::sum);</span>
+<span class="fc" id="L296">        }</span>
+<span class="fc" id="L297">        Map&lt;Long, Integer&gt; saldos = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L298" title="All 2 branches covered.">        for (Existencia e : existencias.findAllByProductoId(productoId)) {</span>
+<span class="pc bpc" id="L299" title="3 of 4 branches missed.">            if (almacenId == null || almacenId.equals(e.getAlmacenId())) {</span>
+<span class="fc" id="L300">                saldos.put(e.getAlmacenId(), (int) (e.getCantidadFisica()</span>
+<span class="fc" id="L301">                        - netos.getOrDefault(e.getAlmacenId(), 0L)));</span>
+            }
+<span class="fc" id="L303">        }</span>
+<span class="fc" id="L304">        Catalogos catalogos = catalogos(List.of(productoId), filas.stream()</span>
+<span class="fc" id="L305">                .map(MovimientoInventario::getAlmacenId).distinct().toList());</span>
+<span class="fc" id="L306">        List&lt;MovimientoDto&gt; resultado = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L307" title="All 2 branches covered.">        for (MovimientoInventario m : filas) {</span>
+<span class="fc" id="L308">            int saldo = saldos.getOrDefault(m.getAlmacenId(), 0)</span>
+<span class="fc bfc" id="L309" title="All 2 branches covered.">                    + (m.getTipo() == TipoMovimiento.ENTRADA ? m.getCantidad() : -m.getCantidad());</span>
+<span class="fc" id="L310">            saldos.put(m.getAlmacenId(), saldo);</span>
+<span class="fc" id="L311">            resultado.add(movimientoDto(m, catalogos, saldo));</span>
+<span class="fc" id="L312">        }</span>
+<span class="fc" id="L313">        return resultado;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;MovimientoDto&gt; listarMovimientos(int pagina, int tamanio,
+            String q, Long productoId, Long almacenId, String tipo, String motivo) {
+<span class="fc" id="L319">        validarPaginacion(pagina, tamanio);</span>
+<span class="fc" id="L320">        Specification&lt;MovimientoInventario&gt; spec = Specification.where(null);</span>
+<span class="pc bpc" id="L321" title="1 of 2 branches missed.">        if (productoId != null) {</span>
+<span class="pc" id="L322">            spec = spec.and((r, query, cb) -&gt; cb.equal(r.get(&quot;productoId&quot;), productoId));</span>
+        }
+<span class="pc bpc" id="L324" title="1 of 2 branches missed.">        if (almacenId != null) {</span>
+<span class="nc" id="L325">            spec = spec.and((r, query, cb) -&gt; cb.equal(r.get(&quot;almacenId&quot;), almacenId));</span>
+        }
+<span class="pc bpc" id="L327" title="3 of 4 branches missed.">        if (tipo != null &amp;&amp; !tipo.isBlank()) {</span>
+<span class="nc" id="L328">            TipoMovimiento valor = TipoMovimiento.valueOf(tipo.toUpperCase());</span>
+<span class="nc" id="L329">            spec = spec.and((r, query, cb) -&gt; cb.equal(r.get(&quot;tipo&quot;), valor));</span>
+        }
+<span class="pc bpc" id="L331" title="3 of 4 branches missed.">        if (motivo != null &amp;&amp; !motivo.isBlank()) {</span>
+<span class="nc" id="L332">            MotivoMovimiento valor = MotivoMovimiento.valueOf(motivo.toUpperCase());</span>
+<span class="nc" id="L333">            spec = spec.and((r, query, cb) -&gt; cb.equal(r.get(&quot;motivo&quot;), valor));</span>
+        }
+<span class="pc bpc" id="L335" title="3 of 4 branches missed.">        if (q != null &amp;&amp; !q.isBlank()) {</span>
+<span class="nc" id="L336">            List&lt;Long&gt; ids = maestra.buscarIdsProducto(q);</span>
+<span class="nc bnc" id="L337" title="All 2 branches missed.">            if (ids.isEmpty()) {</span>
+<span class="nc" id="L338">                return paginaVacia(pagina, tamanio);</span>
+            }
+<span class="nc" id="L340">            spec = spec.and((r, query, cb) -&gt; r.get(&quot;productoId&quot;).in(ids));</span>
+        }
+<span class="fc" id="L342">        Pageable pageable = PageRequest.of(pagina, tamanio,</span>
+<span class="fc" id="L343">                Sort.by(Sort.Direction.DESC, &quot;fecha&quot;).and(Sort.by(Sort.Direction.DESC, &quot;id&quot;)));</span>
+<span class="fc" id="L344">        Page&lt;MovimientoInventario&gt; page = movimientos.findAll(spec, pageable);</span>
+<span class="fc" id="L345">        Catalogos catalogos = catalogos(page.getContent().stream()</span>
+<span class="fc" id="L346">                .map(MovimientoInventario::getProductoId).toList(), page.getContent().stream()</span>
+<span class="fc" id="L347">                .map(MovimientoInventario::getAlmacenId).toList());</span>
+        // El saldo posterior se calcula con la historia completa del producto y
+        // almacén, no solo con las filas de la página, para que siga siendo
+        // correcto al filtrar u ordenar la consulta.
+<span class="fc" id="L351">        Map&lt;Long, Integer&gt; saldosPorMovimiento = saldosPorMovimiento(page.getContent());</span>
+<span class="fc" id="L352">        List&lt;MovimientoDto&gt; contenido = page.getContent().stream()</span>
+<span class="fc" id="L353">                .map(m -&gt; movimientoDto(m, catalogos,</span>
+<span class="fc" id="L354">                        saldosPorMovimiento.getOrDefault(m.getId(), 0)))</span>
+<span class="fc" id="L355">                .toList();</span>
+<span class="fc" id="L356">        return ResultadoPaginado.de(new PageImpl&lt;&gt;(contenido, pageable, page.getTotalElements()));</span>
+    }
+
+    private Map&lt;Long, Integer&gt; saldosPorMovimiento(List&lt;MovimientoInventario&gt; filas) {
+<span class="pc bpc" id="L360" title="1 of 2 branches missed.">        if (filas.isEmpty()) {</span>
+<span class="nc" id="L361">            return Map.of();</span>
+        }
+<span class="fc" id="L363">        List&lt;Long&gt; productoIds = filas.stream()</span>
+<span class="fc" id="L364">                .map(MovimientoInventario::getProductoId).distinct().toList();</span>
+<span class="fc" id="L365">        List&lt;MovimientoInventario&gt; historia = movimientos</span>
+<span class="fc" id="L366">                .findAllByProductoIdInOrderByFechaAscIdAsc(productoIds);</span>
+<span class="fc" id="L367">        Map&lt;ClaveSaldo, Long&gt; netos = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L368" title="All 2 branches covered.">        for (MovimientoInventario movimiento : historia) {</span>
+<span class="fc" id="L369">            ClaveSaldo clave = claveSaldo(movimiento.getProductoId(), movimiento.getAlmacenId());</span>
+<span class="fc bfc" id="L370" title="All 2 branches covered.">            netos.merge(clave, movimiento.getTipo() == TipoMovimiento.ENTRADA</span>
+<span class="fc" id="L371">                    ? (long) movimiento.getCantidad() : -(long) movimiento.getCantidad(), Long::sum);</span>
+<span class="fc" id="L372">        }</span>
+<span class="fc" id="L373">        Map&lt;ClaveSaldo, Integer&gt; saldos = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L374" title="All 2 branches covered.">        for (Long productoId : productoIds) {</span>
+<span class="fc bfc" id="L375" title="All 2 branches covered.">            for (Existencia existencia : existencias.findAllByProductoId(productoId)) {</span>
+<span class="fc" id="L376">                ClaveSaldo clave = claveSaldo(productoId, existencia.getAlmacenId());</span>
+<span class="fc" id="L377">                saldos.put(clave, (int) (existencia.getCantidadFisica()</span>
+<span class="fc" id="L378">                        - netos.getOrDefault(clave, 0L)));</span>
+<span class="fc" id="L379">            }</span>
+<span class="fc" id="L380">        }</span>
+<span class="fc" id="L381">        Map&lt;Long, Integer&gt; resultado = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L382" title="All 2 branches covered.">        for (MovimientoInventario movimiento : historia) {</span>
+<span class="fc" id="L383">            ClaveSaldo clave = claveSaldo(movimiento.getProductoId(), movimiento.getAlmacenId());</span>
+<span class="fc" id="L384">            int saldo = saldos.getOrDefault(clave, 0)</span>
+<span class="fc bfc" id="L385" title="All 2 branches covered.">                    + (movimiento.getTipo() == TipoMovimiento.ENTRADA</span>
+<span class="fc" id="L386">                            ? movimiento.getCantidad() : -movimiento.getCantidad());</span>
+<span class="fc" id="L387">            saldos.put(clave, saldo);</span>
+<span class="fc" id="L388">            resultado.put(movimiento.getId(), saldo);</span>
+<span class="fc" id="L389">        }</span>
+<span class="fc" id="L390">        return resultado;</span>
+    }
+
+    private static ClaveSaldo claveSaldo(Long productoId, Long almacenId) {
+<span class="fc" id="L394">        return new ClaveSaldo(productoId, almacenId);</span>
+    }
+
+<span class="fc" id="L397">    private record ClaveSaldo(Long productoId, Long almacenId) {</span>
+    }
+
+    // Ajustes con aprobación cuando el valor excede el parámetro configurado.
+    @Transactional
+    public AjusteDto crearAjuste(AjusteInputDto input) {
+<span class="pc bpc" id="L403" title="3 of 6 branches missed.">        if (input == null || input.motivo() == null || input.motivo().isBlank()) {</span>
+<span class="nc" id="L404">            throw new IllegalArgumentException(&quot;El motivo del ajuste es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L406">        maestra.consultarProducto(input.productoId());</span>
+<span class="fc" id="L407">        maestra.consultarAlmacen(input.almacenId());</span>
+<span class="fc" id="L408">        Existencia existencia = bloquearOCrearExistencia(input.productoId(), input.almacenId());</span>
+<span class="pc bpc" id="L409" title="1 of 4 branches missed.">        if (input.tipo() == TipoAjuste.NEGATIVO &amp;&amp; input.cantidad() &gt; existencia.disponible()) {</span>
+<span class="fc" id="L410">            throw new IllegalArgumentException(&quot;El ajuste dejaría la existencia disponible en negativo&quot;);</span>
+        }
+<span class="fc" id="L412">        Long usuarioId = usuarioActualId();</span>
+<span class="fc" id="L413">        AjusteInventario ajuste = ajustes.saveAndFlush(new AjusteInventario(</span>
+<span class="fc" id="L414">                secuencias.generarFolio(&quot;AJUSTE&quot;, &quot;AJT&quot;), input.tipo(), input.cantidad(),</span>
+<span class="fc" id="L415">                input.motivo().trim(), input.productoId(), input.almacenId(), Instant.now(), usuarioId));</span>
+<span class="fc" id="L416">        BigDecimal valor = existencia.getCostoPromedio().multiply(BigDecimal.valueOf(input.cantidad()));</span>
+<span class="fc" id="L417">        BigDecimal umbral = parametroDecimal(&quot;MONTO_AUTORIZACION_AJUSTE&quot;, BigDecimal.valueOf(5000));</span>
+<span class="fc bfc" id="L418" title="All 2 branches covered.">        if (valor.compareTo(umbral) &lt;= 0) {</span>
+<span class="fc" id="L419">            ajuste.aplicar();</span>
+<span class="fc" id="L420">            ajustes.save(ajuste);</span>
+<span class="fc" id="L421">            aplicarAjuste(ajuste, usuarioId);</span>
+            // Contabilidad necesita el evento para TODO ajuste aplicado, no solo
+            // los autorizados por monto (RN-S11).
+<span class="fc" id="L424">            eventos.publicar(new AjusteAutorizado(ajuste.getId()));</span>
+        }
+<span class="fc" id="L426">        auditoria.registrar(ajuste, null, ajuste, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L427">        return mapearAjustes(List.of(ajuste)).get(0);</span>
+    }
+
+    @Transactional
+    public AjusteDto aprobarAjuste(Long id) {
+<span class="fc" id="L432">        AjusteInventario ajuste = ajustes.findById(id).orElseThrow(() -&gt;</span>
+<span class="nc" id="L433">                new EntityNotFoundException(&quot;No existe el ajuste &quot; + id));</span>
+<span class="fc" id="L434">        Long usuarioId = usuarioActualId();</span>
+<span class="fc bfc" id="L435" title="All 2 branches covered.">        if (Objects.equals(ajuste.getSolicitadoPorUsuarioId(), usuarioId)) {</span>
+<span class="fc" id="L436">            throw new IllegalStateException(&quot;No puedes autorizar tu propio ajuste (RN-S11)&quot;);</span>
+        }
+<span class="fc" id="L438">        ajuste.autorizar(usuarioId);</span>
+<span class="fc" id="L439">        ajuste.aplicar();</span>
+<span class="fc" id="L440">        ajustes.save(ajuste);</span>
+<span class="fc" id="L441">        aplicarAjuste(ajuste, usuarioId);</span>
+<span class="fc" id="L442">        eventos.publicar(new AjusteAutorizado(ajuste.getId()));</span>
+<span class="fc" id="L443">        auditoria.registrar(ajuste, null, ajuste, AccionAuditoria.AUTORIZAR);</span>
+<span class="fc" id="L444">        return mapearAjustes(List.of(ajuste)).get(0);</span>
+    }
+
+    @Transactional
+    public AjusteDto rechazarAjuste(Long id, String motivo) {
+<span class="pc bpc" id="L449" title="2 of 4 branches missed.">        if (motivo == null || motivo.isBlank()) {</span>
+<span class="nc" id="L450">            throw new IllegalArgumentException(&quot;El motivo del rechazo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L452">        AjusteInventario ajuste = ajustes.findById(id).orElseThrow(() -&gt;</span>
+<span class="nc" id="L453">                new EntityNotFoundException(&quot;No existe el ajuste &quot; + id));</span>
+<span class="fc bfc" id="L454" title="All 2 branches covered.">        if (Objects.equals(ajuste.getSolicitadoPorUsuarioId(), usuarioActualId())) {</span>
+<span class="fc" id="L455">            throw new IllegalStateException(&quot;No puedes resolver tu propio ajuste (RN-S11)&quot;);</span>
+        }
+<span class="fc" id="L457">        ajuste.rechazar();</span>
+<span class="fc" id="L458">        ajustes.save(ajuste);</span>
+<span class="fc" id="L459">        auditoria.registrar(ajuste, null, Map.of(&quot;motivo&quot;, motivo), AccionAuditoria.AUTORIZAR);</span>
+<span class="fc" id="L460">        return mapearAjustes(List.of(ajuste)).get(0);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;AjusteDto&gt; listarAjustes(int pagina, int tamanio, String estado) {
+<span class="fc" id="L465">        validarPaginacion(pagina, tamanio);</span>
+<span class="fc" id="L466">        Specification&lt;AjusteInventario&gt; spec = Specification.where(null);</span>
+<span class="pc bpc" id="L467" title="2 of 4 branches missed.">        if (estado != null &amp;&amp; !estado.isBlank()) {</span>
+<span class="fc" id="L468">            EstadoAjuste valor = EstadoAjuste.valueOf(estado.toUpperCase());</span>
+<span class="pc" id="L469">            spec = spec.and((r, query, cb) -&gt; cb.equal(r.get(&quot;estado&quot;), valor));</span>
+        }
+<span class="fc" id="L471">        Pageable pageable = PageRequest.of(pagina, tamanio,</span>
+<span class="fc" id="L472">                Sort.by(Sort.Direction.DESC, &quot;fecha&quot;).and(Sort.by(Sort.Direction.DESC, &quot;id&quot;)));</span>
+<span class="fc" id="L473">        Page&lt;AjusteInventario&gt; page = ajustes.findAll(spec, pageable);</span>
+<span class="fc" id="L474">        return ResultadoPaginado.de(new PageImpl&lt;&gt;(mapearAjustes(page.getContent()),</span>
+<span class="fc" id="L475">                pageable, page.getTotalElements()));</span>
+    }
+
+    // Conteos cíclicos: capturar, comparar contra snapshot y proponer ajustes.
+    @Transactional
+    public ConteoDto crearConteo(ConteoInputDto input) {
+<span class="pc bpc" id="L481" title="1 of 2 branches missed.">        if (input == null) {</span>
+<span class="nc" id="L482">            throw new IllegalArgumentException(&quot;Los datos del conteo son obligatorios&quot;);</span>
+        }
+<span class="fc" id="L484">        maestra.consultarAlmacen(input.almacenId());</span>
+<span class="fc" id="L485">        List&lt;Existencia&gt; stock = existencias.findAllByAlmacenId(input.almacenId());</span>
+<span class="fc" id="L486">        Map&lt;Long, Existencia&gt; porProducto = stock.stream().collect(Collectors.toMap(</span>
+<span class="pc" id="L487">                Existencia::getProductoId, Function.identity(), (a, b) -&gt; a));</span>
+<span class="pc bpc" id="L488" title="3 of 4 branches missed.">        Set&lt;Long&gt; ids = input.productoIds() == null || input.productoIds().isEmpty()</span>
+<span class="pc" id="L489">                ? porProducto.keySet() : Set.copyOf(input.productoIds());</span>
+<span class="pc bpc" id="L490" title="1 of 2 branches missed.">        if (ids.isEmpty()) {</span>
+<span class="nc" id="L491">            throw new IllegalArgumentException(&quot;No hay productos en el almacén para contar&quot;);</span>
+        }
+<span class="fc" id="L493">        Conteo conteo = new Conteo(secuencias.generarFolio(&quot;CONTEO&quot;, &quot;CNT&quot;),</span>
+<span class="fc" id="L494">                LocalDate.now(), input.claseAbc(), input.almacenId(), usuarioActualId());</span>
+<span class="fc bfc" id="L495" title="All 2 branches covered.">        for (Long id : ids) {</span>
+<span class="fc" id="L496">            maestra.consultarProducto(id);</span>
+<span class="fc" id="L497">            Existencia existencia = porProducto.get(id);</span>
+<span class="fc" id="L498">            conteo.agregarDetalle(new DetalleConteo(id,</span>
+<span class="pc bpc" id="L499" title="1 of 2 branches missed.">                    existencia == null ? 0 : existencia.getCantidadFisica()));</span>
+<span class="fc" id="L500">        }</span>
+<span class="fc" id="L501">        Conteo guardado = conteos.save(conteo);</span>
+<span class="fc" id="L502">        auditoria.registrar(guardado, null, guardado, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L503">        return conteoDto(guardado);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;ConteoDto&gt; listarConteos(int pagina, int tamanio, String estado) {
+<span class="nc" id="L508">        validarPaginacion(pagina, tamanio);</span>
+<span class="nc" id="L509">        Specification&lt;Conteo&gt; spec = Specification.where(null);</span>
+<span class="nc bnc" id="L510" title="All 4 branches missed.">        if (estado != null &amp;&amp; !estado.isBlank()) {</span>
+<span class="nc" id="L511">            EstadoConteo valor = EstadoConteo.valueOf(estado.toUpperCase());</span>
+<span class="nc" id="L512">            spec = spec.and((r, query, cb) -&gt; cb.equal(r.get(&quot;estado&quot;), valor));</span>
+        }
+<span class="nc" id="L514">        Pageable pageable = PageRequest.of(pagina, tamanio, Sort.by(Sort.Direction.DESC, &quot;fecha&quot;));</span>
+<span class="nc" id="L515">        Page&lt;Conteo&gt; page = conteos.findAll(spec, pageable);</span>
+<span class="nc" id="L516">        return ResultadoPaginado.de(new PageImpl&lt;&gt;(page.getContent().stream()</span>
+<span class="nc" id="L517">                .map(this::conteoDto).toList(), pageable, page.getTotalElements()));</span>
+    }
+
+    @Transactional
+    public ConteoDto capturarConteo(Long id, ConteoCapturaDto input) {
+<span class="fc" id="L522">        Conteo conteo = conteos.findById(id).orElseThrow(() -&gt;</span>
+<span class="nc" id="L523">                new EntityNotFoundException(&quot;No existe el conteo &quot; + id));</span>
+<span class="pc bpc" id="L524" title="1 of 2 branches missed.">        if (input == null) {</span>
+<span class="nc" id="L525">            throw new IllegalArgumentException(&quot;La captura del conteo es obligatoria&quot;);</span>
+        }
+<span class="fc" id="L527">        Set&lt;Long&gt; vistos = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L528" title="All 2 branches covered.">        for (ConteoCapturaDto.Detalle detalle : input.detalles()) {</span>
+<span class="pc bpc" id="L529" title="1 of 2 branches missed.">            if (!vistos.add(detalle.productoId())) {</span>
+<span class="nc" id="L530">                throw new IllegalArgumentException(&quot;Producto repetido en el conteo&quot;);</span>
+            }
+<span class="fc" id="L532">            conteo.buscarDetalle(detalle.productoId()).capturar(detalle.cantidadContada());</span>
+<span class="fc" id="L533">        }</span>
+<span class="fc" id="L534">        conteo.capturar();</span>
+<span class="fc" id="L535">        Conteo guardado = conteos.save(conteo);</span>
+<span class="fc" id="L536">        auditoria.registrar(guardado, null, guardado, AccionAuditoria.MODIFICAR);</span>
+<span class="fc" id="L537">        return conteoDto(guardado);</span>
+    }
+
+    @Transactional
+    public ConteoDto cerrarConteo(Long id) {
+<span class="fc" id="L542">        Conteo conteo = conteos.findById(id).orElseThrow(() -&gt;</span>
+<span class="nc" id="L543">                new EntityNotFoundException(&quot;No existe el conteo &quot; + id));</span>
+<span class="fc" id="L544">        conteo.cerrar();</span>
+<span class="fc" id="L545">        conteos.save(conteo);</span>
+<span class="fc" id="L546">        Long usuarioId = usuarioActualId();</span>
+<span class="fc bfc" id="L547" title="All 2 branches covered.">        for (DetalleConteo detalle : conteo.getDetalles()) {</span>
+<span class="fc" id="L548">            int diferencia = detalle.diferencia();</span>
+<span class="fc bfc" id="L549" title="All 2 branches covered.">            if (diferencia == 0) {</span>
+<span class="fc" id="L550">                continue;</span>
+            }
+<span class="fc" id="L552">            AjusteInventario ajuste = new AjusteInventario(</span>
+<span class="fc" id="L553">                    secuencias.generarFolio(&quot;AJUSTE&quot;, &quot;AJT&quot;),</span>
+<span class="pc bpc" id="L554" title="1 of 2 branches missed.">                    diferencia &gt; 0 ? TipoAjuste.POSITIVO : TipoAjuste.NEGATIVO,</span>
+<span class="fc" id="L555">                    Math.abs(diferencia), &quot;Diferencia del conteo &quot; + conteo.getNumero(),</span>
+<span class="fc" id="L556">                    detalle.getProductoId(), conteo.getAlmacenId(), Instant.now(), usuarioId);</span>
+<span class="fc" id="L557">            ajuste.asociarDetalleConteo(detalle);</span>
+<span class="fc" id="L558">            ajustes.save(ajuste);</span>
+<span class="fc" id="L559">        }</span>
+<span class="fc" id="L560">        auditoria.registrar(conteo, null, conteo, AccionAuditoria.MODIFICAR);</span>
+<span class="fc" id="L561">        return conteoDto(conteo);</span>
+    }
+
+    // Alertas activas y resueltas.
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;AlertaDto&gt; listarAlertas(int pagina, int tamanio, String estado) {
+<span class="fc" id="L567">        validarPaginacion(pagina, tamanio);</span>
+<span class="pc bpc" id="L568" title="1 of 4 branches missed.">        List&lt;Alerta&gt; filas = estado == null || estado.isBlank()</span>
+<span class="fc" id="L569">                ? alertas.findAll(Sort.by(Sort.Direction.DESC, &quot;fechaGeneracion&quot;))</span>
+<span class="fc" id="L570">                : alertas.findAllByEstadoOrderByFechaGeneracionDesc(</span>
+<span class="fc" id="L571">                        EstadoAlerta.valueOf(estado.toUpperCase()));</span>
+<span class="fc" id="L572">        return paginar(mapearAlertas(filas), pagina, tamanio);</span>
+    }
+
+    @Transactional
+    public AlertaDto resolverAlerta(Long id) {
+<span class="fc" id="L577">        Alerta alerta = alertas.findById(id).orElseThrow(() -&gt;</span>
+<span class="fc" id="L578">                new EntityNotFoundException(&quot;No existe la alerta &quot; + id));</span>
+<span class="fc" id="L579">        alerta.resolver();</span>
+<span class="fc" id="L580">        Alerta guardada = alertas.save(alerta);</span>
+<span class="fc" id="L581">        auditoria.registrar(guardada, null, guardada, AccionAuditoria.MODIFICAR);</span>
+<span class="fc" id="L582">        return mapearAlertas(List.of(guardada)).get(0);</span>
+    }
+
+    @Scheduled(cron = &quot;${techsupply.inventario.obsolescencia-cron:0 0 6 * * *}&quot;)
+    @Transactional
+    public void evaluarObsolescencia() {
+<span class="fc" id="L588">        Instant limite = Instant.now().minusSeconds(</span>
+<span class="fc" id="L589">                (long) parametroEntero(&quot;DIAS_OBSOLESCENCIA&quot;, 180) * 86400L);</span>
+<span class="fc" id="L590">        Set&lt;Long&gt; ids = existencias.findAll().stream().map(Existencia::getProductoId)</span>
+<span class="fc" id="L591">                .collect(Collectors.toSet());</span>
+<span class="fc bfc" id="L592" title="All 2 branches covered.">        for (Long id : ids) {</span>
+<span class="fc" id="L593">            boolean salidaReciente = movimientos.existsByProductoIdAndTipoAndMotivoAndFechaAfter(</span>
+                    id, TipoMovimiento.SALIDA, MotivoMovimiento.VENTA, limite);
+<span class="pc bpc" id="L595" title="1 of 4 branches missed.">            if (movimientos.existsByProductoId(id) &amp;&amp; !salidaReciente) {</span>
+<span class="fc" id="L596">                crearAlertaSiNoExiste(id, TipoAlerta.OBSOLETO);</span>
+            } else {
+<span class="fc" id="L598">                resolverAlertaActiva(id, TipoAlerta.OBSOLETO);</span>
+            }
+<span class="fc" id="L600">        }</span>
+<span class="fc" id="L601">    }</span>
+
+    /**
+     * Barrido diario que detecta productos ya por debajo del umbral mínimo y
+     * publica {@link StockBajoDetectado} para que Compras genere la requisición
+     * automática (RF-008). Complementa la evaluación en línea que ocurre tras
+     * cada movimiento; la deduplicación de requisiciones abiertas la resuelve
+     * el escucha de Compras (RN-C02).
+     */
+    @Scheduled(cron = &quot;${techsupply.inventario.stock-bajo-cron:0 0 6 * * *}&quot;)
+    @Transactional
+    public void barridoStockBajo() {
+<span class="fc" id="L613">        List&lt;Long&gt; ids = existencias.findAll().stream()</span>
+<span class="fc" id="L614">                .map(Existencia::getProductoId).distinct().toList();</span>
+<span class="pc bpc" id="L615" title="1 of 2 branches missed.">        if (ids.isEmpty()) {</span>
+<span class="nc" id="L616">            return;</span>
+        }
+<span class="fc" id="L618">        Map&lt;Long, ProductoDto&gt; productos = productosPorId(ids);</span>
+<span class="fc bfc" id="L619" title="All 2 branches covered.">        for (Long id : ids) {</span>
+<span class="fc" id="L620">            ProductoDto producto = productos.get(id);</span>
+<span class="pc bpc" id="L621" title="1 of 4 branches missed.">            if (producto == null || producto.umbralMinimo() == null) {</span>
+<span class="fc" id="L622">                continue;</span>
+            }
+<span class="fc" id="L624">            long total = existencias.sumarExistenciaFisica(id);</span>
+<span class="fc bfc" id="L625" title="All 2 branches covered.">            if (total &lt;= producto.umbralMinimo()) {</span>
+<span class="fc" id="L626">                crearAlertaSiNoExiste(id, TipoAlerta.STOCK_BAJO);</span>
+<span class="fc" id="L627">                eventos.publicar(new StockBajoDetectado(id,</span>
+<span class="fc" id="L628">                        BigDecimal.valueOf(total), BigDecimal.valueOf(producto.umbralMinimo())));</span>
+            }
+<span class="fc" id="L630">        }</span>
+<span class="fc" id="L631">    }</span>
+
+    // Reportes operativos para Inventario y para el módulo de Reportería.
+    @Transactional(readOnly = true)
+    public List&lt;AnalisisAbcDto&gt; analisisAbc() {
+<span class="fc" id="L636">        Instant desde = Instant.now().minusSeconds(365L * 86400L);</span>
+<span class="fc" id="L637">        Map&lt;Long, BigDecimal&gt; valores = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L638" title="All 2 branches covered.">        for (MovimientoInventario movimiento : movimientos.findAllByFechaAfter(desde)) {</span>
+<span class="pc bpc" id="L639" title="1 of 2 branches missed.">            if (movimiento.getTipo() == TipoMovimiento.SALIDA</span>
+<span class="pc bpc" id="L640" title="1 of 2 branches missed.">                    &amp;&amp; movimiento.getMotivo() == MotivoMovimiento.VENTA) {</span>
+<span class="fc" id="L641">                valores.merge(movimiento.getProductoId(), movimiento.getCostoUnitario()</span>
+<span class="fc" id="L642">                        .multiply(BigDecimal.valueOf(movimiento.getCantidad())), BigDecimal::add);</span>
+            }
+<span class="fc" id="L644">        }</span>
+<span class="pc" id="L645">        existencias.findAll().forEach(e -&gt; valores.putIfAbsent(e.getProductoId(), BigDecimal.ZERO));</span>
+<span class="fc" id="L646">        BigDecimal total = valores.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+<span class="fc" id="L647">        Map&lt;Long, ProductoDto&gt; productos = productosPorId(new ArrayList&lt;&gt;(valores.keySet()));</span>
+<span class="fc" id="L648">        List&lt;Map.Entry&lt;Long, BigDecimal&gt;&gt; orden = valores.entrySet().stream()</span>
+<span class="fc" id="L649">                .sorted(Map.Entry.&lt;Long, BigDecimal&gt;comparingByValue().reversed()).toList();</span>
+<span class="fc" id="L650">        BigDecimal acumulado = BigDecimal.ZERO;</span>
+<span class="fc" id="L651">        List&lt;AnalisisAbcDto&gt; resultado = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L652" title="All 2 branches covered.">        for (Map.Entry&lt;Long, BigDecimal&gt; item : orden) {</span>
+            // La clase se decide con la participación acumulada previa: el primer
+            // producto siempre pertenece al grupo A (regla 80/15/5 del SRS).
+<span class="pc bpc" id="L655" title="1 of 2 branches missed.">            BigDecimal porcentajePrevio = total.signum() == 0 ? BigDecimal.ZERO</span>
+<span class="fc" id="L656">                    : acumulado.multiply(CIEN).divide(total, 2, RoundingMode.HALF_UP);</span>
+<span class="pc bpc" id="L657" title="1 of 2 branches missed.">            String clase = total.signum() == 0 ? &quot;C&quot;</span>
+<span class="fc bfc" id="L658" title="All 2 branches covered.">                    : porcentajePrevio.compareTo(BigDecimal.valueOf(80)) &lt; 0 ? &quot;A&quot;</span>
+<span class="fc bfc" id="L659" title="All 2 branches covered.">                    : porcentajePrevio.compareTo(BigDecimal.valueOf(95)) &lt; 0 ? &quot;B&quot; : &quot;C&quot;;</span>
+<span class="fc" id="L660">            acumulado = acumulado.add(item.getValue());</span>
+<span class="pc bpc" id="L661" title="1 of 2 branches missed.">            BigDecimal porcentaje = total.signum() == 0 ? BigDecimal.ZERO</span>
+<span class="fc" id="L662">                    : acumulado.multiply(CIEN).divide(total, 2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L663">            ProductoDto producto = productos.get(item.getKey());</span>
+<span class="pc bpc" id="L664" title="1 of 2 branches missed.">            if (producto != null) {</span>
+<span class="fc" id="L665">                resultado.add(new AnalisisAbcDto(producto.id(), producto.sku(),</span>
+<span class="fc" id="L666">                        producto.descripcion(), item.getValue(), porcentaje, clase));</span>
+            }
+<span class="fc" id="L668">        }</span>
+<span class="fc" id="L669">        return resultado;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;RotacionDto&gt; rotacion() {
+<span class="fc" id="L674">        Instant desde = Instant.now().minusSeconds(365L * 86400L);</span>
+<span class="fc" id="L675">        Map&lt;Long, BigDecimal&gt; costoVentas = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L676" title="All 2 branches covered.">        for (MovimientoInventario movimiento : movimientos.findAllByFechaAfter(desde)) {</span>
+<span class="pc bpc" id="L677" title="1 of 2 branches missed.">            if (movimiento.getTipo() == TipoMovimiento.SALIDA</span>
+<span class="pc bpc" id="L678" title="1 of 2 branches missed.">                    &amp;&amp; movimiento.getMotivo() == MotivoMovimiento.VENTA) {</span>
+<span class="fc" id="L679">                costoVentas.merge(movimiento.getProductoId(), movimiento.getCostoUnitario()</span>
+<span class="fc" id="L680">                        .multiply(BigDecimal.valueOf(movimiento.getCantidad())), BigDecimal::add);</span>
+            }
+<span class="fc" id="L682">        }</span>
+<span class="fc" id="L683">        Map&lt;Long, BigDecimal&gt; valorStock = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L684" title="All 2 branches covered.">        for (Existencia existencia : existencias.findAll()) {</span>
+<span class="fc" id="L685">            valorStock.merge(existencia.getProductoId(), existencia.getCostoPromedio()</span>
+<span class="fc" id="L686">                    .multiply(BigDecimal.valueOf(existencia.getCantidadFisica())), BigDecimal::add);</span>
+<span class="fc" id="L687">        }</span>
+<span class="fc" id="L688">        Set&lt;Long&gt; ids = new HashSet&lt;&gt;(costoVentas.keySet());</span>
+<span class="fc" id="L689">        ids.addAll(valorStock.keySet());</span>
+<span class="fc" id="L690">        Map&lt;Long, ProductoDto&gt; productos = productosPorId(new ArrayList&lt;&gt;(ids));</span>
+<span class="fc" id="L691">        List&lt;RotacionDto&gt; resultado = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L692" title="All 2 branches covered.">        for (Long id : ids) {</span>
+<span class="fc" id="L693">            ProductoDto producto = productos.get(id);</span>
+<span class="pc bpc" id="L694" title="1 of 2 branches missed.">            if (producto == null) {</span>
+<span class="nc" id="L695">                continue;</span>
+            }
+<span class="fc" id="L697">            BigDecimal costo = costoVentas.getOrDefault(id, BigDecimal.ZERO);</span>
+<span class="fc" id="L698">            BigDecimal promedio = valorStock.getOrDefault(id, BigDecimal.ZERO);</span>
+<span class="pc bpc" id="L699" title="1 of 2 branches missed.">            BigDecimal veces = promedio.signum() == 0 ? BigDecimal.ZERO</span>
+<span class="fc" id="L700">                    : costo.divide(promedio, 2, RoundingMode.HALF_UP);</span>
+<span class="pc bpc" id="L701" title="1 of 2 branches missed.">            BigDecimal dias = veces.signum() == 0 ? BigDecimal.ZERO</span>
+<span class="fc" id="L702">                    : BigDecimal.valueOf(365).divide(veces, 2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L703">            resultado.add(new RotacionDto(id, producto.sku(), producto.descripcion(),</span>
+                    costo, promedio, veces, dias));
+<span class="fc" id="L705">        }</span>
+<span class="fc" id="L706">        return resultado.stream()</span>
+<span class="fc" id="L707">                .sorted(Comparator.comparing(RotacionDto::rotacion).reversed())</span>
+<span class="fc" id="L708">                .toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generarEtiqueta(Long productoId) {
+<span class="fc" id="L713">        ProductoDto producto = maestra.consultarProducto(productoId);</span>
+        try {
+<span class="fc" id="L715">            BitMatrix codigo = new MultiFormatWriter().encode(</span>
+<span class="fc" id="L716">                    producto.sku(), BarcodeFormat.CODE_128, 520, 130);</span>
+<span class="fc" id="L717">            ByteArrayOutputStream salida = new ByteArrayOutputStream();</span>
+<span class="fc" id="L718">            MatrixToImageWriter.writeToStream(codigo, &quot;PNG&quot;, salida);</span>
+<span class="fc" id="L719">            Map&lt;String, Object&gt; modelo = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L720">            modelo.put(&quot;sku&quot;, producto.sku());</span>
+<span class="fc" id="L721">            modelo.put(&quot;descripcion&quot;, producto.descripcion());</span>
+<span class="fc" id="L722">            modelo.put(&quot;codigoBase64&quot;, Base64.getEncoder().encodeToString(salida.toByteArray()));</span>
+<span class="fc" id="L723">            return generadorPdf.generar(&quot;etiqueta-producto&quot;, modelo);</span>
+<span class="nc" id="L724">        } catch (Exception e) {</span>
+<span class="nc" id="L725">            throw new IllegalStateException(&quot;No se pudo generar la etiqueta del producto&quot;, e);</span>
+        }
+    }
+
+    private Existencia bloquearExistencia(Long productoId, Long almacenId) {
+<span class="fc" id="L730">        validarReferencia(productoId, almacenId);</span>
+<span class="fc" id="L731">        return existencias.bloquearPorProductoYAlmacen(productoId, almacenId)</span>
+<span class="pc" id="L732">                .orElseThrow(() -&gt; new EntityNotFoundException(</span>
+                        &quot;No hay existencia configurada para producto y almacén&quot;));
+    }
+
+    private void auditarExistencia(Existencia existencia) {
+<span class="fc" id="L737">        auditoria.registrar(&quot;existencias&quot;, existencia.getId(), null, existencia,</span>
+                AccionAuditoria.MODIFICAR);
+<span class="fc" id="L739">    }</span>
+
+    private Existencia bloquearOCrearExistencia(Long productoId, Long almacenId) {
+<span class="fc" id="L742">        validarReferencia(productoId, almacenId);</span>
+<span class="fc" id="L743">        maestra.consultarProducto(productoId);</span>
+<span class="fc" id="L744">        maestra.consultarAlmacen(almacenId);</span>
+<span class="fc" id="L745">        return existencias.bloquearPorProductoYAlmacen(productoId, almacenId)</span>
+<span class="pc" id="L746">                .orElseGet(() -&gt; existencias.saveAndFlush(</span>
+                        new Existencia(productoId, almacenId, 0, BigDecimal.ZERO)));
+    }
+
+    private void registrarMovimiento(Long productoId, Long almacenId, TipoMovimiento tipo,
+            MotivoMovimiento motivo, int cantidad, BigDecimal costo, Existencia existencia,
+            Long recepcionId, Long remisionId, AjusteInventario ajuste,
+            Long devolucionId, Long usuarioId) {
+<span class="fc" id="L754">        MovimientoInventario movimiento = new MovimientoInventario(productoId, almacenId,</span>
+<span class="fc" id="L755">                tipo, motivo, cantidad, costo, Instant.now(), existencia,</span>
+                recepcionId, remisionId, ajuste, devolucionId, usuarioId);
+<span class="fc" id="L757">        movimientos.save(movimiento);</span>
+<span class="fc" id="L758">        auditoria.registrar(movimiento, null, movimiento, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L759">    }</span>
+
+    private void evaluarAlertaStockBajo(Long productoId) {
+<span class="fc" id="L762">        ProductoDto producto = maestra.consultarProducto(productoId);</span>
+<span class="fc" id="L763">        Integer minimo = producto.umbralMinimo();</span>
+<span class="fc bfc" id="L764" title="All 2 branches covered.">        if (minimo == null) {</span>
+<span class="fc" id="L765">            return;</span>
+        }
+<span class="fc" id="L767">        long total = existencias.sumarExistenciaFisica(productoId);</span>
+<span class="pc bpc" id="L768" title="1 of 2 branches missed.">        if (total &lt;= minimo) {</span>
+<span class="fc bfc" id="L769" title="All 2 branches covered.">            if (crearAlertaSiNoExiste(productoId, TipoAlerta.STOCK_BAJO)) {</span>
+<span class="fc" id="L770">                eventos.publicar(new StockBajoDetectado(productoId,</span>
+<span class="fc" id="L771">                        BigDecimal.valueOf(total), BigDecimal.valueOf(minimo)));</span>
+            }
+        } else {
+<span class="nc" id="L774">            resolverAlertaActiva(productoId, TipoAlerta.STOCK_BAJO);</span>
+        }
+<span class="fc" id="L776">    }</span>
+
+    private boolean crearAlertaSiNoExiste(Long productoId, TipoAlerta tipo) {
+<span class="fc" id="L779">        if (alertas.findFirstByProductoIdAndTipoAndEstado(</span>
+<span class="fc bfc" id="L780" title="All 2 branches covered.">                productoId, tipo, EstadoAlerta.ACTIVA).isPresent()) {</span>
+<span class="fc" id="L781">            return false;</span>
+        }
+<span class="fc" id="L783">        alertas.save(new Alerta(tipo, productoId, Instant.now()));</span>
+<span class="fc" id="L784">        return true;</span>
+    }
+
+    private void resolverAlertaActiva(Long productoId, TipoAlerta tipo) {
+<span class="fc" id="L788">        alertas.findFirstByProductoIdAndTipoAndEstado(productoId, tipo, EstadoAlerta.ACTIVA)</span>
+<span class="fc" id="L789">                .ifPresent(alerta -&gt; {</span>
+<span class="fc" id="L790">                    alerta.resolver();</span>
+<span class="fc" id="L791">                    alertas.save(alerta);</span>
+<span class="fc" id="L792">                });</span>
+<span class="fc" id="L793">    }</span>
+
+    private void aplicarAjuste(AjusteInventario ajuste, Long usuarioId) {
+<span class="fc" id="L796">        registrarMovimientoAjuste(ajuste.getProductoId(), ajuste.getAlmacenId(),</span>
+<span class="pc bpc" id="L797" title="1 of 2 branches missed.">                ajuste.getCantidad(), ajuste.getTipo() == TipoAjuste.POSITIVO,</span>
+<span class="fc" id="L798">                ajuste.getId(), usuarioId);</span>
+<span class="fc" id="L799">    }</span>
+
+    private Catalogos catalogos(List&lt;Long&gt; productoIds, List&lt;Long&gt; almacenIds) {
+<span class="fc" id="L802">        return new Catalogos(productosPorId(productoIds), almacenesPorId(almacenIds));</span>
+    }
+
+    private Map&lt;Long, ProductoDto&gt; productosPorId(List&lt;Long&gt; ids) {
+<span class="pc bpc" id="L806" title="2 of 4 branches missed.">        if (ids == null || ids.isEmpty()) {</span>
+<span class="nc" id="L807">            return Map.of();</span>
+        }
+<span class="fc" id="L809">        return maestra.consultarProductos(ids.stream().distinct().toList()).stream()</span>
+<span class="pc" id="L810">                .collect(Collectors.toMap(ProductoDto::id, Function.identity(), (a, b) -&gt; a));</span>
+    }
+
+    private Map&lt;Long, AlmacenDto&gt; almacenesPorId(List&lt;Long&gt; ids) {
+<span class="pc bpc" id="L814" title="2 of 4 branches missed.">        if (ids == null || ids.isEmpty()) {</span>
+<span class="nc" id="L815">            return Map.of();</span>
+        }
+<span class="fc" id="L817">        return maestra.consultarAlmacenes(ids.stream().distinct().toList()).stream()</span>
+<span class="pc" id="L818">                .collect(Collectors.toMap(AlmacenDto::id, Function.identity(), (a, b) -&gt; a));</span>
+    }
+
+    private ExistenciaDto existenciaDto(Existencia existencia, Catalogos catalogos,
+            Map&lt;Long, Long&gt; totalPorProducto) {
+<span class="fc" id="L823">        ProductoDto producto = catalogos.productos().get(existencia.getProductoId());</span>
+<span class="fc" id="L824">        AlmacenDto almacen = catalogos.almacenes().get(existencia.getAlmacenId());</span>
+<span class="fc" id="L825">        long total = totalPorProducto.computeIfAbsent(existencia.getProductoId(),</span>
+<span class="fc" id="L826">                existencias::sumarExistenciaFisica);</span>
+<span class="pc bpc" id="L827" title="2 of 4 branches missed.">        boolean bajo = producto != null &amp;&amp; producto.umbralMinimo() != null</span>
+<span class="fc bfc" id="L828" title="All 2 branches covered.">                &amp;&amp; total &lt;= producto.umbralMinimo();</span>
+<span class="fc" id="L829">        return new ExistenciaDto(existencia.getId(), existencia.getProductoId(),</span>
+<span class="pc bpc" id="L830" title="1 of 2 branches missed.">                producto == null ? &quot;&quot; : producto.sku(),</span>
+<span class="pc bpc" id="L831" title="1 of 2 branches missed.">                producto == null ? &quot;&quot; : producto.descripcion(), existencia.getAlmacenId(),</span>
+<span class="pc bpc" id="L832" title="1 of 2 branches missed.">                almacen == null ? &quot;&quot; : almacen.nombre(), existencia.getCantidadFisica(),</span>
+<span class="fc" id="L833">                existencia.getCantidadReservada(), existencia.disponible(),</span>
+<span class="pc bpc" id="L834" title="1 of 2 branches missed.">                existencia.getCostoPromedio(), producto == null ? null : producto.umbralMinimo(), bajo);</span>
+    }
+
+    private MovimientoDto movimientoDto(MovimientoInventario movimiento, Catalogos catalogos,
+            int saldo) {
+<span class="fc" id="L839">        ProductoDto producto = catalogos.productos().get(movimiento.getProductoId());</span>
+<span class="fc" id="L840">        AlmacenDto almacen = catalogos.almacenes().get(movimiento.getAlmacenId());</span>
+<span class="fc" id="L841">        return new MovimientoDto(movimiento.getId(), movimiento.getProductoId(),</span>
+<span class="pc bpc" id="L842" title="1 of 2 branches missed.">                producto == null ? &quot;&quot; : producto.sku(),</span>
+<span class="pc bpc" id="L843" title="1 of 2 branches missed.">                producto == null ? &quot;&quot; : producto.descripcion(), movimiento.getAlmacenId(),</span>
+<span class="pc bpc" id="L844" title="1 of 2 branches missed.">                almacen == null ? &quot;&quot; : almacen.nombre(), movimiento.getTipo(),</span>
+<span class="fc" id="L845">                movimiento.getMotivo(), movimiento.getCantidad(), movimiento.getCostoUnitario(),</span>
+<span class="fc" id="L846">                movimiento.getFecha(), movimiento.getUsuarioId(), referencia(movimiento), saldo);</span>
+    }
+
+    private static String referencia(MovimientoInventario movimiento) {
+<span class="fc bfc" id="L850" title="All 2 branches covered.">        if (movimiento.getRecepcionId() != null) return &quot;Recepción #&quot; + movimiento.getRecepcionId();</span>
+<span class="pc bpc" id="L851" title="1 of 2 branches missed.">        if (movimiento.getRemisionId() != null) return &quot;Remisión #&quot; + movimiento.getRemisionId();</span>
+<span class="nc bnc" id="L852" title="All 2 branches missed.">        if (movimiento.getAjusteInventario() != null) {</span>
+<span class="nc" id="L853">            return &quot;Ajuste &quot; + movimiento.getAjusteInventario().getNumero();</span>
+        }
+<span class="nc bnc" id="L855" title="All 2 branches missed.">        if (movimiento.getDevolucionProveedorId() != null) {</span>
+<span class="nc" id="L856">            return &quot;Devolución #&quot; + movimiento.getDevolucionProveedorId();</span>
+        }
+<span class="nc" id="L858">        return &quot;—&quot;;</span>
+    }
+
+    private List&lt;AjusteDto&gt; mapearAjustes(List&lt;AjusteInventario&gt; filas) {
+<span class="fc" id="L862">        Catalogos catalogos = catalogos(filas.stream()</span>
+<span class="fc" id="L863">                        .map(AjusteInventario::getProductoId).toList(),</span>
+<span class="fc" id="L864">                filas.stream().map(AjusteInventario::getAlmacenId).toList());</span>
+<span class="fc" id="L865">        return filas.stream().map(ajuste -&gt; {</span>
+<span class="fc" id="L866">            ProductoDto producto = catalogos.productos().get(ajuste.getProductoId());</span>
+<span class="fc" id="L867">            AlmacenDto almacen = catalogos.almacenes().get(ajuste.getAlmacenId());</span>
+<span class="fc" id="L868">            return new AjusteDto(ajuste.getId(), ajuste.getNumero(), ajuste.getProductoId(),</span>
+<span class="pc bpc" id="L869" title="1 of 2 branches missed.">                    producto == null ? &quot;&quot; : producto.sku(),</span>
+<span class="pc bpc" id="L870" title="1 of 2 branches missed.">                    producto == null ? &quot;&quot; : producto.descripcion(), ajuste.getAlmacenId(),</span>
+<span class="pc bpc" id="L871" title="1 of 2 branches missed.">                    almacen == null ? &quot;&quot; : almacen.nombre(), ajuste.getTipo(),</span>
+<span class="fc" id="L872">                    ajuste.getCantidad(), ajuste.getMotivo(), ajuste.getEstado(),</span>
+<span class="fc" id="L873">                    ajuste.getFecha(), ajuste.getSolicitadoPorUsuarioId(),</span>
+<span class="fc" id="L874">                    ajuste.getAutorizadoPorUsuarioId());</span>
+<span class="fc" id="L875">        }).toList();</span>
+    }
+
+    private List&lt;AlertaDto&gt; mapearAlertas(List&lt;Alerta&gt; filas) {
+<span class="fc" id="L879">        Map&lt;Long, ProductoDto&gt; productos = productosPorId(</span>
+<span class="fc" id="L880">                filas.stream().map(Alerta::getProductoId).distinct().toList());</span>
+<span class="fc" id="L881">        return filas.stream().map(alerta -&gt; {</span>
+<span class="fc" id="L882">            ProductoDto producto = productos.get(alerta.getProductoId());</span>
+<span class="fc" id="L883">            return new AlertaDto(alerta.getId(), alerta.getProductoId(),</span>
+<span class="pc bpc" id="L884" title="1 of 2 branches missed.">                    producto == null ? &quot;&quot; : producto.sku(),</span>
+<span class="pc bpc" id="L885" title="1 of 2 branches missed.">                    producto == null ? &quot;&quot; : producto.descripcion(), alerta.getTipo(),</span>
+<span class="fc" id="L886">                    alerta.getEstado(), alerta.getFechaGeneracion(), alerta.getFechaResolucion());</span>
+<span class="fc" id="L887">        }).toList();</span>
+    }
+
+    private List&lt;ConteoDto&gt; mapearConteos(List&lt;Conteo&gt; filas) {
+<span class="nc" id="L891">        Catalogos catalogos = catalogos(filas.stream()</span>
+<span class="nc" id="L892">                        .flatMap(c -&gt; c.getDetalles().stream())</span>
+<span class="nc" id="L893">                        .map(DetalleConteo::getProductoId).toList(),</span>
+<span class="nc" id="L894">                filas.stream().map(Conteo::getAlmacenId).toList());</span>
+<span class="nc" id="L895">        return filas.stream().map(conteo -&gt; conteoDto(conteo, catalogos)).toList();</span>
+    }
+
+    private ConteoDto conteoDto(Conteo conteo) {
+<span class="fc" id="L899">        return conteoDto(conteo, catalogos(conteo.getDetalles().stream()</span>
+<span class="fc" id="L900">                .map(DetalleConteo::getProductoId).toList(), List.of(conteo.getAlmacenId())));</span>
+    }
+
+    private ConteoDto conteoDto(Conteo conteo, Catalogos catalogos) {
+<span class="fc" id="L904">        AlmacenDto almacen = catalogos.almacenes().get(conteo.getAlmacenId());</span>
+<span class="fc" id="L905">        List&lt;ConteoDto.Detalle&gt; detalleDtos = conteo.getDetalles().stream().map(detalle -&gt; {</span>
+<span class="fc" id="L906">            ProductoDto producto = catalogos.productos().get(detalle.getProductoId());</span>
+<span class="fc" id="L907">            return new ConteoDto.Detalle(detalle.getProductoId(),</span>
+<span class="pc bpc" id="L908" title="1 of 2 branches missed.">                    producto == null ? &quot;&quot; : producto.sku(),</span>
+<span class="pc bpc" id="L909" title="1 of 2 branches missed.">                    producto == null ? &quot;&quot; : producto.descripcion(),</span>
+<span class="fc" id="L910">                    detalle.getCantidadSistema(), detalle.getCantidadContada(),</span>
+<span class="fc bfc" id="L911" title="All 2 branches covered.">                    detalle.estaCapturado() ? detalle.diferencia() : null);</span>
+<span class="fc" id="L912">        }).toList();</span>
+<span class="fc" id="L913">        return new ConteoDto(conteo.getId(), conteo.getNumero(), conteo.getAlmacenId(),</span>
+<span class="pc bpc" id="L914" title="1 of 2 branches missed.">                almacen == null ? &quot;&quot; : almacen.nombre(), conteo.getFecha(),</span>
+<span class="fc" id="L915">                conteo.getClaseAbc(), conteo.getEstado(), detalleDtos);</span>
+    }
+
+    private BigDecimal parametroDecimal(String clave, BigDecimal defecto) {
+<span class="fc" id="L919">        return parametros.findByAmbitoAndClave(&quot;INVENTARIO&quot;, clave).map(parametro -&gt; {</span>
+<span class="nc" id="L920">            try { return new BigDecimal(parametro.getValor()); }</span>
+<span class="nc" id="L921">            catch (NumberFormatException ignored) { return defecto; }</span>
+<span class="fc" id="L922">        }).orElse(defecto);</span>
+    }
+
+    private int parametroEntero(String clave, int defecto) {
+<span class="fc" id="L926">        return parametros.findByAmbitoAndClave(&quot;INVENTARIO&quot;, clave).map(parametro -&gt; {</span>
+<span class="nc" id="L927">            try { return Integer.parseInt(parametro.getValor()); }</span>
+<span class="nc" id="L928">            catch (NumberFormatException ignored) { return defecto; }</span>
+<span class="fc" id="L929">        }).orElse(defecto);</span>
+    }
+
+    private long usuarioActualId() {
+<span class="fc" id="L933">        try { return usuarioActual.id(); }</span>
+<span class="nc" id="L934">        catch (IllegalStateException ignored) { return 1L; }</span>
+    }
+
+    private static void validarProducto(Long id) {
+<span class="pc bpc" id="L938" title="1 of 2 branches missed.">        if (id == null) throw new IllegalArgumentException(&quot;El producto es obligatorio&quot;);</span>
+<span class="fc" id="L939">    }</span>
+
+    private static void validarReferencia(Long productoId, Long almacenId) {
+<span class="pc bpc" id="L942" title="2 of 4 branches missed.">        if (productoId == null || almacenId == null) {</span>
+<span class="nc" id="L943">            throw new IllegalArgumentException(&quot;Producto y almacén son obligatorios&quot;);</span>
+        }
+<span class="fc" id="L945">    }</span>
+
+    private static void validarPaginacion(int pagina, int tamanio) {
+<span class="pc bpc" id="L948" title="3 of 6 branches missed.">        if (pagina &lt; 0 || tamanio &lt; 1 || tamanio &gt; 200) {</span>
+<span class="nc" id="L949">            throw new IllegalArgumentException(&quot;Página &gt;= 0 y tamaño entre 1 y 200&quot;);</span>
+        }
+<span class="fc" id="L951">    }</span>
+
+    private static &lt;T&gt; ResultadoPaginado&lt;T&gt; paginar(List&lt;T&gt; filas, int pagina, int tamanio) {
+<span class="fc" id="L954">        validarPaginacion(pagina, tamanio);</span>
+<span class="fc" id="L955">        int desde = Math.min(pagina * tamanio, filas.size());</span>
+<span class="fc" id="L956">        int hasta = Math.min(desde + tamanio, filas.size());</span>
+<span class="fc" id="L957">        return ResultadoPaginado.de(new PageImpl&lt;&gt;(filas.subList(desde, hasta),</span>
+<span class="fc" id="L958">                PageRequest.of(pagina, tamanio), filas.size()));</span>
+    }
+
+    private static &lt;T&gt; ResultadoPaginado&lt;T&gt; paginaVacia(int pagina, int tamanio) {
+<span class="nc" id="L962">        validarPaginacion(pagina, tamanio);</span>
+<span class="nc" id="L963">        return ResultadoPaginado.de(new PageImpl&lt;&gt;(List.of(), PageRequest.of(pagina, tamanio), 0));</span>
+    }
+
+<span class="fc" id="L966">    private record Catalogos(Map&lt;Long, ProductoDto&gt; productos,</span>
+            Map&lt;Long, AlmacenDto&gt; almacenes) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

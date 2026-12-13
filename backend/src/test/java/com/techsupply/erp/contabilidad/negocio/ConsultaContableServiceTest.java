@@ -2,6 +2,7 @@ package com.techsupply.erp.contabilidad.negocio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
 import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.validacion.ExcepcionValidacion;
 import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
 import com.techsupply.erp.contabilidad.api.CuentaContableInputDto;
 import com.techsupply.erp.contabilidad.datos.AsientoRepository;
@@ -84,6 +86,10 @@ class ConsultaContableServiceTest {
         var desactivada = cuentaService.desactivar(50L);
         assertFalse(desactivada.activa());
         verify(auditoria).registrar(eq(entidad), any(), eq(desactivada), eq(AccionAuditoria.BAJA_LOGICA));
+
+        when(cuentaRepository.findByCodigo("1105")).thenReturn(Optional.of(entidad));
+        assertThrows(ExcepcionValidacion.class, () -> cuentaService.crear(new CuentaContableInputDto(
+                "1105", "Duplicada", TipoCuenta.ACTIVO, Naturaleza.DEUDORA, 1, true, null)));
     }
 
     @Test
@@ -122,6 +128,9 @@ class ConsultaContableServiceTest {
         var trazabilidad = consultaService.rastrearPorDocumento("PAGO_CLIENTE", 8L);
         assertEquals(1, trazabilidad.size());
         assertEquals("AST-000010", trazabilidad.get(0).numero());
+        assertEquals("PAGO_CLIENTE", trazabilidad.get(0).origenTipo());
+        assertEquals(8L, trazabilidad.get(0).origenId());
+        assertEquals("FAC-000012", trazabilidad.get(0).origenNumero());
     }
 
     @Test

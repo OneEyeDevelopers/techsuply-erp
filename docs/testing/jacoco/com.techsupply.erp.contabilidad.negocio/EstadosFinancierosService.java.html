@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EstadosFinancierosService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.contabilidad.negocio</a> &gt; <span class="el_source">EstadosFinancierosService.java</span></div><h1>EstadosFinancierosService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.contabilidad.negocio;
+
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.contabilidad.api.BalanceGeneralDto;
+import com.techsupply.erp.contabilidad.api.EstadoResultadosDto;
+import com.techsupply.erp.contabilidad.api.FlujoCajaDto;
+import com.techsupply.erp.contabilidad.api.LineaEstadoFinancieroDto;
+import com.techsupply.erp.contabilidad.api.RenglonFlujoCajaDto;
+import com.techsupply.erp.contabilidad.datos.CuentaContableRepository;
+import com.techsupply.erp.contabilidad.datos.PartidaAsientoRepository;
+import com.techsupply.erp.contabilidad.dominio.CuentaContable;
+import com.techsupply.erp.contabilidad.dominio.Naturaleza;
+import com.techsupply.erp.contabilidad.dominio.OrigenAsiento;
+import com.techsupply.erp.contabilidad.dominio.PartidaAsiento;
+import com.techsupply.erp.contabilidad.dominio.TipoCuenta;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class EstadosFinancierosService {
+
+    private static final String CUENTA_EFECTIVO = &quot;1101&quot;;
+
+    private final CuentaContableRepository cuentaRepository;
+    private final PartidaAsientoRepository partidaRepository;
+    private final ValidadorNegocio validador;
+
+    public EstadosFinancierosService(CuentaContableRepository cuentaRepository,
+            PartidaAsientoRepository partidaRepository,
+<span class="fc" id="L37">            ValidadorNegocio validador) {</span>
+<span class="fc" id="L38">        this.cuentaRepository = cuentaRepository;</span>
+<span class="fc" id="L39">        this.partidaRepository = partidaRepository;</span>
+<span class="fc" id="L40">        this.validador = validador;</span>
+<span class="fc" id="L41">    }</span>
+
+    @Transactional(readOnly = true)
+    public EstadoResultadosDto generarEstadoResultados(LocalDate desde, LocalDate hasta) {
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">        LocalDate fechaDesde = desde != null ? desde : LocalDate.now(AsientoService.ZONA_MEXICO).withDayOfMonth(1);</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        LocalDate fechaHasta = hasta != null ? hasta : LocalDate.now(AsientoService.ZONA_MEXICO);</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        validador.exigir(!fechaHasta.isBefore(fechaDesde), &quot;hasta&quot;,</span>
+                &quot;La fecha final no puede ser anterior a la fecha inicial&quot;);
+
+<span class="fc" id="L50">        Map&lt;Long, BigDecimal[]&gt; saldos = mapearSaldos(fechaDesde, fechaHasta);</span>
+
+<span class="fc" id="L52">        List&lt;LineaEstadoFinancieroDto&gt; ingresos = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L53">        List&lt;LineaEstadoFinancieroDto&gt; costos = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L54">        List&lt;LineaEstadoFinancieroDto&gt; gastos = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L55">        BigDecimal totalIngresos = BigDecimal.ZERO;</span>
+<span class="fc" id="L56">        BigDecimal totalCostos = BigDecimal.ZERO;</span>
+<span class="fc" id="L57">        BigDecimal totalGastos = BigDecimal.ZERO;</span>
+
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        for (CuentaContable cuenta : cuentaRepository.findAllByOrderByCodigoAsc()) {</span>
+<span class="fc" id="L60">            BigDecimal[] s = saldos.get(cuenta.getId());</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">            if (s == null) {</span>
+<span class="nc" id="L62">                continue;</span>
+            }
+<span class="fc" id="L64">            BigDecimal movDebe = s[2];</span>
+<span class="fc" id="L65">            BigDecimal movHaber = s[3];</span>
+<span class="fc" id="L66">            BigDecimal importe = saldoPorNaturaleza(cuenta.getNaturaleza(), movDebe, movHaber);</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">            if (importe.signum() == 0) {</span>
+<span class="nc" id="L68">                continue;</span>
+            }
+<span class="fc" id="L70">            LineaEstadoFinancieroDto linea = new LineaEstadoFinancieroDto(</span>
+<span class="fc" id="L71">                    cuenta.getId(), cuenta.getCodigo(), cuenta.getNombre(), importe);</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (cuenta.getTipo() == TipoCuenta.INGRESOS) {</span>
+<span class="fc" id="L73">                ingresos.add(linea);</span>
+<span class="fc" id="L74">                totalIngresos = totalIngresos.add(importe);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">            } else if (cuenta.getTipo() == TipoCuenta.COSTOS) {</span>
+<span class="fc" id="L76">                costos.add(linea);</span>
+<span class="fc" id="L77">                totalCostos = totalCostos.add(importe);</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">            } else if (cuenta.getTipo() == TipoCuenta.GASTOS) {</span>
+<span class="fc" id="L79">                gastos.add(linea);</span>
+<span class="fc" id="L80">                totalGastos = totalGastos.add(importe);</span>
+            }
+<span class="fc" id="L82">        }</span>
+
+<span class="fc" id="L84">        BigDecimal utilidadBruta = totalIngresos.subtract(totalCostos);</span>
+<span class="fc" id="L85">        BigDecimal utilidadNeta = utilidadBruta.subtract(totalGastos);</span>
+
+<span class="fc" id="L87">        return new EstadoResultadosDto(</span>
+                fechaDesde,
+                fechaHasta,
+                ingresos,
+                totalIngresos,
+                costos,
+                totalCostos,
+                utilidadBruta,
+                gastos,
+                totalGastos,
+                utilidadNeta);
+    }
+
+    @Transactional(readOnly = true)
+    public BalanceGeneralDto generarBalanceGeneral(LocalDate fechaCorte) {
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">        LocalDate corte = fechaCorte != null ? fechaCorte : LocalDate.now(AsientoService.ZONA_MEXICO);</span>
+<span class="fc" id="L103">        Map&lt;Long, BigDecimal[]&gt; saldos = mapearSaldos(corte, corte);</span>
+
+<span class="fc" id="L105">        List&lt;LineaEstadoFinancieroDto&gt; activos = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L106">        List&lt;LineaEstadoFinancieroDto&gt; pasivos = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L107">        List&lt;LineaEstadoFinancieroDto&gt; capital = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L109">        BigDecimal totalActivos = BigDecimal.ZERO;</span>
+<span class="fc" id="L110">        BigDecimal totalPasivos = BigDecimal.ZERO;</span>
+<span class="fc" id="L111">        BigDecimal totalCapitalBase = BigDecimal.ZERO;</span>
+<span class="fc" id="L112">        BigDecimal ingresosAcum = BigDecimal.ZERO;</span>
+<span class="fc" id="L113">        BigDecimal costosAcum = BigDecimal.ZERO;</span>
+<span class="fc" id="L114">        BigDecimal gastosAcum = BigDecimal.ZERO;</span>
+
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        for (CuentaContable cuenta : cuentaRepository.findAllByOrderByCodigoAsc()) {</span>
+<span class="fc" id="L117">            BigDecimal[] s = saldos.get(cuenta.getId());</span>
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">            if (s == null) {</span>
+<span class="nc" id="L119">                continue;</span>
+            }
+<span class="fc" id="L121">            BigDecimal acumDebe = s[0].add(s[2]);</span>
+<span class="fc" id="L122">            BigDecimal acumHaber = s[1].add(s[3]);</span>
+<span class="fc" id="L123">            BigDecimal importe = saldoPorNaturaleza(cuenta.getNaturaleza(), acumDebe, acumHaber);</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">            if (importe.signum() == 0) {</span>
+<span class="nc" id="L125">                continue;</span>
+            }
+<span class="fc" id="L127">            LineaEstadoFinancieroDto linea = new LineaEstadoFinancieroDto(</span>
+<span class="fc" id="L128">                    cuenta.getId(), cuenta.getCodigo(), cuenta.getNombre(), importe);</span>
+
+<span class="pc bpc" id="L130" title="2 of 7 branches missed.">            switch (cuenta.getTipo()) {</span>
+                case ACTIVO -&gt; {
+<span class="fc" id="L132">                    activos.add(linea);</span>
+<span class="fc" id="L133">                    totalActivos = totalActivos.add(importe);</span>
+<span class="fc" id="L134">                }</span>
+                case PASIVO -&gt; {
+<span class="fc" id="L136">                    pasivos.add(linea);</span>
+<span class="fc" id="L137">                    totalPasivos = totalPasivos.add(importe);</span>
+<span class="fc" id="L138">                }</span>
+                case CAPITAL -&gt; {
+<span class="fc" id="L140">                    capital.add(linea);</span>
+<span class="fc" id="L141">                    totalCapitalBase = totalCapitalBase.add(importe);</span>
+<span class="fc" id="L142">                }</span>
+<span class="fc" id="L143">                case INGRESOS -&gt; ingresosAcum = ingresosAcum.add(importe);</span>
+<span class="fc" id="L144">                case COSTOS -&gt; costosAcum = costosAcum.add(importe);</span>
+<span class="nc" id="L145">                case GASTOS -&gt; gastosAcum = gastosAcum.add(importe);</span>
+            }
+<span class="fc" id="L147">        }</span>
+
+<span class="fc" id="L149">        BigDecimal resultadoEjercicio = ingresosAcum.subtract(costosAcum).subtract(gastosAcum);</span>
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        if (resultadoEjercicio.signum() != 0) {</span>
+<span class="fc" id="L151">            capital.add(new LineaEstadoFinancieroDto(</span>
+                    null, &quot;3103-RES&quot;, &quot;Resultado del ejercicio&quot;, resultadoEjercicio));
+        }
+
+<span class="fc" id="L155">        BigDecimal totalCapital = totalCapitalBase.add(resultadoEjercicio);</span>
+<span class="fc" id="L156">        BigDecimal totalPasivoMasCapital = totalPasivos.add(totalCapital);</span>
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">        boolean cuadrado = totalActivos.compareTo(totalPasivoMasCapital) == 0;</span>
+
+<span class="fc" id="L159">        return new BalanceGeneralDto(</span>
+                corte,
+                activos,
+                totalActivos,
+                pasivos,
+                totalPasivos,
+                capital,
+                resultadoEjercicio,
+                totalCapital,
+                totalPasivoMasCapital,
+                cuadrado);
+    }
+
+    @Transactional(readOnly = true)
+    public FlujoCajaDto generarFlujoCajaDirecto(LocalDate desde, LocalDate hasta) {
+<span class="pc bpc" id="L174" title="1 of 2 branches missed.">        LocalDate fechaDesde = desde != null ? desde : LocalDate.now(AsientoService.ZONA_MEXICO).withDayOfMonth(1);</span>
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        LocalDate fechaHasta = hasta != null ? hasta : LocalDate.now(AsientoService.ZONA_MEXICO);</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">        validador.exigir(!fechaHasta.isBefore(fechaDesde), &quot;hasta&quot;,</span>
+                &quot;La fecha final no puede ser anterior a la fecha inicial&quot;);
+
+<span class="fc" id="L179">        BigDecimal iniDebe = BigDecimal.ZERO;</span>
+<span class="fc" id="L180">        BigDecimal iniHaber = BigDecimal.ZERO;</span>
+<span class="fc" id="L181">        List&lt;Object[]&gt; previo = partidaRepository.sumarAntesDeFechaPorCodigo(CUENTA_EFECTIVO, fechaDesde);</span>
+<span class="pc bpc" id="L182" title="3 of 6 branches missed.">        if (previo != null &amp;&amp; !previo.isEmpty() &amp;&amp; previo.get(0) != null) {</span>
+<span class="fc" id="L183">            iniDebe = aBigDecimal(previo.get(0)[0]);</span>
+<span class="fc" id="L184">            iniHaber = aBigDecimal(previo.get(0)[1]);</span>
+        }
+<span class="fc" id="L186">        BigDecimal saldoInicial = iniDebe.subtract(iniHaber);</span>
+
+<span class="fc" id="L188">        Map&lt;String, BigDecimal[]&gt; acumuladoPorConcepto = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L189">        acumuladoPorConcepto.put(&quot;Cobros a clientes&quot;, new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});</span>
+<span class="fc" id="L190">        acumuladoPorConcepto.put(&quot;Pagos a proveedores&quot;, new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});</span>
+<span class="fc" id="L191">        acumuladoPorConcepto.put(&quot;Pagos de nómina y personal&quot;, new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});</span>
+<span class="fc" id="L192">        acumuladoPorConcepto.put(&quot;Otros movimientos de efectivo&quot;, new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});</span>
+
+<span class="fc" id="L194">        List&lt;PartidaAsiento&gt; movimientosEfectivo = partidaRepository</span>
+<span class="fc" id="L195">                .listarMovimientosPorCodigoCuenta(CUENTA_EFECTIVO, fechaDesde, fechaHasta);</span>
+
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        for (PartidaAsiento partida : movimientosEfectivo) {</span>
+<span class="fc" id="L198">            String concepto = clasificarConceptoDirecto(partida.getAsiento().getOrigenTipo());</span>
+<span class="fc" id="L199">            BigDecimal[] par = acumuladoPorConcepto.get(concepto);</span>
+<span class="fc" id="L200">            par[0] = par[0].add(partida.getDebe());</span>
+<span class="fc" id="L201">            par[1] = par[1].add(partida.getHaber());</span>
+<span class="fc" id="L202">        }</span>
+
+<span class="fc" id="L204">        List&lt;RenglonFlujoCajaDto&gt; conceptos = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L205">        BigDecimal totalEntradas = BigDecimal.ZERO;</span>
+<span class="fc" id="L206">        BigDecimal totalSalidas = BigDecimal.ZERO;</span>
+
+<span class="fc bfc" id="L208" title="All 2 branches covered.">        for (Map.Entry&lt;String, BigDecimal[]&gt; entry : acumuladoPorConcepto.entrySet()) {</span>
+<span class="fc" id="L209">            BigDecimal entradas = entry.getValue()[0];</span>
+<span class="fc" id="L210">            BigDecimal salidas = entry.getValue()[1];</span>
+<span class="fc bfc" id="L211" title="All 4 branches covered.">            if (entradas.signum() == 0 &amp;&amp; salidas.signum() == 0) {</span>
+<span class="fc" id="L212">                continue;</span>
+            }
+<span class="fc" id="L214">            BigDecimal neto = entradas.subtract(salidas);</span>
+<span class="fc" id="L215">            conceptos.add(new RenglonFlujoCajaDto(</span>
+<span class="fc" id="L216">                    entry.getKey(),</span>
+                    &quot;OPERACION&quot;,
+                    entradas,
+                    salidas,
+                    neto));
+<span class="fc" id="L221">            totalEntradas = totalEntradas.add(entradas);</span>
+<span class="fc" id="L222">            totalSalidas = totalSalidas.add(salidas);</span>
+<span class="fc" id="L223">        }</span>
+
+<span class="fc" id="L225">        BigDecimal flujoNeto = totalEntradas.subtract(totalSalidas);</span>
+<span class="fc" id="L226">        BigDecimal saldoFinal = saldoInicial.add(flujoNeto);</span>
+
+<span class="fc" id="L228">        return new FlujoCajaDto(</span>
+                fechaDesde,
+                fechaHasta,
+                saldoInicial,
+                conceptos,
+                totalEntradas,
+                totalSalidas,
+                flujoNeto,
+                saldoFinal);
+    }
+
+    private Map&lt;Long, BigDecimal[]&gt; mapearSaldos(LocalDate desde, LocalDate hasta) {
+<span class="fc" id="L240">        Map&lt;Long, BigDecimal[]&gt; mapa = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">        for (Object[] fila : partidaRepository.resumirSaldosPorCuenta(desde, hasta)) {</span>
+<span class="fc" id="L242">            Long id = ((Number) fila[0]).longValue();</span>
+<span class="fc" id="L243">            mapa.put(id, new BigDecimal[] {</span>
+<span class="fc" id="L244">                    aBigDecimal(fila[1]),</span>
+<span class="fc" id="L245">                    aBigDecimal(fila[2]),</span>
+<span class="fc" id="L246">                    aBigDecimal(fila[3]),</span>
+<span class="fc" id="L247">                    aBigDecimal(fila[4])</span>
+            });
+<span class="fc" id="L249">        }</span>
+<span class="fc" id="L250">        return mapa;</span>
+    }
+
+    private static String clasificarConceptoDirecto(OrigenAsiento origen) {
+<span class="fc bfc" id="L254" title="All 2 branches covered.">        if (origen == OrigenAsiento.PAGO_CLIENTE) {</span>
+<span class="fc" id="L255">            return &quot;Cobros a clientes&quot;;</span>
+        }
+<span class="pc bpc" id="L257" title="1 of 2 branches missed.">        if (origen == OrigenAsiento.PAGO_PROVEEDOR) {</span>
+<span class="fc" id="L258">            return &quot;Pagos a proveedores&quot;;</span>
+        }
+<span class="nc bnc" id="L260" title="All 2 branches missed.">        if (origen == OrigenAsiento.NOMINA_PAGADA) {</span>
+<span class="nc" id="L261">            return &quot;Pagos de nómina y personal&quot;;</span>
+        }
+<span class="nc" id="L263">        return &quot;Otros movimientos de efectivo&quot;;</span>
+    }
+
+    private static BigDecimal saldoPorNaturaleza(Naturaleza naturaleza, BigDecimal debe, BigDecimal haber) {
+<span class="fc bfc" id="L267" title="All 2 branches covered.">        return naturaleza == Naturaleza.DEUDORA</span>
+<span class="fc" id="L268">                ? debe.subtract(haber)</span>
+<span class="fc" id="L269">                : haber.subtract(debe);</span>
+    }
+
+    private static BigDecimal aBigDecimal(Object valor) {
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">        if (valor == null) {</span>
+<span class="nc" id="L274">            return BigDecimal.ZERO;</span>
+        }
+<span class="pc bpc" id="L276" title="1 of 2 branches missed.">        if (valor instanceof BigDecimal bd) {</span>
+<span class="fc" id="L277">            return bd;</span>
+        }
+<span class="nc" id="L279">        return new BigDecimal(valor.toString());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

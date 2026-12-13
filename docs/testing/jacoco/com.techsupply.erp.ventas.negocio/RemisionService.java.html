@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RemisionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">RemisionService.java</span></div><h1>RemisionService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.comun.eventos.PublicadorEventos;
+import com.techsupply.erp.comun.eventos.RemisionEmitida;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.inventario.api.InventarioApi;
+import com.techsupply.erp.ventas.api.DetalleRemisionDto;
+import com.techsupply.erp.ventas.api.RemisionDto;
+import com.techsupply.erp.ventas.datos.OrdenVentaRepository;
+import com.techsupply.erp.ventas.datos.RemisionRepository;
+import com.techsupply.erp.ventas.dominio.DetalleOV;
+import com.techsupply.erp.ventas.dominio.DetalleRemision;
+import com.techsupply.erp.ventas.dominio.EstadoOrdenVenta;
+import com.techsupply.erp.ventas.dominio.OrdenVenta;
+import com.techsupply.erp.ventas.dominio.Remision;
+import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class RemisionService {
+
+    private final RemisionRepository remisionRepository;
+    private final OrdenVentaRepository ordenVentaRepository;
+    private final InventarioApi inventarioApi;
+    private final GeneradorSecuenciasService generadorSecuencias;
+    private final UsuarioActualService usuarioActual;
+    private final PublicadorEventos publicadorEventos;
+    private final ValidadorNegocio validador;
+    private final ServicioAuditoria auditoria;
+
+    public RemisionService(RemisionRepository remisionRepository,
+            OrdenVentaRepository ordenVentaRepository,
+            InventarioApi inventarioApi,
+            GeneradorSecuenciasService generadorSecuencias,
+            UsuarioActualService usuarioActual,
+            PublicadorEventos publicadorEventos,
+            ValidadorNegocio validador,
+<span class="fc" id="L50">            ServicioAuditoria auditoria) {</span>
+<span class="fc" id="L51">        this.remisionRepository = remisionRepository;</span>
+<span class="fc" id="L52">        this.ordenVentaRepository = ordenVentaRepository;</span>
+<span class="fc" id="L53">        this.inventarioApi = inventarioApi;</span>
+<span class="fc" id="L54">        this.generadorSecuencias = generadorSecuencias;</span>
+<span class="fc" id="L55">        this.usuarioActual = usuarioActual;</span>
+<span class="fc" id="L56">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L57">        this.validador = validador;</span>
+<span class="fc" id="L58">        this.auditoria = auditoria;</span>
+<span class="fc" id="L59">    }</span>
+
+    @Transactional
+    public RemisionDto emitirDesdeOrden(Long ordenId) {
+<span class="fc" id="L63">        OrdenVenta orden = ordenVentaRepository.findById(ordenId)</span>
+<span class="fc" id="L64">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la orden de venta &quot; + ordenId));</span>
+
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        validador.exigir(orden.getEstado() == EstadoOrdenVenta.CONFIRMADA, &quot;estado&quot;,</span>
+                &quot;Solo se pueden remitir órdenes en estado CONFIRMADA&quot;);
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        validador.exigir(orden.getAlmacen() != null, &quot;almacenId&quot;,</span>
+                &quot;La orden debe tener un almacén asignado&quot;);
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        validador.exigir(!orden.getDetalles().isEmpty(), &quot;detalles&quot;,</span>
+                &quot;La orden no tiene partidas para remitir&quot;);
+
+<span class="fc" id="L73">        Long usuarioId = usuarioActual.id();</span>
+<span class="fc" id="L74">        Long almacenId = orden.getAlmacen().getId();</span>
+<span class="fc" id="L75">        String folio = generadorSecuencias.generarFolio(&quot;REMISION&quot;, &quot;REM&quot;);</span>
+<span class="fc" id="L76">        Remision remision = new Remision(folio, orden, orden.getAlmacen());</span>
+
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        for (DetalleOV detalleOv : orden.getDetalles()) {</span>
+<span class="fc" id="L79">            BigDecimal costoConsultado = inventarioApi.consultarCostoPromedio(</span>
+<span class="fc" id="L80">                    detalleOv.getProducto().getId(), almacenId);</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">            BigDecimal costoPromedio = costoConsultado != null ? costoConsultado : BigDecimal.ZERO;</span>
+<span class="fc" id="L82">            remision.agregarDetalle(new DetalleRemision(</span>
+<span class="fc" id="L83">                    detalleOv, detalleOv.getCantidad(), costoPromedio));</span>
+<span class="fc" id="L84">        }</span>
+
+<span class="fc" id="L86">        Remision guardada = remisionRepository.save(remision);</span>
+
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        for (DetalleRemision detalle : guardada.getDetalles()) {</span>
+<span class="fc" id="L89">            inventarioApi.registrarSalidaVenta(</span>
+<span class="fc" id="L90">                    detalle.getDetalleOV().getProducto().getId(),</span>
+                    almacenId,
+<span class="fc" id="L92">                    detalle.getCantidad(),</span>
+<span class="fc" id="L93">                    guardada.getId(),</span>
+                    usuarioId);
+<span class="fc" id="L95">        }</span>
+
+<span class="fc" id="L97">        orden.marcarRemitida();</span>
+<span class="fc" id="L98">        ordenVentaRepository.save(orden);</span>
+
+<span class="fc" id="L100">        RemisionDto resultado = aDto(guardada);</span>
+<span class="fc" id="L101">        auditoria.registrar(guardada, null, resultado, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L102">        publicadorEventos.publicar(new RemisionEmitida(guardada.getId(), orden.getId()));</span>
+<span class="fc" id="L103">        return resultado;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public RemisionDto obtenerPorId(Long id) {
+<span class="nc" id="L108">        Remision remision = remisionRepository.findById(id)</span>
+<span class="nc" id="L109">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la remisión &quot; + id));</span>
+<span class="nc" id="L110">        return aDto(remision);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;RemisionDto&gt; listar(FiltroBusqueda filtro) {
+<span class="nc" id="L115">        Sort orden = Sort.by(filtro.direccion(), filtro.orden());</span>
+<span class="nc" id="L116">        PageRequest pagina = PageRequest.of(filtro.pagina(), filtro.tamanio(), orden);</span>
+<span class="nc" id="L117">        Page&lt;RemisionDto&gt; resultados = remisionRepository.findAll(pagina).map(this::aDto);</span>
+<span class="nc" id="L118">        return ResultadoPaginado.de(resultados);</span>
+    }
+
+    public RemisionDto aDto(Remision r) {
+<span class="fc" id="L122">        List&lt;DetalleRemisionDto&gt; lineas = r.getDetalles().stream()</span>
+<span class="fc" id="L123">                .map(d -&gt; new DetalleRemisionDto(</span>
+<span class="fc" id="L124">                        d.getId(),</span>
+<span class="fc" id="L125">                        d.getDetalleOV().getId(),</span>
+<span class="fc" id="L126">                        d.getDetalleOV().getProducto().getId(),</span>
+<span class="fc" id="L127">                        d.getCantidad(),</span>
+<span class="fc" id="L128">                        d.getCostoUnitario()))</span>
+<span class="fc" id="L129">                .toList();</span>
+<span class="fc" id="L130">        return new RemisionDto(</span>
+<span class="fc" id="L131">                r.getId(),</span>
+<span class="fc" id="L132">                r.getNumero(),</span>
+<span class="fc" id="L133">                r.getFecha(),</span>
+<span class="fc" id="L134">                r.getOrdenVenta().getId(),</span>
+<span class="fc" id="L135">                r.getAlmacen().getId(),</span>
+                lineas);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

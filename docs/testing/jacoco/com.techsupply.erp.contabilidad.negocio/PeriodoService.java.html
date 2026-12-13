@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PeriodoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.contabilidad.negocio</a> &gt; <span class="el_source">PeriodoService.java</span></div><h1>PeriodoService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.contabilidad.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.comun.eventos.PeriodoCerrado;
+import com.techsupply.erp.comun.eventos.PublicadorEventos;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.contabilidad.api.PeriodoContableDto;
+import com.techsupply.erp.contabilidad.datos.PeriodoContableRepository;
+import com.techsupply.erp.contabilidad.datos.ReferenciasContabilidad;
+import com.techsupply.erp.contabilidad.dominio.EstadoPeriodo;
+import com.techsupply.erp.contabilidad.dominio.PeriodoContable;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class PeriodoService {
+
+    private final PeriodoContableRepository periodoRepository;
+    private final ReferenciasContabilidad referencias;
+    private final UsuarioActualService usuarioActual;
+    private final ValidadorNegocio validador;
+    private final ServicioAuditoria auditoria;
+    private final PublicadorEventos publicadorEventos;
+
+    public PeriodoService(PeriodoContableRepository periodoRepository,
+            ReferenciasContabilidad referencias,
+            UsuarioActualService usuarioActual,
+            ValidadorNegocio validador,
+            ServicioAuditoria auditoria,
+<span class="fc" id="L36">            PublicadorEventos publicadorEventos) {</span>
+<span class="fc" id="L37">        this.periodoRepository = periodoRepository;</span>
+<span class="fc" id="L38">        this.referencias = referencias;</span>
+<span class="fc" id="L39">        this.usuarioActual = usuarioActual;</span>
+<span class="fc" id="L40">        this.validador = validador;</span>
+<span class="fc" id="L41">        this.auditoria = auditoria;</span>
+<span class="fc" id="L42">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L43">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;PeriodoContableDto&gt; listar() {
+<span class="nc" id="L47">        return periodoRepository.findAllByOrderByAnioDescMesDesc().stream()</span>
+<span class="nc" id="L48">                .map(this::aDto)</span>
+<span class="nc" id="L49">                .toList();</span>
+    }
+
+    @Transactional
+    public PeriodoContableDto cerrar(Long periodoId) {
+<span class="fc" id="L54">        PeriodoContable periodo = buscar(periodoId);</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        validador.exigir(periodo.getEstado() == EstadoPeriodo.ABIERTO, &quot;estado&quot;,</span>
+                &quot;Solo se puede cerrar un periodo en estado ABIERTO&quot;);
+
+<span class="fc" id="L58">        PeriodoContableDto anterior = aDto(periodo);</span>
+<span class="fc" id="L59">        Long usuarioId = usuarioActualOFallback();</span>
+<span class="fc" id="L60">        periodo.cerrar(referencias.usuario(usuarioId));</span>
+
+<span class="fc" id="L62">        PeriodoContable guardado = periodoRepository.save(periodo);</span>
+<span class="fc" id="L63">        PeriodoContableDto nuevo = aDto(guardado);</span>
+<span class="fc" id="L64">        auditoria.registrar(guardado, anterior, nuevo, AccionAuditoria.CIERRE_PERIODO);</span>
+<span class="fc" id="L65">        publicadorEventos.publicar(new PeriodoCerrado(</span>
+<span class="fc" id="L66">                guardado.getId(), guardado.getAnio(), guardado.getMes(), usuarioId));</span>
+<span class="fc" id="L67">        return nuevo;</span>
+    }
+
+    @Transactional
+    public PeriodoContableDto reabrir(Long periodoId, String motivo) {
+<span class="fc" id="L72">        PeriodoContable periodo = buscar(periodoId);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        validador.exigir(periodo.getEstado() == EstadoPeriodo.CERRADO, &quot;estado&quot;,</span>
+                &quot;Solo se puede reabrir un periodo en estado CERRADO&quot;);
+<span class="pc bpc" id="L75" title="1 of 4 branches missed.">        validador.exigir(motivo != null &amp;&amp; !motivo.isBlank(), &quot;motivo&quot;,</span>
+                &quot;El motivo es obligatorio para reabrir un periodo cerrado&quot;);
+
+<span class="fc" id="L78">        PeriodoContableDto anterior = aDto(periodo);</span>
+<span class="fc" id="L79">        Long usuarioId = usuarioActualOFallback();</span>
+<span class="fc" id="L80">        String motivoLimpio = motivo.trim();</span>
+<span class="fc" id="L81">        periodo.reabrir(referencias.usuario(usuarioId), motivoLimpio);</span>
+
+<span class="fc" id="L83">        PeriodoContable guardado = periodoRepository.save(periodo);</span>
+<span class="fc" id="L84">        PeriodoContableDto nuevo = aDto(guardado);</span>
+
+<span class="fc" id="L86">        Map&lt;String, Object&gt; detalleAuditoria = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L87">        detalleAuditoria.put(&quot;periodo&quot;, nuevo);</span>
+<span class="fc" id="L88">        detalleAuditoria.put(&quot;motivoReapertura&quot;, motivoLimpio);</span>
+<span class="fc" id="L89">        detalleAuditoria.put(&quot;reabiertoPorUsuarioId&quot;, usuarioId);</span>
+<span class="fc" id="L90">        auditoria.registrar(guardado, anterior, detalleAuditoria, AccionAuditoria.REAPERTURA_PERIODO);</span>
+<span class="fc" id="L91">        return nuevo;</span>
+    }
+
+    private PeriodoContable buscar(Long periodoId) {
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">        if (periodoId == null) {</span>
+<span class="nc" id="L96">            throw new IllegalArgumentException(&quot;El identificador del periodo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L98">        return periodoRepository.findById(periodoId)</span>
+<span class="pc" id="L99">                .orElseThrow(() -&gt; new NoSuchElementException(</span>
+                        &quot;No existe periodo contable con identificador &quot; + periodoId));
+    }
+
+    private Long usuarioActualOFallback() {
+        try {
+<span class="fc" id="L105">            return usuarioActual.id();</span>
+<span class="nc" id="L106">        } catch (IllegalStateException ex) {</span>
+<span class="nc" id="L107">            return 1L;</span>
+        }
+    }
+
+    public PeriodoContableDto aDto(PeriodoContable periodo) {
+<span class="fc" id="L112">        String etiqueta = String.format(&quot;%04d-%02d&quot;, periodo.getAnio(), periodo.getMes());</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        Long cerradoPorId = periodo.getCerradoPor() == null ? null : periodo.getCerradoPor().getId();</span>
+<span class="fc" id="L114">        return new PeriodoContableDto(</span>
+<span class="fc" id="L115">                periodo.getId(),</span>
+<span class="fc" id="L116">                periodo.getAnio(),</span>
+<span class="fc" id="L117">                periodo.getMes(),</span>
+                etiqueta,
+<span class="fc" id="L119">                periodo.getEstado(),</span>
+                cerradoPorId,
+<span class="fc" id="L121">                periodo.getFechaCierre());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,560 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OrdenCompraService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.compras.negocio</a> &gt; <span class="el_source">OrdenCompraService.java</span></div><h1>OrdenCompraService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.compras.negocio;
+
+import com.techsupply.erp.componentes.busqueda.ConstructorEspecificaciones;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.notificaciones.ServicioNotificaciones;
+import com.techsupply.erp.componentes.reporteria.GeneradorPdf;
+import com.techsupply.erp.compras.api.ComprasApi;
+import com.techsupply.erp.compras.api.DetalleOCInputDto;
+import com.techsupply.erp.compras.api.DevolucionContableDto;
+import com.techsupply.erp.compras.api.DetalleRecepcionDto;
+import com.techsupply.erp.compras.api.OrdenCompraInputDto;
+import com.techsupply.erp.compras.api.OrdenCompraRespuesta;
+import com.techsupply.erp.compras.api.OrdenContableDto;
+import com.techsupply.erp.compras.api.RecepcionDetalleInputDto;
+import com.techsupply.erp.compras.api.RecepcionInputDto;
+import com.techsupply.erp.compras.api.RecepcionRespuesta;
+import com.techsupply.erp.compras.api.RecepcionContableDto;
+import com.techsupply.erp.compras.datos.CuentaPorPagarRepository;
+import com.techsupply.erp.compras.datos.DevolucionProveedorRepository;
+import com.techsupply.erp.compras.datos.OrdenCompraRepository;
+import com.techsupply.erp.compras.datos.RecepcionRepository;
+import com.techsupply.erp.compras.datos.RequisicionRepository;
+import com.techsupply.erp.compras.dominio.CuentaPorPagar;
+import com.techsupply.erp.compras.dominio.DetalleOC;
+import com.techsupply.erp.compras.dominio.DevolucionProveedor;
+import com.techsupply.erp.compras.dominio.DetalleRecepcion;
+import com.techsupply.erp.compras.dominio.DetalleRequisicion;
+import com.techsupply.erp.compras.dominio.EstadoCalidad;
+import com.techsupply.erp.compras.dominio.EstadoOrdenCompra;
+import com.techsupply.erp.compras.dominio.EstadoRequisicion;
+import com.techsupply.erp.compras.dominio.OrdenCompra;
+import com.techsupply.erp.compras.dominio.Recepcion;
+import com.techsupply.erp.compras.dominio.Requisicion;
+import com.techsupply.erp.comun.eventos.OrdenCompraEmitida;
+import com.techsupply.erp.comun.eventos.PublicadorEventos;
+import com.techsupply.erp.comun.eventos.RecepcionConfirmada;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.inventario.api.InventarioApi;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class OrdenCompraService implements ComprasApi {
+
+    private static final String DEPARTAMENTO_COMPRAS_DEFAULT = &quot;DEP-LOG&quot;;
+
+    private final OrdenCompraRepository ordenCompraRepository;
+    private final RequisicionRepository requisicionRepository;
+    private final ReglasOrdenCompra reglas;
+    private final GestionMaestraApi gestionMaestra;
+    private final InventarioApi inventario;
+    private final GeneradorSecuenciasService generadorSecuencias;
+    private final UsuarioActualService usuarioActual;
+    private final PublicadorEventos publicadorEventos;
+    private final ServicioNotificaciones notificaciones;
+    private final GeneradorPdf generadorPdf;
+    private final OrdenCompraMapper mapper;
+    private final RecepcionRepository recepcionRepository;
+    private final CuentaPorPagarRepository cuentaPorPagarRepository;
+    private final DevolucionProveedorRepository devolucionRepository;
+
+    public OrdenCompraService(OrdenCompraRepository ordenCompraRepository,
+            RequisicionRepository requisicionRepository, ReglasOrdenCompra reglas,
+            GestionMaestraApi gestionMaestra, InventarioApi inventario,
+            GeneradorSecuenciasService generadorSecuencias,
+            UsuarioActualService usuarioActual,
+            PublicadorEventos publicadorEventos,
+            ServicioNotificaciones notificaciones,
+            GeneradorPdf generadorPdf,
+            OrdenCompraMapper mapper, RecepcionRepository recepcionRepository,
+            CuentaPorPagarRepository cuentaPorPagarRepository,
+<span class="fc" id="L90">            DevolucionProveedorRepository devolucionRepository) {</span>
+<span class="fc" id="L91">        this.ordenCompraRepository = ordenCompraRepository;</span>
+<span class="fc" id="L92">        this.requisicionRepository = requisicionRepository;</span>
+<span class="fc" id="L93">        this.reglas = reglas;</span>
+<span class="fc" id="L94">        this.gestionMaestra = gestionMaestra;</span>
+<span class="fc" id="L95">        this.inventario = inventario;</span>
+<span class="fc" id="L96">        this.generadorSecuencias = generadorSecuencias;</span>
+<span class="fc" id="L97">        this.usuarioActual = usuarioActual;</span>
+<span class="fc" id="L98">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L99">        this.notificaciones = notificaciones;</span>
+<span class="fc" id="L100">        this.generadorPdf = generadorPdf;</span>
+<span class="fc" id="L101">        this.mapper = mapper;</span>
+<span class="fc" id="L102">        this.recepcionRepository = recepcionRepository;</span>
+<span class="fc" id="L103">        this.cuentaPorPagarRepository = cuentaPorPagarRepository;</span>
+<span class="fc" id="L104">        this.devolucionRepository = devolucionRepository;</span>
+<span class="fc" id="L105">    }</span>
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;OrdenCompraRespuesta&gt; listar(FiltroBusqueda filtro,
+            String estado, Long proveedorId) {
+<span class="fc" id="L110">        Specification&lt;OrdenCompra&gt; especificacion =</span>
+<span class="fc" id="L111">                ConstructorEspecificaciones.construir(filtro, &quot;numero&quot;);</span>
+<span class="pc bpc" id="L112" title="1 of 4 branches missed.">        if (estado != null &amp;&amp; !estado.isBlank()) {</span>
+<span class="nc" id="L113">            EstadoOrdenCompra valor = EstadoOrdenCompra.valueOf(estado.toUpperCase(Locale.ROOT));</span>
+<span class="nc" id="L114">            especificacion = especificacion.and((root, query, builder) -&gt;</span>
+<span class="nc" id="L115">                    builder.equal(root.get(&quot;estado&quot;), valor));</span>
+        }
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        if (proveedorId != null) {</span>
+<span class="nc" id="L118">            especificacion = especificacion.and((root, query, builder) -&gt;</span>
+<span class="nc" id="L119">                    builder.equal(root.get(&quot;proveedorId&quot;), proveedorId));</span>
+        }
+<span class="fc" id="L121">        Sort sort = Sort.by(filtro.direccion(), filtro.orden());</span>
+<span class="fc" id="L122">        Pageable pageable = PageRequest.of(filtro.pagina(), filtro.tamanio(), sort);</span>
+<span class="fc" id="L123">        Page&lt;OrdenCompraRespuesta&gt; pagina = ordenCompraRepository</span>
+<span class="fc" id="L124">                .findAll(especificacion, pageable).map(mapper::aResumen);</span>
+<span class="fc" id="L125">        return ResultadoPaginado.de(pagina);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public OrdenCompraRespuesta obtener(Long id) {
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (id == null) {</span>
+<span class="fc" id="L131">            throw new IllegalArgumentException(&quot;El id de orden de compra es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L133">        return mapper.aRespuesta(ordenCompraRepository.findById(id).orElseThrow(() -&gt;</span>
+<span class="fc" id="L134">                new EntityNotFoundException(&quot;No existe la orden de compra &quot; + id)));</span>
+    }
+
+    @Transactional
+    public OrdenCompraRespuesta crear(OrdenCompraInputDto input) {
+<span class="pc bpc" id="L139" title="1 of 6 branches missed.">        if (input == null || input.detalles() == null || input.detalles().isEmpty()) {</span>
+<span class="fc" id="L140">            throw new IllegalArgumentException(&quot;La orden debe contener al menos un detalle&quot;);</span>
+        }
+<span class="fc" id="L142">        gestionMaestra.consultarProveedor(input.proveedorId());</span>
+<span class="fc" id="L143">        OrdenCompra orden = new OrdenCompra(</span>
+<span class="fc" id="L144">                generadorSecuencias.generarFolio(&quot;ORDEN_COMPRA&quot;, &quot;OC&quot;),</span>
+<span class="fc" id="L145">                input.proveedorId(), departamentoCompra());</span>
+<span class="fc" id="L146">        orden.asignarCreadaPorUsuario(usuarioActual.id());</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        for (DetalleOCInputDto detalleInput : input.detalles()) {</span>
+<span class="fc" id="L148">            var producto = gestionMaestra.consultarProducto(detalleInput.productoId());</span>
+<span class="fc" id="L149">            orden.agregarDetalle(new DetalleOC(producto.id(), detalleInput.cantidad(),</span>
+<span class="fc" id="L150">                    detalleInput.precioUnitario(), producto.tasaIva()));</span>
+<span class="fc" id="L151">        }</span>
+        // La orden permanece en BORRADOR hasta que el gerente de compras la emita (RF-009).
+<span class="fc" id="L153">        return mapper.aRespuesta(ordenCompraRepository.save(orden));</span>
+    }
+
+    @Transactional
+    public OrdenCompraRespuesta actualizarBorrador(Long id, OrdenCompraInputDto input) {
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (id == null) {</span>
+<span class="fc" id="L159">            throw new IllegalArgumentException(&quot;El id de orden de compra es obligatorio&quot;);</span>
+        }
+<span class="pc bpc" id="L161" title="3 of 6 branches missed.">        if (input == null || input.detalles() == null || input.detalles().isEmpty()) {</span>
+<span class="nc" id="L162">            throw new IllegalArgumentException(&quot;La orden debe contener al menos un detalle&quot;);</span>
+        }
+<span class="fc" id="L164">        OrdenCompra orden = ordenCompraRepository.findById(id).orElseThrow(() -&gt;</span>
+<span class="nc" id="L165">                new EntityNotFoundException(&quot;No existe la orden de compra &quot; + id));</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (orden.getEstado() != EstadoOrdenCompra.BORRADOR) {</span>
+<span class="fc" id="L167">            throw new IllegalStateException(</span>
+                    &quot;Solo se puede modificar una orden en borrador (RN-C05)&quot;);
+        }
+<span class="fc" id="L170">        gestionMaestra.consultarProveedor(input.proveedorId());</span>
+<span class="fc" id="L171">        orden.cambiarProveedor(input.proveedorId());</span>
+<span class="fc" id="L172">        orden.limpiarDetalles();</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        for (DetalleOCInputDto detalleInput : input.detalles()) {</span>
+<span class="fc" id="L174">            var producto = gestionMaestra.consultarProducto(detalleInput.productoId());</span>
+<span class="fc" id="L175">            orden.agregarDetalle(new DetalleOC(producto.id(), detalleInput.cantidad(),</span>
+<span class="fc" id="L176">                    detalleInput.precioUnitario(), producto.tasaIva()));</span>
+<span class="fc" id="L177">        }</span>
+<span class="fc" id="L178">        return mapper.aRespuesta(ordenCompraRepository.save(orden));</span>
+    }
+
+    @Override
+    @Transactional
+    public OrdenCompra crearDesdeRequisicion(Long requisicionId) {
+<span class="pc bpc" id="L184" title="1 of 2 branches missed.">        if (requisicionId == null) {</span>
+<span class="nc" id="L185">            throw new IllegalArgumentException(&quot;El id de requisición es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L187">        Requisicion requisicion = requisicionRepository.findById(requisicionId)</span>
+<span class="pc" id="L188">                .orElseThrow(() -&gt; new EntityNotFoundException(</span>
+                        &quot;No existe la requisición &quot; + requisicionId));
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        if (requisicion.getEstado() != EstadoRequisicion.APROBADA) {</span>
+<span class="fc" id="L191">            throw new IllegalStateException(</span>
+                    &quot;Solo una requisición aprobada puede convertirse en orden de compra&quot;);
+        }
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">        if (requisicion.getDetalles().isEmpty()) {</span>
+<span class="nc" id="L195">            throw new IllegalStateException(&quot;La requisición no tiene detalles&quot;);</span>
+        }
+<span class="fc" id="L197">        Long proveedorId = null;</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        for (DetalleRequisicion detalle : requisicion.getDetalles()) {</span>
+<span class="fc" id="L199">            var producto = gestionMaestra.consultarProducto(detalle.getProductoId());</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">            if (producto.proveedorPrincipalId() == null) {</span>
+<span class="fc" id="L201">                throw new IllegalStateException(&quot;El producto &quot; + producto.id()</span>
+                        + &quot; no tiene proveedor principal asignado&quot;);
+            }
+<span class="pc bpc" id="L204" title="1 of 2 branches missed.">            if (proveedorId == null) {</span>
+<span class="fc" id="L205">                proveedorId = producto.proveedorPrincipalId();</span>
+<span class="nc bnc" id="L206" title="All 2 branches missed.">            } else if (!proveedorId.equals(producto.proveedorPrincipalId())) {</span>
+<span class="nc" id="L207">                throw new IllegalStateException(&quot;Los productos de la requisición tienen&quot;</span>
+                        + &quot; proveedores principales distintos; separa la requisición por proveedor&quot;);
+            }
+<span class="fc" id="L210">        }</span>
+<span class="fc" id="L211">        OrdenCompra orden = new OrdenCompra(</span>
+<span class="fc" id="L212">                generadorSecuencias.generarFolio(&quot;ORDEN_COMPRA&quot;, &quot;OC&quot;),</span>
+<span class="fc" id="L213">                proveedorId, departamentoCompra());</span>
+<span class="fc" id="L214">        orden.asignarCreadaPorUsuario(usuarioActual.id());</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        for (DetalleRequisicion detalle : requisicion.getDetalles()) {</span>
+<span class="fc" id="L216">            var producto = gestionMaestra.consultarProducto(detalle.getProductoId());</span>
+<span class="fc" id="L217">            orden.agregarDetalle(new DetalleOC(producto.id(), detalle.getCantidad(),</span>
+<span class="fc" id="L218">                    producto.precio(), producto.tasaIva()));</span>
+<span class="fc" id="L219">        }</span>
+<span class="fc" id="L220">        requisicion.marcarConvertida();</span>
+<span class="fc" id="L221">        return ordenCompraRepository.save(orden);</span>
+    }
+
+    @Override
+    @Transactional
+    public OrdenCompra emitir(Long id) {
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        if (id == null) {</span>
+<span class="fc" id="L228">            throw new IllegalArgumentException(&quot;El id de orden de compra es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L230">        OrdenCompra orden = ordenCompraRepository.findById(id)</span>
+<span class="fc" id="L231">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la orden de compra &quot; + id));</span>
+<span class="fc" id="L232">        reglas.validarEmision(orden);</span>
+<span class="fc" id="L233">        orden.emitir();</span>
+<span class="fc" id="L234">        ordenCompraRepository.save(orden);</span>
+<span class="fc" id="L235">        publicadorEventos.publicar(new OrdenCompraEmitida(orden.getId()));</span>
+<span class="fc bfc" id="L236" title="All 2 branches covered.">        for (DetalleOC detalle : orden.getDetalles()) {</span>
+<span class="fc" id="L237">            gestionMaestra.registrarPrecio(orden.getProveedorId(), detalle.getProductoId(),</span>
+<span class="fc" id="L238">                    detalle.getPrecioUnitario(), orden.getId());</span>
+<span class="fc" id="L239">        }</span>
+<span class="fc" id="L240">        var proveedor = gestionMaestra.consultarProveedor(orden.getProveedorId());</span>
+<span class="pc bpc" id="L241" title="1 of 4 branches missed.">        if (proveedor.correo() != null &amp;&amp; !proveedor.correo().isBlank()) {</span>
+<span class="fc" id="L242">            notificaciones.enviarEmail(proveedor.correo(),</span>
+<span class="fc" id="L243">                    &quot;Orden de compra &quot; + orden.getNumero(),</span>
+<span class="fc" id="L244">                    &quot;TechSupply Solutions le envía la orden de compra &quot; + orden.getNumero()</span>
+<span class="fc" id="L245">                            + &quot; por &quot; + orden.getTotal() + &quot; MXN.&quot;);</span>
+        }
+<span class="fc" id="L247">        return orden;</span>
+    }
+
+    @Transactional
+    public OrdenCompraRespuesta emitirComoRespuesta(Long id) {
+<span class="nc" id="L252">        return mapper.aRespuesta(emitir(id));</span>
+    }
+
+    @Transactional
+    public OrdenCompraRespuesta cancelar(Long id) {
+<span class="pc bpc" id="L257" title="1 of 2 branches missed.">        if (id == null) {</span>
+<span class="nc" id="L258">            throw new IllegalArgumentException(&quot;El id de orden de compra es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L260">        OrdenCompra orden = ordenCompraRepository.findById(id)</span>
+<span class="pc" id="L261">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la orden de compra &quot; + id));</span>
+<span class="fc" id="L262">        orden.cancelar();</span>
+<span class="fc" id="L263">        return mapper.aRespuesta(ordenCompraRepository.save(orden));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generarPdf(Long id) {
+<span class="fc" id="L268">        OrdenCompra orden = ordenCompraRepository.findById(id).orElseThrow(() -&gt;</span>
+<span class="nc" id="L269">                new EntityNotFoundException(&quot;No existe la orden de compra &quot; + id));</span>
+<span class="fc" id="L270">        var proveedor = gestionMaestra.consultarProveedor(orden.getProveedorId());</span>
+<span class="fc" id="L271">        List&lt;Map&lt;String, Object&gt;&gt; filas = orden.getDetalles().stream().map(detalle -&gt; {</span>
+<span class="fc" id="L272">            var producto = gestionMaestra.consultarProducto(detalle.getProductoId());</span>
+<span class="fc" id="L273">            Map&lt;String, Object&gt; fila = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L274">            fila.put(&quot;sku&quot;, producto.sku());</span>
+<span class="fc" id="L275">            fila.put(&quot;descripcion&quot;, producto.descripcion());</span>
+<span class="fc" id="L276">            fila.put(&quot;cantidad&quot;, detalle.getCantidad());</span>
+<span class="fc" id="L277">            fila.put(&quot;precio&quot;, detalle.getPrecioUnitario());</span>
+<span class="fc" id="L278">            fila.put(&quot;subtotal&quot;, detalle.subtotal());</span>
+<span class="fc" id="L279">            fila.put(&quot;iva&quot;, detalle.importeIva());</span>
+<span class="fc" id="L280">            return fila;</span>
+<span class="fc" id="L281">        }).toList();</span>
+<span class="fc" id="L282">        BigDecimal subtotal = orden.getDetalles().stream()</span>
+<span class="fc" id="L283">                .map(DetalleOC::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+<span class="fc" id="L284">        BigDecimal iva = orden.getDetalles().stream()</span>
+<span class="fc" id="L285">                .map(DetalleOC::importeIva).reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+<span class="fc" id="L286">        Map&lt;String, Object&gt; datos = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L287">        datos.put(&quot;numero&quot;, orden.getNumero());</span>
+<span class="fc" id="L288">        datos.put(&quot;fecha&quot;, orden.getFecha());</span>
+<span class="fc" id="L289">        datos.put(&quot;proveedor&quot;, proveedor.nombre());</span>
+<span class="fc" id="L290">        datos.put(&quot;detalles&quot;, filas);</span>
+<span class="fc" id="L291">        datos.put(&quot;subtotal&quot;, subtotal);</span>
+<span class="fc" id="L292">        datos.put(&quot;iva&quot;, iva);</span>
+<span class="fc" id="L293">        datos.put(&quot;total&quot;, orden.getTotal());</span>
+<span class="fc" id="L294">        return generadorPdf.generar(&quot;orden-compra&quot;, datos);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;RecepcionRespuesta&gt; listarRecepciones(Long ordenId) {
+<span class="fc bfc" id="L299" title="All 2 branches covered.">        if (ordenId == null) {</span>
+<span class="fc" id="L300">            throw new IllegalArgumentException(&quot;El id de orden de compra es obligatorio&quot;);</span>
+        }
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        if (!ordenCompraRepository.existsById(ordenId)) {</span>
+<span class="fc" id="L303">            throw new EntityNotFoundException(&quot;No existe la orden de compra &quot; + ordenId);</span>
+        }
+<span class="fc" id="L305">        return recepcionRepository.findAllByOrdenCompra_Id(ordenId).stream()</span>
+<span class="fc" id="L306">                .map(this::aRecepcionRespuesta)</span>
+<span class="fc" id="L307">                .toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;RecepcionRespuesta&gt; listarRecepciones(FiltroBusqueda filtro) {
+<span class="nc" id="L312">        Specification&lt;Recepcion&gt; especificacion =</span>
+<span class="nc" id="L313">                ConstructorEspecificaciones.construir(filtro, &quot;numero&quot;);</span>
+<span class="nc" id="L314">        Sort sort = Sort.by(filtro.direccion(), filtro.orden());</span>
+<span class="nc" id="L315">        Pageable pageable = PageRequest.of(filtro.pagina(), filtro.tamanio(), sort);</span>
+<span class="nc" id="L316">        Page&lt;RecepcionRespuesta&gt; pagina = recepcionRepository</span>
+<span class="nc" id="L317">                .findAll(especificacion, pageable).map(this::aRecepcionRespuesta);</span>
+<span class="nc" id="L318">        return ResultadoPaginado.de(pagina);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public RecepcionRespuesta obtenerRecepcion(Long id) {
+<span class="nc bnc" id="L323" title="All 2 branches missed.">        if (id == null) {</span>
+<span class="nc" id="L324">            throw new IllegalArgumentException(&quot;El id de recepción es obligatorio&quot;);</span>
+        }
+<span class="nc" id="L326">        return aRecepcionRespuesta(recepcionRepository.findById(id).orElseThrow(() -&gt;</span>
+<span class="nc" id="L327">                new EntityNotFoundException(&quot;No existe la recepción &quot; + id)));</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecepcionContableDto consultarRecepcion(Long recepcionId) {
+<span class="fc" id="L333">        Recepcion recepcion = recepcionRepository.findById(recepcionId).orElseThrow(() -&gt;</span>
+<span class="nc" id="L334">                new EntityNotFoundException(&quot;No existe la recepción &quot; + recepcionId));</span>
+<span class="fc" id="L335">        BigDecimal[] baseIva = baseIvaRecepcion(recepcion);</span>
+<span class="fc" id="L336">        return new RecepcionContableDto(recepcion.getId(), recepcion.getNumero(),</span>
+<span class="fc" id="L337">                recepcion.getFecha(), recepcion.getOrdenCompra().getProveedorId(),</span>
+<span class="fc" id="L338">                recepcion.getAlmacenId(), baseIva[0], baseIva[1],</span>
+<span class="fc" id="L339">                baseIva[0].add(baseIva[1]));</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DevolucionContableDto consultarDevolucion(Long devolucionId) {
+<span class="fc" id="L345">        DevolucionProveedor devolucion = devolucionRepository.findById(devolucionId)</span>
+<span class="pc" id="L346">                .orElseThrow(() -&gt; new EntityNotFoundException(</span>
+                        &quot;No existe la devolución &quot; + devolucionId));
+<span class="fc" id="L348">        DetalleRecepcion detalle = devolucion.getDetalleRecepcion();</span>
+<span class="fc" id="L349">        BigDecimal base = detalle.getPrecioUnitarioRecibido()</span>
+<span class="fc" id="L350">                .multiply(BigDecimal.valueOf(devolucion.getCantidad()))</span>
+<span class="fc" id="L351">                .setScale(2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L352">        BigDecimal iva = base.multiply(detalle.getDetalleOC().getTasaIva())</span>
+<span class="fc" id="L353">                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L354">        Recepcion recepcion = detalle.getRecepcion();</span>
+<span class="fc" id="L355">        return new DevolucionContableDto(devolucion.getId(), devolucion.getNumero(),</span>
+<span class="fc" id="L356">                recepcion.getId(), recepcion.getOrdenCompra().getProveedorId(),</span>
+<span class="fc" id="L357">                base, iva, base.add(iva));</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrdenContableDto consultarOrden(Long ordenId) {
+<span class="fc" id="L363">        OrdenCompra orden = ordenCompraRepository.findById(ordenId).orElseThrow(() -&gt;</span>
+<span class="nc" id="L364">                new EntityNotFoundException(&quot;No existe la orden &quot; + ordenId));</span>
+<span class="fc" id="L365">        BigDecimal base = BigDecimal.ZERO;</span>
+<span class="fc" id="L366">        BigDecimal iva = BigDecimal.ZERO;</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">        for (DetalleOC detalle : orden.getDetalles()) {</span>
+<span class="fc" id="L368">            BigDecimal subtotal = detalle.getPrecioUnitario()</span>
+<span class="fc" id="L369">                    .multiply(BigDecimal.valueOf(detalle.getCantidad()))</span>
+<span class="fc" id="L370">                    .setScale(2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L371">            base = base.add(subtotal);</span>
+<span class="fc" id="L372">            iva = iva.add(subtotal.multiply(detalle.getTasaIva())</span>
+<span class="fc" id="L373">                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));</span>
+<span class="fc" id="L374">        }</span>
+<span class="fc" id="L375">        return new OrdenContableDto(orden.getId(), orden.getNumero(),</span>
+<span class="fc" id="L376">                orden.getProveedorId(), base, iva, base.add(iva));</span>
+    }
+
+    private BigDecimal[] baseIvaRecepcion(Recepcion recepcion) {
+<span class="fc" id="L380">        BigDecimal base = BigDecimal.ZERO;</span>
+<span class="fc" id="L381">        BigDecimal iva = BigDecimal.ZERO;</span>
+<span class="fc bfc" id="L382" title="All 2 branches covered.">        for (DetalleRecepcion detalle : recepcion.getDetalles()) {</span>
+<span class="pc bpc" id="L383" title="1 of 2 branches missed.">            if (detalle.getEstadoCalidad() != EstadoCalidad.ACEPTADA) {</span>
+<span class="nc" id="L384">                continue;</span>
+            }
+<span class="fc" id="L386">            BigDecimal subtotal = detalle.getPrecioUnitarioRecibido()</span>
+<span class="fc" id="L387">                    .multiply(BigDecimal.valueOf(detalle.getCantidad()))</span>
+<span class="fc" id="L388">                    .setScale(2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L389">            base = base.add(subtotal);</span>
+<span class="fc" id="L390">            iva = iva.add(subtotal.multiply(detalle.getDetalleOC().getTasaIva())</span>
+<span class="fc" id="L391">                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));</span>
+<span class="fc" id="L392">        }</span>
+<span class="fc" id="L393">        return new BigDecimal[] {base, iva};</span>
+    }
+
+    @Transactional
+    public RecepcionRespuesta autorizarRecepcion(Long id) {
+<span class="fc" id="L398">        Recepcion recepcion = recepcionRepository.findById(id).orElseThrow(() -&gt;</span>
+<span class="fc" id="L399">                new EntityNotFoundException(&quot;No existe la recepción &quot; + id));</span>
+<span class="fc bfc" id="L400" title="All 2 branches covered.">        if (!recepcion.requiereAutorizacion()) {</span>
+<span class="fc" id="L401">            throw new IllegalStateException(&quot;La recepción no requiere autorización&quot;);</span>
+        }
+<span class="fc bfc" id="L403" title="All 2 branches covered.">        if (recepcion.getRegistradaPorUsuarioId().equals(usuarioActual.id())) {</span>
+<span class="fc" id="L404">            throw new IllegalStateException(</span>
+                    &quot;Segregación de funciones: no puedes autorizar tu propia recepción (RN-S11)&quot;);
+        }
+<span class="fc" id="L407">        recepcion.confirmar();</span>
+<span class="fc" id="L408">        recepcionRepository.save(recepcion);</span>
+<span class="fc" id="L409">        aplicarRecepcion(recepcion);</span>
+<span class="fc" id="L410">        return aRecepcionRespuesta(recepcion);</span>
+    }
+
+    @Transactional
+    public RecepcionRespuesta recibir(Long ordenId, RecepcionInputDto input) {
+<span class="fc bfc" id="L415" title="All 2 branches covered.">        if (ordenId == null) {</span>
+<span class="fc" id="L416">            throw new IllegalArgumentException(&quot;El id de orden de compra es obligatorio&quot;);</span>
+        }
+<span class="pc bpc" id="L418" title="2 of 6 branches missed.">        if (input == null || input.almacenId() == null || input.detalles() == null</span>
+<span class="fc bfc" id="L419" title="All 2 branches covered.">                || input.detalles().isEmpty()) {</span>
+<span class="fc" id="L420">            throw new IllegalArgumentException(&quot;Los datos de recepción son obligatorios&quot;);</span>
+        }
+
+<span class="fc" id="L423">        OrdenCompra orden = ordenCompraRepository.findById(ordenId).orElseThrow(() -&gt;</span>
+<span class="nc" id="L424">                new EntityNotFoundException(&quot;No existe la orden de compra &quot; + ordenId));</span>
+<span class="fc bfc" id="L425" title="All 2 branches covered.">        if (orden.getEstado() == EstadoOrdenCompra.CANCELADA</span>
+<span class="pc bpc" id="L426" title="1 of 2 branches missed.">                || orden.getEstado() == EstadoOrdenCompra.RECIBIDA) {</span>
+<span class="fc" id="L427">            throw new IllegalStateException(&quot;La orden de compra no admite nuevas recepciones&quot;);</span>
+        }
+<span class="fc" id="L429">        gestionMaestra.consultarAlmacen(input.almacenId());</span>
+
+<span class="fc" id="L431">        Map&lt;Long, DetalleOC&gt; detallesPorId = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L432">        orden.getDetalles().forEach(detalle -&gt; detallesPorId.put(detalle.getId(), detalle));</span>
+<span class="fc" id="L433">        Map&lt;Long, Integer&gt; cantidades = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L434">        boolean diferenciaPrecio = false;</span>
+<span class="fc bfc" id="L435" title="All 2 branches covered.">        for (RecepcionDetalleInputDto detalleInput : input.detalles()) {</span>
+<span class="pc bpc" id="L436" title="2 of 4 branches missed.">            if (detalleInput == null || detalleInput.detalleOcId() == null</span>
+<span class="pc bpc" id="L437" title="1 of 2 branches missed.">                    || detalleInput.cantidadRecibida() &lt;= 0) {</span>
+<span class="nc" id="L438">                throw new IllegalArgumentException(&quot;Cada detalle debe tener un id y una cantidad positiva&quot;);</span>
+            }
+<span class="pc bpc" id="L440" title="1 of 2 branches missed.">            if (cantidades.put(detalleInput.detalleOcId(), detalleInput.cantidadRecibida()) != null) {</span>
+<span class="nc" id="L441">                throw new IllegalArgumentException(&quot;No se puede repetir un detalle de orden&quot;);</span>
+            }
+<span class="fc" id="L443">            DetalleOC detalle = detallesPorId.get(detalleInput.detalleOcId());</span>
+<span class="pc bpc" id="L444" title="1 of 2 branches missed.">            if (detalle == null) {</span>
+<span class="nc" id="L445">                throw new EntityNotFoundException(</span>
+<span class="nc" id="L446">                        &quot;El detalle no pertenece a la orden &quot; + detalleInput.detalleOcId());</span>
+            }
+<span class="fc bfc" id="L448" title="All 2 branches covered.">            if (detalleInput.cantidadRecibida() &gt; detalle.cantidadPendiente()) {</span>
+<span class="fc" id="L449">                throw new IllegalArgumentException(&quot;La cantidad recibida supera la cantidad pendiente&quot;);</span>
+            }
+<span class="fc bfc" id="L451" title="All 2 branches covered.">            BigDecimal precioRecibido = detalleInput.precioUnitarioRecibido() == null</span>
+<span class="fc" id="L452">                    ? detalle.getPrecioUnitario()</span>
+<span class="fc" id="L453">                    : detalleInput.precioUnitarioRecibido();</span>
+<span class="fc bfc" id="L454" title="All 2 branches covered.">            if (precioRecibido.compareTo(detalle.getPrecioUnitario()) != 0) {</span>
+<span class="fc" id="L455">                diferenciaPrecio = true;</span>
+            }
+<span class="fc bfc" id="L457" title="All 2 branches covered.">            if (detalleInput.estadoCalidad() == EstadoCalidad.RECHAZADA</span>
+<span class="pc bpc" id="L458" title="1 of 2 branches missed.">                    &amp;&amp; (detalleInput.motivoRechazo() == null</span>
+<span class="nc bnc" id="L459" title="All 2 branches missed.">                            || detalleInput.motivoRechazo().isBlank())) {</span>
+<span class="fc" id="L460">                throw new IllegalArgumentException(</span>
+                        &quot;Las líneas rechazadas requieren un motivo (RN-C07)&quot;);
+            }
+<span class="fc" id="L463">        }</span>
+
+<span class="fc" id="L465">        Recepcion recepcion = new Recepcion(</span>
+<span class="fc" id="L466">                generadorSecuencias.generarFolio(&quot;RECEPCION&quot;, &quot;REC&quot;),</span>
+<span class="fc" id="L467">                orden, input.almacenId(), usuarioActual.id());</span>
+<span class="fc bfc" id="L468" title="All 2 branches covered.">        for (RecepcionDetalleInputDto detalleInput : input.detalles()) {</span>
+<span class="fc" id="L469">            DetalleOC detalleOC = detallesPorId.get(detalleInput.detalleOcId());</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">            BigDecimal precioRecibido = detalleInput.precioUnitarioRecibido() == null</span>
+<span class="fc" id="L471">                    ? detalleOC.getPrecioUnitario()</span>
+<span class="fc" id="L472">                    : detalleInput.precioUnitarioRecibido();</span>
+<span class="pc bpc" id="L473" title="1 of 2 branches missed.">            EstadoCalidad calidad = detalleInput.estadoCalidad() == null</span>
+<span class="fc" id="L474">                    ? EstadoCalidad.ACEPTADA</span>
+<span class="pc" id="L475">                    : detalleInput.estadoCalidad();</span>
+<span class="fc" id="L476">            recepcion.agregarDetalle(new DetalleRecepcion(detalleOC,</span>
+<span class="fc" id="L477">                    detalleInput.cantidadRecibida(), precioRecibido, calidad,</span>
+<span class="fc" id="L478">                    detalleInput.motivoRechazo()));</span>
+<span class="fc" id="L479">        }</span>
+<span class="fc" id="L480">        orden.agregarRecepcion(recepcion);</span>
+<span class="fc" id="L481">        recepcionRepository.saveAndFlush(recepcion);</span>
+
+<span class="fc bfc" id="L483" title="All 2 branches covered.">        if (diferenciaPrecio) {</span>
+            // RN-C07: la diferencia de precio exige autorización del gerente de compras.
+<span class="fc" id="L485">            return aRecepcionRespuesta(recepcion);</span>
+        }
+<span class="fc" id="L487">        recepcion.confirmar();</span>
+<span class="fc" id="L488">        recepcionRepository.save(recepcion);</span>
+<span class="fc" id="L489">        aplicarRecepcion(recepcion);</span>
+<span class="fc" id="L490">        return aRecepcionRespuesta(recepcion);</span>
+    }
+
+    /** Aplica la recepción confirmada: entradas de inventario, cuenta por pagar y evento. */
+    private void aplicarRecepcion(Recepcion recepcion) {
+<span class="fc" id="L495">        OrdenCompra orden = recepcion.getOrdenCompra();</span>
+<span class="fc" id="L496">        var proveedor = gestionMaestra.consultarProveedor(orden.getProveedorId());</span>
+<span class="fc" id="L497">        BigDecimal monto = BigDecimal.ZERO;</span>
+<span class="fc bfc" id="L498" title="All 2 branches covered.">        for (DetalleRecepcion detalle : recepcion.getDetalles()) {</span>
+<span class="pc bpc" id="L499" title="1 of 2 branches missed.">            if (detalle.getEstadoCalidad() != EstadoCalidad.ACEPTADA) {</span>
+<span class="nc" id="L500">                continue;</span>
+            }
+<span class="fc" id="L502">            DetalleOC detalleOC = detalle.getDetalleOC();</span>
+<span class="fc" id="L503">            inventario.registrarEntradaCompra(detalleOC.getProductoId(),</span>
+<span class="fc" id="L504">                    recepcion.getAlmacenId(), detalle.getCantidad(),</span>
+<span class="fc" id="L505">                    detalle.getPrecioUnitarioRecibido(), recepcion.getId(), usuarioActual.id());</span>
+<span class="fc" id="L506">            BigDecimal subtotal = detalle.getPrecioUnitarioRecibido()</span>
+<span class="fc" id="L507">                    .multiply(BigDecimal.valueOf(detalle.getCantidad()))</span>
+<span class="fc" id="L508">                    .setScale(2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L509">            BigDecimal iva = subtotal.multiply(detalleOC.getTasaIva())</span>
+<span class="fc" id="L510">                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L511">            monto = monto.add(subtotal).add(iva);</span>
+<span class="fc" id="L512">        }</span>
+<span class="pc bpc" id="L513" title="1 of 2 branches missed.">        if (monto.signum() &gt; 0) {</span>
+<span class="fc" id="L514">            cuentaPorPagarRepository.save(new CuentaPorPagar(monto, LocalDate.now(),</span>
+<span class="fc" id="L515">                    LocalDate.now().plusDays(proveedor.diasCredito()), recepcion));</span>
+        }
+<span class="fc" id="L517">        orden.actualizarEstadoRecepcion();</span>
+<span class="fc" id="L518">        ordenCompraRepository.save(orden);</span>
+<span class="fc" id="L519">        publicadorEventos.publicar(new RecepcionConfirmada(recepcion.getId()));</span>
+<span class="fc" id="L520">    }</span>
+
+    private RecepcionRespuesta aRecepcionRespuesta(Recepcion recepcion) {
+<span class="fc" id="L523">        BigDecimal montoTotal = recepcion.getDetalles().stream()</span>
+<span class="pc bpc" id="L524" title="1 of 2 branches missed.">                .filter(detalle -&gt; detalle.getEstadoCalidad() == EstadoCalidad.ACEPTADA)</span>
+<span class="fc" id="L525">                .map(this::montoLinea)</span>
+<span class="fc" id="L526">                .reduce(BigDecimal.ZERO, BigDecimal::add);</span>
+<span class="fc" id="L527">        var detalles = recepcion.getDetalles().stream()</span>
+<span class="fc" id="L528">                .map(detalle -&gt; {</span>
+<span class="fc" id="L529">                    var producto = gestionMaestra.consultarProducto(</span>
+<span class="fc" id="L530">                            detalle.getDetalleOC().getProductoId());</span>
+<span class="fc" id="L531">                    return new DetalleRecepcionDto(producto.id(), producto.sku(),</span>
+<span class="fc" id="L532">                            producto.descripcion(), detalle.getCantidad(),</span>
+<span class="fc" id="L533">                            detalle.getPrecioUnitarioRecibido(), detalle.getEstadoCalidad(),</span>
+<span class="fc" id="L534">                            detalle.getMotivoRechazo(), detalle.getId());</span>
+                })
+<span class="fc" id="L536">                .toList();</span>
+<span class="fc" id="L537">        return new RecepcionRespuesta(recepcion.getId(), recepcion.getNumero(),</span>
+<span class="fc" id="L538">                recepcion.getOrdenCompra().getId(),</span>
+<span class="fc" id="L539">                recepcion.getAlmacenId(), recepcion.getFecha(), recepcion.getEstado(),</span>
+                montoTotal, detalles);
+    }
+
+    private BigDecimal montoLinea(DetalleRecepcion detalle) {
+<span class="fc" id="L544">        BigDecimal subtotal = detalle.getPrecioUnitarioRecibido()</span>
+<span class="fc" id="L545">                .multiply(BigDecimal.valueOf(detalle.getCantidad()))</span>
+<span class="fc" id="L546">                .setScale(2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L547">        BigDecimal iva = subtotal.multiply(detalle.getDetalleOC().getTasaIva())</span>
+<span class="fc" id="L548">                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L549">        return subtotal.add(iva);</span>
+    }
+
+    private Long departamentoCompra() {
+        try {
+<span class="fc" id="L554">            return gestionMaestra.consultarDepartamentoPorCodigo(DEPARTAMENTO_COMPRAS_DEFAULT);</span>
+<span class="nc" id="L555">        } catch (EntityNotFoundException excepcion) {</span>
+<span class="nc" id="L556">            return 1L;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsultaContableService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.contabilidad.negocio</a> &gt; <span class="el_source">ConsultaContableService.java</span></div><h1>ConsultaContableService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.contabilidad.negocio;
+
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.contabilidad.api.AsientoDto;
+import com.techsupply.erp.contabilidad.api.BalancePruebaDto;
+import com.techsupply.erp.contabilidad.api.MayorGeneralDto;
+import com.techsupply.erp.contabilidad.api.MovimientoMayorDto;
+import com.techsupply.erp.contabilidad.api.RenglonBalancePruebaDto;
+import com.techsupply.erp.contabilidad.datos.AsientoRepository;
+import com.techsupply.erp.contabilidad.datos.CuentaContableRepository;
+import com.techsupply.erp.contabilidad.datos.PartidaAsientoRepository;
+import com.techsupply.erp.contabilidad.dominio.Asiento;
+import com.techsupply.erp.contabilidad.dominio.CuentaContable;
+import com.techsupply.erp.contabilidad.dominio.Naturaleza;
+import com.techsupply.erp.contabilidad.dominio.OrigenAsiento;
+import com.techsupply.erp.contabilidad.dominio.PartidaAsiento;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ConsultaContableService {
+
+    private final AsientoRepository asientoRepository;
+    private final CuentaContableRepository cuentaRepository;
+    private final PartidaAsientoRepository partidaRepository;
+    private final AsientoService asientoService;
+    private final ValidadorNegocio validador;
+
+    public ConsultaContableService(AsientoRepository asientoRepository,
+            CuentaContableRepository cuentaRepository,
+            PartidaAsientoRepository partidaRepository,
+            AsientoService asientoService,
+<span class="fc" id="L46">            ValidadorNegocio validador) {</span>
+<span class="fc" id="L47">        this.asientoRepository = asientoRepository;</span>
+<span class="fc" id="L48">        this.cuentaRepository = cuentaRepository;</span>
+<span class="fc" id="L49">        this.partidaRepository = partidaRepository;</span>
+<span class="fc" id="L50">        this.asientoService = asientoService;</span>
+<span class="fc" id="L51">        this.validador = validador;</span>
+<span class="fc" id="L52">    }</span>
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;AsientoDto&gt; listarAsientos(FiltroBusqueda filtro,
+            Long periodoId, String origenTipo, Long origenId,
+            LocalDate desde, LocalDate hasta) {
+<span class="nc" id="L58">        Specification&lt;Asiento&gt; spec = (root, query, cb) -&gt; cb.conjunction();</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        if (periodoId != null) {</span>
+<span class="nc" id="L60">            spec = spec.and((root, query, cb) -&gt; cb.equal(root.get(&quot;periodo&quot;).get(&quot;id&quot;), periodoId));</span>
+        }
+<span class="nc bnc" id="L62" title="All 4 branches missed.">        if (origenTipo != null &amp;&amp; !origenTipo.isBlank()) {</span>
+<span class="nc" id="L63">            OrigenAsiento tipo = parsearOrigen(origenTipo);</span>
+<span class="nc" id="L64">            spec = spec.and((root, query, cb) -&gt; cb.equal(root.get(&quot;origenTipo&quot;), tipo));</span>
+        }
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        if (origenId != null) {</span>
+<span class="nc" id="L67">            spec = spec.and((root, query, cb) -&gt; cb.equal(root.get(&quot;origenId&quot;), origenId));</span>
+        }
+<span class="nc bnc" id="L69" title="All 2 branches missed.">        if (desde != null) {</span>
+<span class="nc" id="L70">            spec = spec.and((root, query, cb) -&gt; cb.greaterThanOrEqualTo(root.get(&quot;fecha&quot;), desde));</span>
+        }
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (hasta != null) {</span>
+<span class="nc" id="L73">            spec = spec.and((root, query, cb) -&gt; cb.lessThanOrEqualTo(root.get(&quot;fecha&quot;), hasta));</span>
+        }
+<span class="nc" id="L75">        String q = filtro.filtros().get(&quot;q&quot;);</span>
+<span class="nc bnc" id="L76" title="All 4 branches missed.">        if (q != null &amp;&amp; !q.isBlank()) {</span>
+<span class="nc" id="L77">            String patron = &quot;%&quot; + q.trim().toLowerCase() + &quot;%&quot;;</span>
+<span class="nc" id="L78">            spec = spec.and((root, query, cb) -&gt; cb.or(</span>
+<span class="nc" id="L79">                    cb.like(cb.lower(root.get(&quot;numero&quot;)), patron),</span>
+<span class="nc" id="L80">                    cb.like(cb.lower(root.get(&quot;descripcion&quot;)), patron),</span>
+<span class="nc" id="L81">                    cb.like(cb.lower(cb.coalesce(root.get(&quot;origenNumero&quot;), &quot;&quot;)), patron)));</span>
+        }
+
+<span class="nc" id="L84">        PageRequest pageable = PageRequest.of(</span>
+<span class="nc" id="L85">                filtro.pagina(),</span>
+<span class="nc" id="L86">                filtro.tamanio(),</span>
+<span class="nc" id="L87">                Sort.by(filtro.direccion(), filtro.orden()));</span>
+<span class="nc" id="L88">        Page&lt;Asiento&gt; pagina = asientoRepository.findAll(spec, pageable);</span>
+<span class="nc" id="L89">        List&lt;AsientoDto&gt; contenido = pagina.getContent().stream()</span>
+<span class="nc" id="L90">                .map(asientoService::aDto)</span>
+<span class="nc" id="L91">                .toList();</span>
+<span class="nc" id="L92">        return new ResultadoPaginado&lt;&gt;(</span>
+                contenido,
+<span class="nc" id="L94">                pagina.getNumber(),</span>
+<span class="nc" id="L95">                pagina.getSize(),</span>
+<span class="nc" id="L96">                pagina.getTotalElements(),</span>
+<span class="nc" id="L97">                pagina.getTotalPages());</span>
+    }
+
+    @Transactional(readOnly = true)
+    public AsientoDto obtenerAsiento(Long id) {
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        if (id == null) {</span>
+<span class="nc" id="L103">            throw new IllegalArgumentException(&quot;El identificador del asiento es obligatorio&quot;);</span>
+        }
+<span class="nc" id="L105">        Asiento asiento = asientoRepository.findById(id)</span>
+<span class="nc" id="L106">                .orElseThrow(() -&gt; new NoSuchElementException(</span>
+                        &quot;No existe asiento contable con identificador &quot; + id));
+<span class="nc" id="L108">        return asientoService.aDto(asiento);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;AsientoDto&gt; rastrearPorDocumento(String origenTipo, Long origenId) {
+<span class="pc bpc" id="L113" title="2 of 4 branches missed.">        validador.exigir(origenTipo != null &amp;&amp; !origenTipo.isBlank(), &quot;origenTipo&quot;,</span>
+                &quot;El tipo de documento origen es obligatorio&quot;);
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">        validador.exigir(origenId != null, &quot;origenId&quot;,</span>
+                &quot;El identificador del documento origen es obligatorio&quot;);
+<span class="fc" id="L117">        OrigenAsiento tipo = parsearOrigen(origenTipo);</span>
+<span class="fc" id="L118">        return asientoRepository.findByOrigenTipoAndOrigenIdOrderByFechaAscIdAsc(tipo, origenId).stream()</span>
+<span class="fc" id="L119">                .map(asientoService::aDto)</span>
+<span class="fc" id="L120">                .toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public MayorGeneralDto consultarMayorGeneral(Long cuentaId, LocalDate desde, LocalDate hasta) {
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        validador.exigir(cuentaId != null, &quot;cuentaId&quot;, &quot;La cuenta contable es obligatoria&quot;);</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        LocalDate fechaDesde = desde != null ? desde : LocalDate.now(AsientoService.ZONA_MEXICO).withDayOfMonth(1);</span>
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        LocalDate fechaHasta = hasta != null ? hasta : LocalDate.now(AsientoService.ZONA_MEXICO);</span>
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">        validador.exigir(!fechaHasta.isBefore(fechaDesde), &quot;hasta&quot;,</span>
+                &quot;La fecha final no puede ser anterior a la fecha inicial&quot;);
+
+<span class="fc" id="L131">        CuentaContable cuenta = cuentaRepository.findById(cuentaId)</span>
+<span class="pc" id="L132">                .orElseThrow(() -&gt; new NoSuchElementException(</span>
+                        &quot;No existe cuenta contable con identificador &quot; + cuentaId));
+
+<span class="fc" id="L135">        BigDecimal debeAnterior = BigDecimal.ZERO;</span>
+<span class="fc" id="L136">        BigDecimal haberAnterior = BigDecimal.ZERO;</span>
+<span class="fc" id="L137">        List&lt;Object[]&gt; previo = partidaRepository.sumarAntesDeFecha(cuentaId, fechaDesde);</span>
+<span class="pc bpc" id="L138" title="3 of 6 branches missed.">        if (previo != null &amp;&amp; !previo.isEmpty() &amp;&amp; previo.get(0) != null) {</span>
+<span class="fc" id="L139">            debeAnterior = aBigDecimal(previo.get(0)[0]);</span>
+<span class="fc" id="L140">            haberAnterior = aBigDecimal(previo.get(0)[1]);</span>
+        }
+
+<span class="fc" id="L143">        BigDecimal saldoInicial = calcularSaldoNeto(cuenta.getNaturaleza(), debeAnterior, haberAnterior);</span>
+<span class="fc" id="L144">        BigDecimal saldoCorrido = saldoInicial;</span>
+<span class="fc" id="L145">        BigDecimal totalDebe = BigDecimal.ZERO;</span>
+<span class="fc" id="L146">        BigDecimal totalHaber = BigDecimal.ZERO;</span>
+<span class="fc" id="L147">        List&lt;MovimientoMayorDto&gt; movimientos = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        for (PartidaAsiento partida : partidaRepository.listarMovimientosMayor(cuentaId, fechaDesde, fechaHasta)) {</span>
+<span class="fc" id="L150">            Asiento asiento = partida.getAsiento();</span>
+<span class="fc" id="L151">            BigDecimal variacion = calcularSaldoNeto(cuenta.getNaturaleza(), partida.getDebe(), partida.getHaber());</span>
+<span class="fc" id="L152">            saldoCorrido = saldoCorrido.add(variacion);</span>
+<span class="fc" id="L153">            totalDebe = totalDebe.add(partida.getDebe());</span>
+<span class="fc" id="L154">            totalHaber = totalHaber.add(partida.getHaber());</span>
+<span class="fc" id="L155">            movimientos.add(new MovimientoMayorDto(</span>
+<span class="fc" id="L156">                    asiento.getId(),</span>
+<span class="fc" id="L157">                    asiento.getNumero(),</span>
+<span class="fc" id="L158">                    asiento.getFecha(),</span>
+<span class="fc" id="L159">                    asiento.getDescripcion(),</span>
+<span class="fc" id="L160">                    asiento.getOrigenTipo().name(),</span>
+<span class="fc" id="L161">                    asiento.getOrigenId(),</span>
+<span class="fc" id="L162">                    asiento.getOrigenNumero(),</span>
+<span class="fc" id="L163">                    partida.getDebe(),</span>
+<span class="fc" id="L164">                    partida.getHaber(),</span>
+                    saldoCorrido));
+<span class="fc" id="L166">        }</span>
+
+<span class="fc" id="L168">        return new MayorGeneralDto(</span>
+<span class="fc" id="L169">                cuenta.getId(),</span>
+<span class="fc" id="L170">                cuenta.getCodigo(),</span>
+<span class="fc" id="L171">                cuenta.getNombre(),</span>
+<span class="fc" id="L172">                cuenta.getTipo(),</span>
+<span class="fc" id="L173">                cuenta.getNaturaleza(),</span>
+                fechaDesde,
+                fechaHasta,
+                saldoInicial,
+                totalDebe,
+                totalHaber,
+                saldoCorrido,
+                movimientos);
+    }
+
+    @Transactional(readOnly = true)
+    public BalancePruebaDto consultarBalancePrueba(LocalDate desde, LocalDate hasta) {
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">        LocalDate fechaDesde = desde != null ? desde : LocalDate.now(AsientoService.ZONA_MEXICO).withDayOfMonth(1);</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">        LocalDate fechaHasta = hasta != null ? hasta : LocalDate.now(AsientoService.ZONA_MEXICO);</span>
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">        validador.exigir(!fechaHasta.isBefore(fechaDesde), &quot;hasta&quot;,</span>
+                &quot;La fecha final no puede ser anterior a la fecha inicial&quot;);
+
+<span class="fc" id="L190">        Map&lt;Long, BigDecimal[]&gt; resumenPorCuenta = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        for (Object[] fila : partidaRepository.resumirSaldosPorCuenta(fechaDesde, fechaHasta)) {</span>
+<span class="fc" id="L192">            Long id = ((Number) fila[0]).longValue();</span>
+<span class="fc" id="L193">            resumenPorCuenta.put(id, new BigDecimal[] {</span>
+<span class="fc" id="L194">                    aBigDecimal(fila[1]),</span>
+<span class="fc" id="L195">                    aBigDecimal(fila[2]),</span>
+<span class="fc" id="L196">                    aBigDecimal(fila[3]),</span>
+<span class="fc" id="L197">                    aBigDecimal(fila[4])</span>
+            });
+<span class="fc" id="L199">        }</span>
+
+<span class="fc" id="L201">        List&lt;RenglonBalancePruebaDto&gt; renglones = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L202">        BigDecimal totalIniDeudor = BigDecimal.ZERO;</span>
+<span class="fc" id="L203">        BigDecimal totalIniAcreedor = BigDecimal.ZERO;</span>
+<span class="fc" id="L204">        BigDecimal totalMovDebe = BigDecimal.ZERO;</span>
+<span class="fc" id="L205">        BigDecimal totalMovHaber = BigDecimal.ZERO;</span>
+<span class="fc" id="L206">        BigDecimal totalFinDeudor = BigDecimal.ZERO;</span>
+<span class="fc" id="L207">        BigDecimal totalFinAcreedor = BigDecimal.ZERO;</span>
+
+<span class="fc bfc" id="L209" title="All 2 branches covered.">        for (CuentaContable cuenta : cuentaRepository.findAllByOrderByCodigoAsc()) {</span>
+<span class="fc" id="L210">            BigDecimal[] sumas = resumenPorCuenta.getOrDefault(cuenta.getId(),</span>
+                    new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO});
+<span class="fc" id="L212">            BigDecimal iniDebe = sumas[0];</span>
+<span class="fc" id="L213">            BigDecimal iniHaber = sumas[1];</span>
+<span class="fc" id="L214">            BigDecimal movDebe = sumas[2];</span>
+<span class="fc" id="L215">            BigDecimal movHaber = sumas[3];</span>
+
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">            if (!cuenta.isActiva()</span>
+<span class="nc bnc" id="L218" title="All 4 branches missed.">                    &amp;&amp; iniDebe.signum() == 0 &amp;&amp; iniHaber.signum() == 0</span>
+<span class="nc bnc" id="L219" title="All 4 branches missed.">                    &amp;&amp; movDebe.signum() == 0 &amp;&amp; movHaber.signum() == 0) {</span>
+<span class="nc" id="L220">                continue;</span>
+            }
+
+<span class="fc" id="L223">            BigDecimal iniDeudor = BigDecimal.ZERO;</span>
+<span class="fc" id="L224">            BigDecimal iniAcreedor = BigDecimal.ZERO;</span>
+<span class="fc" id="L225">            BigDecimal difInicial = iniDebe.subtract(iniHaber);</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">            if (difInicial.signum() &gt;= 0) {</span>
+<span class="fc" id="L227">                iniDeudor = difInicial;</span>
+            } else {
+<span class="fc" id="L229">                iniAcreedor = difInicial.abs();</span>
+            }
+
+<span class="fc" id="L232">            BigDecimal finDeudor = BigDecimal.ZERO;</span>
+<span class="fc" id="L233">            BigDecimal finAcreedor = BigDecimal.ZERO;</span>
+<span class="fc" id="L234">            BigDecimal difFinal = iniDebe.add(movDebe).subtract(iniHaber.add(movHaber));</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">            if (difFinal.signum() &gt;= 0) {</span>
+<span class="fc" id="L236">                finDeudor = difFinal;</span>
+            } else {
+<span class="fc" id="L238">                finAcreedor = difFinal.abs();</span>
+            }
+
+<span class="fc" id="L241">            renglones.add(new RenglonBalancePruebaDto(</span>
+<span class="fc" id="L242">                    cuenta.getId(),</span>
+<span class="fc" id="L243">                    cuenta.getCodigo(),</span>
+<span class="fc" id="L244">                    cuenta.getNombre(),</span>
+<span class="fc" id="L245">                    cuenta.getTipo(),</span>
+<span class="fc" id="L246">                    cuenta.getNaturaleza(),</span>
+                    iniDeudor,
+                    iniAcreedor,
+                    movDebe,
+                    movHaber,
+                    finDeudor,
+                    finAcreedor));
+
+<span class="fc" id="L254">            totalIniDeudor = totalIniDeudor.add(iniDeudor);</span>
+<span class="fc" id="L255">            totalIniAcreedor = totalIniAcreedor.add(iniAcreedor);</span>
+<span class="fc" id="L256">            totalMovDebe = totalMovDebe.add(movDebe);</span>
+<span class="fc" id="L257">            totalMovHaber = totalMovHaber.add(movHaber);</span>
+<span class="fc" id="L258">            totalFinDeudor = totalFinDeudor.add(finDeudor);</span>
+<span class="fc" id="L259">            totalFinAcreedor = totalFinAcreedor.add(finAcreedor);</span>
+<span class="fc" id="L260">        }</span>
+
+<span class="pc bpc" id="L262" title="1 of 2 branches missed.">        boolean cuadrado = totalIniDeudor.compareTo(totalIniAcreedor) == 0</span>
+<span class="pc bpc" id="L263" title="1 of 2 branches missed.">                &amp;&amp; totalMovDebe.compareTo(totalMovHaber) == 0</span>
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">                &amp;&amp; totalFinDeudor.compareTo(totalFinAcreedor) == 0;</span>
+
+<span class="fc" id="L266">        return new BalancePruebaDto(</span>
+                fechaDesde,
+                fechaHasta,
+                renglones,
+                totalIniDeudor,
+                totalIniAcreedor,
+                totalMovDebe,
+                totalMovHaber,
+                totalFinDeudor,
+                totalFinAcreedor,
+                cuadrado);
+    }
+
+    private OrigenAsiento parsearOrigen(String origenTipo) {
+        try {
+<span class="fc" id="L281">            return OrigenAsiento.valueOf(origenTipo.trim());</span>
+<span class="nc" id="L282">        } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L283">            validador.exigir(false, &quot;origenTipo&quot;, &quot;Tipo de origen contable inválido: &quot; + origenTipo);</span>
+<span class="nc" id="L284">            return null;</span>
+        }
+    }
+
+    private static BigDecimal calcularSaldoNeto(Naturaleza naturaleza, BigDecimal debe, BigDecimal haber) {
+<span class="pc bpc" id="L289" title="1 of 2 branches missed.">        return naturaleza == Naturaleza.DEUDORA</span>
+<span class="fc" id="L290">                ? debe.subtract(haber)</span>
+<span class="nc" id="L291">                : haber.subtract(debe);</span>
+    }
+
+    private static BigDecimal aBigDecimal(Object valor) {
+<span class="pc bpc" id="L295" title="1 of 2 branches missed.">        if (valor == null) {</span>
+<span class="nc" id="L296">            return BigDecimal.ZERO;</span>
+        }
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">        if (valor instanceof BigDecimal bd) {</span>
+<span class="fc" id="L299">            return bd;</span>
+        }
+<span class="nc" id="L301">        return new BigDecimal(valor.toString());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

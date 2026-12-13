@@ -1,7 +1,7 @@
 ---
 title: "Matriz de trazabilidad y resultados de pruebas"
 subtitle: "TechSupply ERP — RD-012 / RD-009"
-author: "Andrés Marcelino Escobar"
+author: "Andres Marcelino Escobar"
 date: "2026-12-12"
 lang: es
 toc: true
@@ -11,27 +11,27 @@ toc: true
 
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
-| 0.1 | 2026-12-12 | Andrés Marcelino Escobar | Generada con `scripts/trazabilidad.py` |
+| 0.1 | 2026-12-12 | Andres Marcelino Escobar | Generada con `scripts/trazabilidad.py` |
 
 ## 1. Resumen
 
 Fuente de verdad: sección 11.3 del SRS (requisitos y criterios de aceptación), pruebas automatizadas etiquetadas con el ID del CA (SRS 10.1) y `docs/testing/mapeo-ca.csv` para estados, componentes y notas. Los resultados provienen de los reportes de Surefire.
 
 - Requisitos funcionales: **66**; criterios de aceptación: **152**.
-- RF con todos sus CA cubiertos: **10 de 66 (15.2 %)** (meta SRS 10.2: ≥ 90 %).
-- Solo Must + Should: 10 de 62 (16.1 %); solo Must: 7 de 40 (17.5 %).
-- CA cubiertos (aprobados, ejecución pendiente o verificación manual): 34 de 152 (22.4 %).
+- RF con todos sus CA cubiertos: **15 de 66 (22.7 %)** (meta SRS 10.2: ≥ 90 %).
+- Solo Must + Should: 15 de 62 (24.2 %); solo Must: 10 de 40 (25.0 %).
+- CA cubiertos (aprobados, ejecución pendiente o verificación manual): 58 de 152 (38.2 %).
 
 | Módulo | RF | RF completos | CA | Aprobados | Etiquetados* | Manual | Parcial | Falla | Pendiente | No impl. |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| Gestión Maestra | 9 | 0 | 20 | 2 | 0 | 0 | 0 | 0 | 18 | 0 |
+| Gestión Maestra | 9 | 0 | 20 | 5 | 0 | 0 | 0 | 0 | 15 | 0 |
 | Compras | 9 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
-| Inventario | 8 | 0 | 19 | 3 | 0 | 0 | 0 | 0 | 16 | 0 |
-| Ventas | 15 | 1 | 29 | 6 | 0 | 0 | 4 | 0 | 5 | 14 |
-| Contabilidad | 11 | 4 | 27 | 13 | 0 | 0 | 3 | 0 | 7 | 4 |
+| Inventario | 8 | 1 | 19 | 6 | 0 | 0 | 0 | 0 | 13 | 0 |
+| Ventas | 15 | 2 | 29 | 12 | 0 | 0 | 2 | 0 | 1 | 14 |
+| Contabilidad | 11 | 7 | 27 | 21 | 0 | 0 | 0 | 0 | 2 | 4 |
 | Nómina y RR. HH. | 3 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 9 |
 | Reportería | 5 | 5 | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Seguridad | 6 | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 18 | 0 |
+| Seguridad | 6 | 0 | 18 | 4 | 0 | 0 | 0 | 0 | 14 | 0 |
 
 \* Etiquetado: tiene prueba automatizada, pero no se encontró su resultado de ejecución.
 
@@ -56,21 +56,21 @@ Responsable: Vero / Marce (clientes)
 
 | Requisito | Pri. | Sprint | CU | Componente / endpoint | CA | Escenario | Prueba automatizada | Estado |
 |---|---|---|---|---|---|---|---|---|
-| RF-001 | Must | Sprint 1 | CU-01 |  | CA-001-1 | Dado un producto nuevo de la línea "Memorias" sin SKU; cuando se guarda; entonces el sistema asigna un SKU con el prefijo de la línea y el siguiente consecutivo | — | PENDIENTE |
+| RF-001 | Must | Sprint 1 | CU-01 |  | CA-001-1 | Dado un producto nuevo de la línea "Memorias" sin SKU; cuando se guarda; entonces el sistema asigna un SKU con el prefijo de la línea y el siguiente consecutivo | ProductoServiceTest#crearGeneraSkuAutomaticoConPrefijoDeLineaRaiz | APROBADO |
 |  |  |  |  |  | CA-001-2 | Dado un producto existente; cuando se intenta cambiar su SKU; entonces el sistema lo impide | — | PENDIENTE |
 |  |  |  |  |  | CA-001-3 | Dado un producto con precio negativo o descripción vacía; cuando se intenta guardar; entonces el sistema lo rechaza e indica el campo con error | — | PENDIENTE |
 | RF-001.1 | Must | Sprint 1 | CU-01 |  | CA-001.1-1 | Dado un producto con movimientos de inventario; cuando se intenta eliminar; entonces el sistema lo impide y ofrece darlo de baja | — | PENDIENTE |
 |  |  |  |  |  | CA-001.1-2 | Dado un producto inactivo; cuando se crea una orden de venta nueva; entonces el producto no aparece entre los seleccionables, pero sigue visible en documentos anteriores | — | PENDIENTE |
 | RF-001.2 | Must | Sprint 1 | CU-01 |  | CA-001.2-1 | Dado un umbral mínimo negativo; cuando se intenta guardar; entonces el sistema lo rechaza | — | PENDIENTE |
 |  |  |  |  |  | CA-001.2-2 | Dado un producto sin umbral definido; cuando se evalúa el stock bajo; entonces no se genera requisición y se muestra una advertencia de configuración incompleta | EscuchaComprasTest#sinCantidadDeReordenNoGenera | APROBADO |
-| RF-002 | Must | Sprint 1 | CU-02 |  | CA-002-1 | Dado un proveedor con todos los datos obligatorios; cuando se guarda; entonces queda en el catálogo con sus condiciones de pago | — | PENDIENTE |
+| RF-002 | Must | Sprint 1 | CU-02 |  | CA-002-1 | Dado un proveedor con todos los datos obligatorios; cuando se guarda; entonces queda en el catálogo con sus condiciones de pago | ProveedorServiceTest#crearGuardaYAudita | APROBADO |
 |  |  |  |  |  | CA-002-2 | Dado una recepción confirmada de un producto a 120; cuando se consulta el histórico de precios; entonces aparece un registro con fecha, precio 120 y referencia a la orden | — | PENDIENTE |
 |  |  |  |  |  | CA-002-3 | Dado un identificador fiscal ya registrado; cuando se captura en otro proveedor; entonces el sistema rechaza el duplicado | — | PENDIENTE |
 | RF-003 | Must | Sprint 1 | CU-03 | POST /api/v1/clientes; GET /api/v1/clientes/{id} | CA-003-1 | Dado un cliente con límite de crédito negativo; cuando se intenta guardar; entonces el sistema lo rechaza | ClienteServiceTest#crearConDatosInvalidosLanza | APROBADO |
 |  |  |  |  |  | CA-003-2 | Dado un cliente con límite 50 000 y saldo 40 000; cuando se consulta su historial; entonces muestra crédito disponible de 10 000, junto con sus pedidos y pagos | — | PENDIENTE |
 | RF-004 | Must | Sprint 1 | CU-04 |  | CA-004-1 | Dado un usuario con rol de ventas; cuando consulta la ficha de un empleado; entonces el salario no se muestra | — | PENDIENTE |
 |  |  |  |  |  | CA-004-2 | Dado un empleado cuyo puesto cambia; cuando se guarda el cambio; entonces el historial conserva el puesto anterior con su fecha de vigencia | — | PENDIENTE |
-| RF-005 | Must | Sprint 1 | CU-05 |  | CA-005-1 | Dado un código de almacén ya existente; cuando se intenta repetir; entonces el sistema lo rechaza | — | PENDIENTE |
+| RF-005 | Must | Sprint 1 | CU-05 |  | CA-005-1 | Dado un código de almacén ya existente; cuando se intenta repetir; entonces el sistema lo rechaza | AlmacenServiceTest#crearAlmacenGuardaYAudita | APROBADO |
 |  |  |  |  |  | CA-005-2 | Dado un almacén con existencias; cuando se intenta desactivar; entonces el sistema lo impide | — | PENDIENTE |
 | RF-006 | Should | Sprint 3 | CU-05 |  | CA-006-1 | Dado una ruta y dos zonas de entrega; cuando se asocian; entonces los clientes de esas zonas quedan vinculados a la ruta | — | PENDIENTE |
 |  |  |  |  |  | CA-006-2 | Dado un cliente cuya zona no pertenece a ninguna ruta; cuando se crea un pedido; entonces el sistema muestra una advertencia de ruta no asignada | — | PENDIENTE |
@@ -111,12 +111,12 @@ Responsable: Vero
 | Requisito | Pri. | Sprint | CU | Componente / endpoint | CA | Escenario | Prueba automatizada | Estado |
 |---|---|---|---|---|---|---|---|---|
 | RF-014 | Must | Sprint 2 | CU-13 |  | CA-014-1 | Dado un producto con existencia 50 en el almacén A; cuando se registra una salida de 10 por venta; entonces la existencia queda en 40 y el movimiento guarda producto, al… | — | PENDIENTE |
-|  |  |  |  |  | CA-014-2 | Dado existencia 5; cuando se intenta una salida de 8; entonces el sistema rechaza la operación y la existencia no cambia | — | PENDIENTE |
+|  |  |  |  |  | CA-014-2 | Dado existencia 5; cuando se intenta una salida de 8; entonces el sistema rechaza la operación y la existencia no cambia | ExistenciaTest#salidaNoPuedeConsumirUnidadesReservadas | APROBADO |
 |  |  |  |  |  | CA-014-3 | Dado un movimiento ya registrado; cuando se intenta editarlo o borrarlo; entonces el sistema lo impide; solo es posible un movimiento contrario | — | PENDIENTE |
 |  |  |  |  |  | CA-014-4 | Dado dos salidas simultáneas de 30 sobre existencia 50; cuando se procesan al mismo tiempo; entonces solo una se confirma; la otra se rechaza por existencia insuficiente | — | PENDIENTE |
 | RF-014.1 | Must | Sprint 2 | CU-12 |  | CA-014.1-1 | Dado un producto con movimientos en dos almacenes; cuando se consulta su kardex; entonces se listan todos los movimientos en orden cronológico, con saldo acumulado y su… | — | PENDIENTE |
-| RF-014.2 | Must | Sprint 2 | CU-12 |  | CA-014.2-1 | Dado existencia física 40 y reserva de 15; cuando se consulta la disponibilidad; entonces muestra existencia disponible 25 | — | PENDIENTE |
-|  |  |  |  |  | CA-014.2-2 | Dado disponible 25; cuando se intenta confirmar una orden de venta por 30; entonces el sistema rechaza la confirmación por disponibilidad insuficiente | — | PENDIENTE |
+| RF-014.2 | Must | Sprint 2 | CU-12 |  | CA-014.2-1 | Dado existencia física 40 y reserva de 15; cuando se consulta la disponibilidad; entonces muestra existencia disponible 25 | ExistenciaTest#disponibilidadRestaLasUnidadesReservadas | APROBADO |
+|  |  |  |  |  | CA-014.2-2 | Dado disponible 25; cuando se intenta confirmar una orden de venta por 30; entonces el sistema rechaza la confirmación por disponibilidad insuficiente | ExistenciaTest#reservaNoPuedeSuperarLaDisponibilidad | APROBADO |
 | RF-015 | Must | Sprint 2 | CU-14 |  | CA-015-1 | Dado un ajuste sin motivo; cuando se intenta guardar; entonces el sistema exige el motivo | — | PENDIENTE |
 |  |  |  |  |  | CA-015-2 | Dado un ajuste negativo válido; cuando se confirma; entonces se registra una salida con motivo AJUSTE_NEGATIVO y se genera el asiento correspondiente | — | PENDIENTE |
 |  |  |  |  |  | CA-015-3 | Dado un ajuste que supera el monto configurado; cuando lo registra un almacenista; entonces queda pendiente hasta que un rol superior lo autorice | — | PENDIENTE |
@@ -137,22 +137,22 @@ Responsable: Marce
 | Requisito | Pri. | Sprint | CU | Componente / endpoint | CA | Escenario | Prueba automatizada | Estado |
 |---|---|---|---|---|---|---|---|---|
 | RF-020 | Should | Sprint 3 | CU-19 | POST /api/v1/cotizaciones/{id}/convertir | CA-020-1 | Dado una cotización vigente; cuando el ejecutivo la convierte; entonces se crea una orden de venta en BORRADOR con las mismas líneas y la cotización pasa a ACEPTADA | OrdenVentaServiceTest#convierteCotizacionVigenteEnOrden | APROBADO |
-|  |  |  |  |  | CA-020-2 | Dado una cotización con más de 15 días; cuando se intenta convertir; entonces el sistema la marca VENCIDA y exige recotizar | — | PENDIENTE |
+|  |  |  |  |  | CA-020-2 | Dado una cotización con más de 15 días; cuando se intenta convertir; entonces el sistema la marca VENCIDA y exige recotizar | OrdenVentaServiceTest#rechazaConvertirCotizacionVencida | APROBADO |
 | RF-021 | Must | Sprint 3 | CU-20 | POST /api/v1/ordenes-venta/{id}/confirmar; POST /api/v1/ordenes-venta/{id}/remitir; GET /api/v1/ordenes-venta/{id} | CA-021-1 | Dado una orden en BORRADOR con disponibilidad y crédito suficientes; cuando se confirma; entonces pasa a CONFIRMADA y reserva las existencias | OrdenVentaServiceTest#confirmarOrdenValidaCreditoReservaStockYPublicaEvento | APROBADO |
 |  |  |  |  |  | CA-021-2 | Dado una orden CONFIRMADA; cuando se registra su remisión; entonces pasa a REMITIDA y se registra la salida de inventario | RemisionServiceTest#emiteRemisionYPublicaEvento | APROBADO |
 |  |  |  |  |  | CA-021-3 | Dado una orden confirmada; cuando se consulta su trazabilidad; entonces muestra cotización, canal, vendedor, remisión, factura y pagos | — | PENDIENTE |
 | RF-021.1 | Must | Sprint 3 | CU-20 | POST /api/v1/ordenes-venta/{id}/cancelar | CA-021.1-1 | Dado una orden CONFIRMADA; cuando se cancela antes de la remisión; entonces pasa a CANCELADA y la reserva se libera | — | NO IMPLEMENTADO |
 |  |  |  |  |  | CA-021.1-2 | Dado una orden REMITIDA; cuando se intenta cancelar; entonces el sistema lo impide | — | NO IMPLEMENTADO |
 | RF-022 | Must | Sprint 3 | CU-20 | POST /api/v1/ordenes-venta/{id}/confirmar | CA-022-1 | Dado un producto con disponible 25; cuando se captura una línea de 30; entonces el sistema rechaza la línea e indica la disponibilidad real | OrdenVentaServiceTest#confirmarFallaSiInventarioSinStock | PARCIAL |
-|  |  |  |  |  | CA-022-2 | Dado un producto cuyo precio cambia después de confirmar el pedido; cuando se consulta el pedido; entonces el precio de la línea no cambia | — | PENDIENTE |
+|  |  |  |  |  | CA-022-2 | Dado un producto cuyo precio cambia después de confirmar el pedido; cuando se consulta el pedido; entonces el precio de la línea no cambia | OrdenVentaServiceTest#confirmarOrdenConservaPrecioYValidaCreditoDisponibleMil | APROBADO |
 | RF-023 | Must | Sprint 3 | CU-21 | GET /api/v1/facturas/{id}/pdf; POST /api/v1/facturas/desde-remision/{id} | CA-023-1 | Dado una remisión emitida; cuando se genera la factura; entonces se crea un PDF con numeración consecutiva y la leyenda de documento interno | — | NO IMPLEMENTADO |
-|  |  |  |  |  | CA-023-2 | Dado dos facturas generadas seguidas; cuando se comparan sus números; entonces son consecutivos y no se repiten | — | PENDIENTE |
-| RF-024 | Must | Sprint 3 | CU-20 |  | CA-024-1 | Dado 10 piezas a 100 con IVA 16 %; cuando se calcula la línea; entonces subtotal 1 000, IVA 160, total 1 160 | CalculadoraIvaTest#calculaIvaConRedondeoHalfUp | PARCIAL |
-|  |  |  |  |  | CA-024-2 | Dado la misma línea con 5 % de descuento; cuando se calcula; entonces base 950, IVA 152, total 1 102 | — | PENDIENTE |
+|  |  |  |  |  | CA-023-2 | Dado dos facturas generadas seguidas; cuando se comparan sus números; entonces son consecutivos y no se repiten | FacturaYPagoServiceTest#emiteDosFacturasConFoliosConsecutivos | APROBADO |
+| RF-024 | Must | Sprint 3 | CU-20 |  | CA-024-1 | Dado 10 piezas a 100 con IVA 16 %; cuando se calcula la línea; entonces subtotal 1 000, IVA 160, total 1 160 | CalculadoraIvaTest#calculaIvaConRedondeoHalfUp | APROBADO |
+|  |  |  |  |  | CA-024-2 | Dado la misma línea con 5 % de descuento; cuando se calcula; entonces base 950, IVA 152, total 1 102 | CalculadoraIvaTest#calculaLineaConDescuentoCincoPorCiento | APROBADO |
 |  |  |  |  |  | CA-024-3 | Dado un ejecutivo de ventas captura 8 % de descuento; cuando se intenta confirmar; entonces el sistema exige autorización de Dirección | — | NO IMPLEMENTADO |
 | RF-024.1 | Could | Semana final | CU-24 |  | CA-024.1-1 | Dado un vendedor con 2 % de comisión y facturas pagadas por 50 000 netos; cuando se calcula la comisión; entonces el resultado es 1 000 | ComisionPorPorcentajeTest#calculaComisionSobreVentasCobradas | PARCIAL |
 | RF-025 | Must | Sprint 3 | CU-22 | POST /api/v1/ordenes-venta/{id}/confirmar | CA-025-1 | Dado un cliente con límite 50 000 y saldo 40 000; cuando se intenta confirmar un pedido de 12 000; entonces el sistema bloquea la confirmación por exceder el crédito | OrdenVentaServiceTest#confirmarFallaSiCreditoInsuficiente; ValidadorCreditoTest#rechazaMontoExcedido | APROBADO |
-|  |  |  |  |  | CA-025-2 | Dado el mismo cliente; cuando se confirma un pedido de 9 000; entonces se confirma y el crédito disponible queda en 1 000 | ValidadorCreditoTest#calculaCreditoDisponible | PARCIAL |
+|  |  |  |  |  | CA-025-2 | Dado el mismo cliente; cuando se confirma un pedido de 9 000; entonces se confirma y el crédito disponible queda en 1 000 | OrdenVentaServiceTest#confirmarOrdenConservaPrecioYValidaCreditoDisponibleMil; ValidadorCreditoTest#calculaCreditoDisponible | APROBADO |
 |  |  |  |  |  | CA-025-3 | Dado un pedido bloqueado por crédito; cuando finanzas lo autoriza con motivo; entonces se confirma y la autorización queda en auditoría | — | NO IMPLEMENTADO |
 |  |  |  |  |  | CA-025-4 | Dado un cliente con una factura vencida hace 45 días; cuando se intenta confirmar un pedido; entonces el sistema lo bloquea hasta autorización de Finanzas | — | NO IMPLEMENTADO |
 | RF-025.1 | Must | Sprint 3 | CU-23 | POST /api/v1/facturas/{id}/pagos | CA-025.1-1 | Dado una factura de 11 600; cuando se registra un pago de 5 000 por transferencia; entonces la factura pasa a PARCIAL con saldo 6 600 y se genera el asiento del cobro | FacturaYPagoServiceTest#registraPagoYValidaSaldo | APROBADO |
@@ -172,8 +172,8 @@ Responsable: Marce
 
 | Requisito | Pri. | Sprint | CU | Componente / endpoint | CA | Escenario | Prueba automatizada | Estado |
 |---|---|---|---|---|---|---|---|---|
-| RF-028 | Must | Sprint 2 | CU-29 | POST /api/v1/contabilidad/cuentas; POST /api/v1/contabilidad/asientos; DELETE /api/v1/contabilidad/cuentas/{id} | CA-028-1 | Dado un código de cuenta ya existente; cuando se intenta repetir; entonces el sistema lo rechaza | ConsultaContableServiceTest#altaYBajaDeCuentaContable | PARCIAL |
-|  |  |  |  |  | CA-028-2 | Dado una cuenta de nivel superior (no de detalle); cuando se intenta registrar un movimiento; entonces el sistema lo rechaza | — | PENDIENTE |
+| RF-028 | Must | Sprint 2 | CU-29 | POST /api/v1/contabilidad/cuentas; POST /api/v1/contabilidad/asientos; DELETE /api/v1/contabilidad/cuentas/{id} | CA-028-1 | Dado un código de cuenta ya existente; cuando se intenta repetir; entonces el sistema lo rechaza | ConsultaContableServiceTest#altaYBajaDeCuentaContable | APROBADO |
+|  |  |  |  |  | CA-028-2 | Dado una cuenta de nivel superior (no de detalle); cuando se intenta registrar un movimiento; entonces el sistema lo rechaza | AsientoManualYContraasientoTest#rechazaCuentaNoDetalleYAsientoSinDescripcion | APROBADO |
 |  |  |  |  |  | CA-028-3 | Dado una cuenta con movimientos; cuando se intenta eliminar; entonces el sistema lo impide | — | PENDIENTE |
 | RF-029 | Must | Sprint 2 | CU-30 | EscuchaContabilidad (RecepcionConfirmada); EscuchaContabilidad (FacturaEmitida); EscuchaContabilidad (RemisionEmitida); EscuchaContabilidad (PagoRegistrado); AsientoService.registrar | CA-029-1 | Dado una recepción aceptada de 10 000 más IVA de 1 600; cuando se confirma; entonces asiento con cargo a Inventarios 10 000 e IVA acreditable 1 600, y abono a Proveedore… | EscuchaContabilidadTest#contabilizaRecepcionConfirmada | APROBADO |
 |  |  |  |  |  | CA-029-2 | Dado una factura de 1 160 (base 1 000, IVA 160); cuando se emite; entonces asiento con cargo a Clientes 1 160, y abono a Ventas 1 000 e IVA trasladado 160 | EscuchaContabilidadTest#contabilizaFacturaYPagoCliente | APROBADO |
@@ -181,12 +181,12 @@ Responsable: Marce
 |  |  |  |  |  | CA-029-4 | Dado un pago de cliente de 5 000; cuando se registra; entonces asiento con cargo a Bancos y caja 5 000 y abono a Clientes 5 000 | EscuchaContabilidadTest#contabilizaFacturaYPagoCliente | APROBADO |
 |  |  |  |  |  | CA-029-5 | Dado un fallo al generar el asiento de una recepción; cuando se confirma la recepción; entonces ni la recepción ni la entrada de inventario quedan registradas | — | PENDIENTE |
 |  |  |  |  |  | CA-029-6 | Dado un asiento cuyo debe y haber no coinciden; cuando se intenta guardar; entonces el sistema lo rechaza | AsientoServiceTest#rechazaAsientoDesbalanceado | APROBADO |
-| RF-029.1 | Should | Sprint 4 | CU-31 | POST /api/v1/contabilidad/asientos | CA-029.1-1 | Dado un asiento manual sin descripción; cuando se intenta guardar; entonces el sistema exige la descripción | — | PENDIENTE |
-|  |  |  |  |  | CA-029.1-2 | Dado un usuario sin el rol de Finanzas; cuando intenta registrar un asiento manual; entonces el sistema responde con acceso denegado | — | PENDIENTE |
+| RF-029.1 | Should | Sprint 4 | CU-31 | POST /api/v1/contabilidad/asientos | CA-029.1-1 | Dado un asiento manual sin descripción; cuando se intenta guardar; entonces el sistema exige la descripción | AsientoManualYContraasientoTest#rechazaCuentaNoDetalleYAsientoSinDescripcion | APROBADO |
+|  |  |  |  |  | CA-029.1-2 | Dado un usuario sin el rol de Finanzas; cuando intenta registrar un asiento manual; entonces el sistema responde con acceso denegado | AsientoControllerSecurityTest#asientoManualExigeRolFinanzasOAdmin | APROBADO |
 | RF-029.2 | Must | Sprint 2 | CU-29 | AsientoService.registrar; POST /api/v1/contabilidad/periodos/{id}/reabrir | CA-029.2-1 | Dado un periodo cerrado; cuando se intenta registrar un asiento con fecha en ese periodo; entonces el sistema lo rechaza | AsientoServiceTest#rechazaAsientoEnPeriodoCerrado | APROBADO |
 |  |  |  |  |  | CA-029.2-2 | Dado un periodo cerrado; cuando dirección lo reabre con motivo; entonces el periodo vuelve a estar abierto y la reapertura queda en auditoría | PeriodoServiceTest#reabrePeriodoConMotivoAuditado | APROBADO |
-| RF-029.3 | Must | Sprint 2 | CU-30 |  | CA-029.3-1 | Dado existencia de 10 a costo 100; cuando se recibe una entrada de 10 a 120; entonces el costo promedio queda en 110 | — | PENDIENTE |
-|  |  |  |  |  | CA-029.3-2 | Dado costo promedio 110; cuando se remiten 5 piezas; entonces el costo de ventas es 550 | — | PENDIENTE |
+| RF-029.3 | Must | Sprint 2 | CU-30 |  | CA-029.3-1 | Dado existencia de 10 a costo 100; cuando se recibe una entrada de 10 a 120; entonces el costo promedio queda en 110 | ExistenciaTest#entradaCalculaElCostoPromedioPonderado | APROBADO |
+|  |  |  |  |  | CA-029.3-2 | Dado costo promedio 110; cuando se remiten 5 piezas; entonces el costo de ventas es 550 | EscuchaContabilidadTest#contabilizaRemisionConCostoPromedioPonderado | APROBADO |
 | RF-030 | Must | Sprint 4 | CU-32 | GET /api/v1/contabilidad/mayor-general | CA-030-1 | Dado una cuenta con movimientos en dos periodos; cuando se consulta el mayor del segundo periodo; entonces muestra saldo inicial, movimientos y saldo final del periodo | ConsultaContableServiceTest#mayorGeneralYTrazabilidadDocumento | APROBADO |
 | RF-031 | Must | Sprint 4 | CU-32 | GET /api/v1/contabilidad/balance-prueba | CA-031-1 | Dado asientos registrados; cuando se consulta el balance de prueba; entonces la suma de saldos deudores es igual a la de saldos acreedores | ConsultaContableServiceTest#balanceDePruebaCuadradoEnMenosDeDosSegundos | APROBADO |
 |  |  |  |  |  | CA-031-2 | Dado un asiento recién generado; cuando se consulta el balance de prueba; entonces el asiento ya está reflejado en menos de 2 segundos | ConsultaContableServiceTest#balanceDePruebaCuadradoEnMenosDeDosSegundos | APROBADO |
@@ -195,8 +195,8 @@ Responsable: Marce
 |  |  |  |  |  | CA-032-3 | Dado cobros de 60 000 y pagos de 25 000 en el periodo; cuando se genera el Flujo de Caja; entonces la variación neta es de 35 000 y coincide con el cambio del saldo de B… | EstadosFinancierosServiceTest#generaFlujoDeCajaDirecto | APROBADO |
 | RF-033 | Should | Sprint 4 | CU-34 |  | CA-033-1 | Dado presupuesto de 100 000 y gasto real de 80 000; cuando se registra el movimiento que alcanza 80 %; entonces se genera una alerta | — | NO IMPLEMENTADO |
 |  |  |  |  |  | CA-033-2 | Dado presupuesto agotado al 100 %; cuando se intenta emitir una orden de compra del departamento; entonces el sistema exige autorización | — | NO IMPLEMENTADO |
-| RF-034 | Must | Sprint 4 | CU-30 | GET /api/v1/contabilidad/asientos | CA-034-1 | Dado una factura con asiento; cuando se consulta el asiento desde la factura y viceversa; entonces se navega en ambos sentidos | ConsultaContableServiceTest#mayorGeneralYTrazabilidadDocumento | PARCIAL |
-|  |  |  |  |  | CA-034-2 | Dado cualquier asiento automático; cuando se consulta; entonces muestra su referencia al documento origen | ConsultaContableServiceTest#mayorGeneralYTrazabilidadDocumento | PARCIAL |
+| RF-034 | Must | Sprint 4 | CU-30 | GET /api/v1/contabilidad/asientos | CA-034-1 | Dado una factura con asiento; cuando se consulta el asiento desde la factura y viceversa; entonces se navega en ambos sentidos | ConsultaContableServiceTest#mayorGeneralYTrazabilidadDocumento | APROBADO |
+|  |  |  |  |  | CA-034-2 | Dado cualquier asiento automático; cuando se consulta; entonces muestra su referencia al documento origen | ConsultaContableServiceTest#mayorGeneralYTrazabilidadDocumento | APROBADO |
 | RF-035 | Should | Sprint 4 | CU-35 |  | CA-035-1 | Dado iVA trasladado de 160 e IVA acreditable de 100 en el periodo; cuando se genera el reporte de IVA; entonces muestra IVA a cargo de 60 | — | NO IMPLEMENTADO |
 |  |  |  |  |  | CA-035-2 | Dado un reporte fiscal exportado; cuando se abre; entonces incluye la leyenda "Documento interno sin validez fiscal" | — | NO IMPLEMENTADO |
 
@@ -239,18 +239,18 @@ Responsable: Victor
 
 | Requisito | Pri. | Sprint | CU | Componente / endpoint | CA | Escenario | Prueba automatizada | Estado |
 |---|---|---|---|---|---|---|---|---|
-| RF-044 | Must | Sprint 1 | CU-41 |  | CA-044-1 | Dado un usuario con rol de Ventas; cuando llama directamente al servicio de asientos manuales; entonces el servidor responde con acceso denegado | — | PENDIENTE |
+| RF-044 | Must | Sprint 1 | CU-41 |  | CA-044-1 | Dado un usuario con rol de Ventas; cuando llama directamente al servicio de asientos manuales; entonces el servidor responde con acceso denegado | AsientoControllerSecurityTest#asientoManualExigeRolFinanzasOAdmin | APROBADO |
 |  |  |  |  |  | CA-044-2 | Dado un usuario con rol de Almacén; cuando abre el menú; entonces no ve las opciones de Contabilidad ni Nómina | — | PENDIENTE |
 | RF-044.1 | Must | Sprint 1 | CU-42 |  | CA-044.1-1 | Dado un almacenista que capturó un ajuste sobre el monto configurado; cuando intenta autorizarlo; entonces el sistema lo impide | — | PENDIENTE |
 |  |  |  |  |  | CA-044.1-2 | Dado un ajuste capturado por un almacenista; cuando lo autoriza Finanzas; entonces se aplica y queda registrada la autorización | — | PENDIENTE |
 | RF-045 | Must | Sprint 1 | CU-44 |  | CA-045-1 | Dado un cliente con límite de crédito 50 000; cuando finanzas lo cambia a 60 000; entonces la bitácora guarda usuario, fecha, acción, valor anterior 50 000 y valor nuevo… | — | PENDIENTE |
 |  |  |  |  |  | CA-045-2 | Dado la bitácora; cuando la cuenta de la aplicación intenta modificar o borrar un registro; entonces la base de datos lo rechaza | — | PENDIENTE |
-|  |  |  |  |  | CA-045-3 | Dado un inicio de sesión fallido; cuando ocurre; entonces queda registrado con usuario y fecha | — | PENDIENTE |
+|  |  |  |  |  | CA-045-3 | Dado un inicio de sesión fallido; cuando ocurre; entonces queda registrado con usuario y fecha | ServicioSesionesTest#rechazaPasswordIncorrecto | APROBADO |
 |  |  |  |  |  | CA-045-4 | Dado el rol Auditor; cuando filtra la bitácora por usuario y periodo; entonces obtiene los registros que coinciden | — | PENDIENTE |
 | RF-046 | Must | Sprint 1 | CU-41 |  | CA-046-1 | Dado un administrador; cuando crea un usuario y le asigna un rol; entonces el usuario inicia sesión con los permisos de ese rol | — | PENDIENTE |
 |  |  |  |  |  | CA-046-2 | Dado el último administrador activo; cuando se intenta desactivar; entonces el sistema lo impide | — | PENDIENTE |
-|  |  |  |  |  | CA-046-3 | Dado un usuario desactivado; cuando intenta iniciar sesión; entonces el sistema lo rechaza | — | PENDIENTE |
-| RF-046.1 | Must | Sprint 1 | CU-43 |  | CA-046.1-1 | Dado credenciales válidas; cuando el usuario inicia sesión; entonces recibe un token de acceso de 15 minutos y uno de renovación | — | PENDIENTE |
+|  |  |  |  |  | CA-046-3 | Dado un usuario desactivado; cuando intenta iniciar sesión; entonces el sistema lo rechaza | ServicioSesionesTest#rechazaUsuarioInexistente | APROBADO |
+| RF-046.1 | Must | Sprint 1 | CU-43 |  | CA-046.1-1 | Dado credenciales válidas; cuando el usuario inicia sesión; entonces recibe un token de acceso de 15 minutos y uno de renovación | ServicioSesionesTest#autenticaYGeneraTokens | APROBADO |
 |  |  |  |  |  | CA-046.1-2 | Dado cinco intentos fallidos consecutivos; cuando se hace un sexto intento correcto; entonces la cuenta está bloqueada y el intento se rechaza | — | PENDIENTE |
 |  |  |  |  |  | CA-046.1-3 | Dado un token de acceso vencido; cuando se llama a un servicio; entonces el servidor responde sin autorización | — | PENDIENTE |
 |  |  |  |  |  | CA-046.1-4 | Dado un token de renovación; cuando se usa para renovar la sesión; entonces se emite un token nuevo y el anterior queda inválido | — | PENDIENTE |

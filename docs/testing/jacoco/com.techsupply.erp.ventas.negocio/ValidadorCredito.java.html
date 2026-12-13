@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ValidadorCredito.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">ValidadorCredito.java</span></div><h1>ValidadorCredito.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.componentes.validacion.ExcepcionValidacion;
+import com.techsupply.erp.maestra.api.ClienteDto;
+import com.techsupply.erp.ventas.api.CreditoDisponibleDto;
+import java.math.BigDecimal;
+
+<span class="fc" id="L8">public class ValidadorCredito {</span>
+
+    public CreditoDisponibleDto calcularEstadoCredito(ClienteDto cliente,
+            BigDecimal saldoComprometido, BigDecimal saldoFacturado) {
+<span class="fc bfc" id="L12" title="All 2 branches covered.">        if (cliente == null) {</span>
+<span class="fc" id="L13">            throw new IllegalArgumentException(&quot;El cliente es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L15">        BigDecimal comprometido = nuloACero(saldoComprometido);</span>
+<span class="fc" id="L16">        BigDecimal facturado = nuloACero(saldoFacturado);</span>
+<span class="fc" id="L17">        BigDecimal utilizado = comprometido.add(facturado);</span>
+<span class="fc" id="L18">        BigDecimal limite = nuloACero(cliente.limiteCredito());</span>
+<span class="fc" id="L19">        BigDecimal disponible = limite.subtract(utilizado);</span>
+
+<span class="fc" id="L21">        return new CreditoDisponibleDto(</span>
+<span class="fc" id="L22">                cliente.id(),</span>
+<span class="fc" id="L23">                cliente.nombre(),</span>
+<span class="fc" id="L24">                cliente.activo(),</span>
+                limite,
+                comprometido,
+                facturado,
+                utilizado,
+                disponible);
+    }
+
+    public void validar(ClienteDto cliente, BigDecimal saldoComprometido,
+            BigDecimal saldoFacturado, BigDecimal montoOperacion) {
+<span class="pc bpc" id="L34" title="1 of 4 branches missed.">        if (montoOperacion == null || montoOperacion.signum() &lt; 0) {</span>
+<span class="fc" id="L35">            throw new IllegalArgumentException(&quot;El monto de la operación no puede ser negativo&quot;);</span>
+        }
+<span class="fc" id="L37">        CreditoDisponibleDto estado = calcularEstadoCredito(cliente, saldoComprometido, saldoFacturado);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (!estado.clienteActivo()) {</span>
+<span class="fc" id="L39">            throw new ExcepcionValidacion(&quot;clienteId&quot;,</span>
+<span class="fc" id="L40">                    &quot;El cliente &quot; + estado.nombreCliente() + &quot; se encuentra inactivo&quot;);</span>
+        }
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (montoOperacion.compareTo(estado.creditoDisponible()) &gt; 0) {</span>
+<span class="fc" id="L43">            throw new ExcepcionValidacion(&quot;limiteCredito&quot;,</span>
+<span class="fc" id="L44">                    String.format(&quot;Crédito insuficiente para %s: disponible %s, requerido %s&quot;,</span>
+<span class="fc" id="L45">                            estado.nombreCliente(),</span>
+<span class="fc" id="L46">                            estado.creditoDisponible(),</span>
+                            montoOperacion));
+        }
+<span class="fc" id="L49">    }</span>
+
+    private static BigDecimal nuloACero(BigDecimal valor) {
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        return valor == null ? BigDecimal.ZERO : valor;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GestionMaestraFacade.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.maestra.negocio</a> &gt; <span class="el_source">GestionMaestraFacade.java</span></div><h1>GestionMaestraFacade.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.maestra.negocio;
+
+import com.techsupply.erp.maestra.api.AlmacenDto;
+import com.techsupply.erp.maestra.api.ClienteDto;
+import com.techsupply.erp.maestra.api.EmpleadoDto;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import com.techsupply.erp.maestra.api.HistorialPrecioDto;
+import com.techsupply.erp.maestra.api.ProductoDto;
+import com.techsupply.erp.maestra.api.ProveedorDto;
+import com.techsupply.erp.maestra.datos.AlmacenRepository;
+import com.techsupply.erp.maestra.datos.ClienteRepository;
+import com.techsupply.erp.maestra.datos.DepartamentoRepository;
+import com.techsupply.erp.maestra.datos.HistorialPrecioProveedorRepository;
+import com.techsupply.erp.maestra.datos.ProductoRepository;
+import com.techsupply.erp.maestra.datos.ProveedorRepository;
+import com.techsupply.erp.maestra.dominio.Departamento;
+import com.techsupply.erp.maestra.dominio.HistorialPrecioProveedor;
+import com.techsupply.erp.maestra.dominio.Producto;
+import com.techsupply.erp.maestra.dominio.Proveedor;
+import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class GestionMaestraFacade implements GestionMaestraApi {
+
+    private final ProductoRepository productoRepository;
+    private final ProveedorRepository proveedorRepository;
+    private final AlmacenRepository almacenRepository;
+    private final DepartamentoRepository departamentoRepository;
+    private final HistorialPrecioProveedorRepository historialPrecioRepository;
+    private final ClienteRepository clienteRepository;
+
+    public GestionMaestraFacade(ProductoRepository productoRepository,
+            ProveedorRepository proveedorRepository,
+            AlmacenRepository almacenRepository,
+            DepartamentoRepository departamentoRepository,
+            HistorialPrecioProveedorRepository historialPrecioRepository,
+<span class="fc" id="L42">            ClienteRepository clienteRepository) {</span>
+<span class="fc" id="L43">        this.productoRepository = productoRepository;</span>
+<span class="fc" id="L44">        this.proveedorRepository = proveedorRepository;</span>
+<span class="fc" id="L45">        this.almacenRepository = almacenRepository;</span>
+<span class="fc" id="L46">        this.departamentoRepository = departamentoRepository;</span>
+<span class="fc" id="L47">        this.historialPrecioRepository = historialPrecioRepository;</span>
+<span class="fc" id="L48">        this.clienteRepository = clienteRepository;</span>
+<span class="fc" id="L49">    }</span>
+
+    @Override
+    public ProductoDto consultarProducto(Long productoId) {
+<span class="fc" id="L53">        var producto = productoRepository.findById(productoId).orElseThrow(() -&gt;</span>
+<span class="fc" id="L54">                new EntityNotFoundException(&quot;No existe el producto &quot; + productoId));</span>
+<span class="fc" id="L55">        return aDto(producto);</span>
+    }
+
+    @Override
+    public List&lt;ProductoDto&gt; consultarProductos(List&lt;Long&gt; productoIds) {
+<span class="fc bfc" id="L60" title="All 4 branches covered.">        if (productoIds == null || productoIds.isEmpty()) {</span>
+<span class="fc" id="L61">            return List.of();</span>
+        }
+<span class="fc" id="L63">        return productoRepository.findAllById(productoIds).stream()</span>
+<span class="fc" id="L64">                .map(GestionMaestraFacade::aDto)</span>
+<span class="fc" id="L65">                .toList();</span>
+    }
+
+    @Override
+    public List&lt;Long&gt; buscarIdsProducto(String texto) {
+<span class="fc bfc" id="L70" title="All 4 branches covered.">        if (texto == null || texto.isBlank()) {</span>
+<span class="fc" id="L71">            return List.of();</span>
+        }
+<span class="fc" id="L73">        String termino = texto.trim();</span>
+<span class="fc" id="L74">        return productoRepository</span>
+<span class="fc" id="L75">                .findAllBySkuContainingIgnoreCaseOrDescripcionContainingIgnoreCase(termino, termino)</span>
+<span class="fc" id="L76">                .stream()</span>
+<span class="fc" id="L77">                .map(Producto::getId)</span>
+<span class="fc" id="L78">                .toList();</span>
+    }
+
+    @Override
+    public ProveedorDto consultarProveedor(Long proveedorId) {
+<span class="fc" id="L83">        var proveedor = proveedorRepository.findById(proveedorId).orElseThrow(() -&gt;</span>
+<span class="fc" id="L84">                new EntityNotFoundException(&quot;No existe el proveedor &quot; + proveedorId));</span>
+<span class="fc" id="L85">        return new ProveedorDto(proveedor.getId(), proveedor.getNombre(),</span>
+<span class="fc" id="L86">                proveedor.getIdentificadorFiscal(), proveedor.getContacto(),</span>
+<span class="fc" id="L87">                proveedor.getTelefono(), proveedor.getCorreo(), proveedor.getDireccion(),</span>
+<span class="fc" id="L88">                proveedor.getDiasCredito(), proveedor.isActivo());</span>
+    }
+
+    @Override
+    public AlmacenDto consultarAlmacen(Long almacenId) {
+<span class="nc" id="L93">        var almacen = almacenRepository.findById(almacenId).orElseThrow(() -&gt;</span>
+<span class="nc" id="L94">                new EntityNotFoundException(&quot;No existe el almacén &quot; + almacenId));</span>
+<span class="nc" id="L95">        return new AlmacenDto(almacen.getId(), almacen.getCodigo(), almacen.getNombre(),</span>
+<span class="nc" id="L96">                almacen.getUbicacion(), almacen.getCapacidad(), almacen.isActivo());</span>
+    }
+
+    @Override
+    public List&lt;AlmacenDto&gt; consultarAlmacenes(List&lt;Long&gt; almacenIds) {
+<span class="nc bnc" id="L101" title="All 4 branches missed.">        if (almacenIds == null || almacenIds.isEmpty()) {</span>
+<span class="nc" id="L102">            return List.of();</span>
+        }
+<span class="nc" id="L104">        return almacenRepository.findAllById(almacenIds).stream()</span>
+<span class="nc" id="L105">                .map(almacen -&gt; new AlmacenDto(almacen.getId(), almacen.getCodigo(),</span>
+<span class="nc" id="L106">                        almacen.getNombre(), almacen.getUbicacion(),</span>
+<span class="nc" id="L107">                        almacen.getCapacidad(), almacen.isActivo()))</span>
+<span class="nc" id="L108">                .toList();</span>
+    }
+
+    @Override
+    public Long consultarDepartamentoPorCodigo(String codigo) {
+<span class="fc bfc" id="L113" title="All 4 branches covered.">        if (codigo == null || codigo.isBlank()) {</span>
+<span class="fc" id="L114">            throw new IllegalArgumentException(&quot;El código de departamento es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L116">        return departamentoRepository.findByCodigo(codigo)</span>
+<span class="fc" id="L117">                .map(Departamento::getId)</span>
+<span class="fc" id="L118">                .orElseThrow(() -&gt; new EntityNotFoundException(</span>
+                        &quot;No existe el departamento &quot; + codigo));
+    }
+
+    @Override
+    public ClienteDto consultarCliente(Long clienteId) {
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (clienteId == null) {</span>
+<span class="fc" id="L125">            throw new IllegalArgumentException(&quot;El cliente es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L127">        var cliente = clienteRepository.findById(clienteId).orElseThrow(() -&gt;</span>
+<span class="fc" id="L128">                new EntityNotFoundException(&quot;No existe el cliente &quot; + clienteId));</span>
+<span class="fc" id="L129">        return new ClienteDto(cliente.getId(), cliente.getNombre(),</span>
+<span class="fc" id="L130">                cliente.getIdentificadorFiscal(), cliente.getContacto(),</span>
+<span class="fc" id="L131">                cliente.getTelefono(), cliente.getCorreo(), cliente.getDireccion(),</span>
+<span class="fc" id="L132">                cliente.getLimiteCredito(), cliente.getPlazoCreditoDias(), cliente.isActivo());</span>
+    }
+
+    @Override
+    public EmpleadoDto consultarEmpleado(Long empleadoId) {
+<span class="fc" id="L137">        throw new UnsupportedOperationException(&quot;Consulta de empleados no disponible&quot;);</span>
+    }
+
+    @Override
+    @Transactional
+    public void registrarPrecio(Long proveedorId, Long productoId, BigDecimal precio,
+            Long ordenCompraId) {
+<span class="pc bpc" id="L144" title="1 of 4 branches missed.">        if (proveedorId == null || productoId == null) {</span>
+<span class="fc" id="L145">            throw new IllegalArgumentException(&quot;Proveedor y producto son obligatorios&quot;);</span>
+        }
+<span class="pc bpc" id="L147" title="1 of 4 branches missed.">        if (precio == null || precio.signum() &lt; 0) {</span>
+<span class="fc" id="L148">            throw new IllegalArgumentException(&quot;El precio no puede ser negativo&quot;);</span>
+        }
+<span class="fc" id="L150">        Proveedor proveedor = proveedorRepository.findById(proveedorId).orElseThrow(() -&gt;</span>
+<span class="fc" id="L151">                new EntityNotFoundException(&quot;No existe el proveedor &quot; + proveedorId));</span>
+<span class="fc" id="L152">        Producto producto = productoRepository.findById(productoId).orElseThrow(() -&gt;</span>
+<span class="fc" id="L153">                new EntityNotFoundException(&quot;No existe el producto &quot; + productoId));</span>
+<span class="fc" id="L154">        historialPrecioRepository.save(</span>
+<span class="fc" id="L155">                new HistorialPrecioProveedor(proveedor, producto, precio, Instant.now(),</span>
+                        ordenCompraId));
+<span class="fc" id="L157">    }</span>
+
+    @Override
+    public List&lt;HistorialPrecioDto&gt; historialPrecios(Long proveedorId) {
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        if (proveedorId == null) {</span>
+<span class="fc" id="L162">            throw new IllegalArgumentException(&quot;El proveedor es obligatorio&quot;);</span>
+        }
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (!proveedorRepository.existsById(proveedorId)) {</span>
+<span class="fc" id="L165">            throw new EntityNotFoundException(&quot;No existe el proveedor &quot; + proveedorId);</span>
+        }
+<span class="fc" id="L167">        return historialPrecioRepository.findByProveedor_IdOrderByFechaDesc(proveedorId)</span>
+<span class="fc" id="L168">                .stream()</span>
+<span class="fc" id="L169">                .map(registro -&gt; new HistorialPrecioDto(registro.getId(),</span>
+<span class="fc" id="L170">                        registro.getProveedor().getId(), registro.getProducto().getId(),</span>
+<span class="fc" id="L171">                        registro.getProducto().getSku(), registro.getPrecio(),</span>
+<span class="fc" id="L172">                        registro.getFecha()))</span>
+<span class="fc" id="L173">                .toList();</span>
+    }
+
+    private static ProductoDto aDto(Producto producto) {
+<span class="fc" id="L177">        return new ProductoDto(producto.getId(), producto.getSku(), producto.getDescripcion(),</span>
+<span class="fc" id="L178">                producto.getUnidadMedida(), producto.getPrecio(), producto.getTasaIva(),</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">                producto.getLineaProducto() == null ? null : producto.getLineaProducto().getId(),</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">                producto.getProveedorPrincipal() == null ? null</span>
+<span class="pc" id="L181">                        : producto.getProveedorPrincipal().getId(),</span>
+<span class="fc" id="L182">                producto.getUmbralMinimo(), producto.getCantidadReorden(),</span>
+<span class="fc" id="L183">                producto.getStockSeguridad(), producto.getCodigoAnterior(),</span>
+<span class="fc" id="L184">                producto.isActivo());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

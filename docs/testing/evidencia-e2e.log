@@ -1,0 +1,15 @@
+==================================================================
+ EJECUCION E2E API — TechSupply ERP (2026-12-12T23:01:43-06:00)
+ URL base: http://localhost:8080
+==================================================================
+[1/4] Verificando disponibilidad de backend...
+  -> OK: Backend saludable
+[2/4] Autenticando actores de E2E-01 y E2E-02...
+  -> OK: Tokens JWT emitidos para Compras, Logistica, Ventas, Finanzas y Auditoria
+[3/4] E2E-01 (Flujo A): Verificando catalogos, compras, inventario y contabilidad...
+  -> OK: E2E-01 validado (catalogos, compras, inventario y balance de prueba cuadrado)
+[4/4] E2E-02 (Flujo B) y E2E-05 (RBAC y Auditoria): Verificando ventas, dashboard, bitacora y bloqueo 403...
+  -> OK: Control RBAC verificado (VENTAS recibe HTTP 403 al intentar asiento contable)
+==================================================================
+ EVIDENCIA E2E GUARDADA EN: docs/testing/evidencia-e2e.log
+==================================================================
