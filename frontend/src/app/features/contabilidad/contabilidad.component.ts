@@ -501,7 +501,7 @@ export class ContabilidadComponent implements OnInit {
   }
 
   get esAdmin(): boolean {
-    return this.auth.tieneAlgunRol(['ADMIN']);
+    return this.auth.tieneAlgunRol(['ADMIN', 'DIRECCION']);
   }
 
   get cuentasFiltradas(): CuentaContable[] {

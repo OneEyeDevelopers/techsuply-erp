@@ -297,6 +297,10 @@ export class LayoutComponent {
       ruta: '/almacenes', icono: 'warehouse', nombre: 'Almacenes',
       roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'DIRECCION', 'LOGISTICA'],
     },
+    {
+      ruta: '/clientes', icono: 'groups', nombre: 'Clientes',
+      roles: ['ADMIN', 'VENTAS'],
+    },
   ];
 
   readonly operacion: OpcionMenu[] = [
@@ -311,6 +315,14 @@ export class LayoutComponent {
     {
       ruta: '/recepciones', icono: 'inventory', nombre: 'Recepciones',
       roles: ['ADMIN', 'COMPRAS', 'ALMACEN', 'LOGISTICA'],
+    },
+    {
+      ruta: '/cotizaciones', icono: 'request_quote', nombre: 'Cotizaciones',
+      roles: ['ADMIN', 'VENTAS'],
+    },
+    {
+      ruta: '/ordenes-venta', icono: 'point_of_sale', nombre: 'Órdenes de venta',
+      roles: ['ADMIN', 'VENTAS', 'ALMACEN'],
     },
     {
       ruta: '/inventario', icono: 'stacked_bar_chart', nombre: 'Inventario',
