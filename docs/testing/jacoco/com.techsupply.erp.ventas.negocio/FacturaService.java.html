@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FacturaService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">FacturaService.java</span></div><h1>FacturaService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.comun.eventos.FacturaEmitida;
+import com.techsupply.erp.comun.eventos.PublicadorEventos;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.ventas.api.FacturaDto;
+import com.techsupply.erp.ventas.api.PagoDto;
+import com.techsupply.erp.ventas.datos.FacturaRepository;
+import com.techsupply.erp.ventas.datos.OrdenVentaRepository;
+import com.techsupply.erp.ventas.datos.PagoRepository;
+import com.techsupply.erp.ventas.datos.RemisionRepository;
+import com.techsupply.erp.ventas.dominio.DetalleOV;
+import com.techsupply.erp.ventas.dominio.Factura;
+import com.techsupply.erp.ventas.dominio.OrdenVenta;
+import com.techsupply.erp.ventas.dominio.Pago;
+import com.techsupply.erp.ventas.dominio.Remision;
+import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class FacturaService {
+
+<span class="fc" id="L32">    private static final ZoneId ZONA_MEXICO = ZoneId.of(&quot;America/Mexico_City&quot;);</span>
+
+    private final FacturaRepository facturaRepository;
+    private final RemisionRepository remisionRepository;
+    private final OrdenVentaRepository ordenVentaRepository;
+    private final PagoRepository pagoRepository;
+    private final GeneradorSecuenciasService generadorSecuencias;
+    private final PublicadorEventos publicadorEventos;
+    private final ServicioAuditoria auditoria;
+
+    public FacturaService(FacturaRepository facturaRepository,
+            RemisionRepository remisionRepository,
+            OrdenVentaRepository ordenVentaRepository,
+            PagoRepository pagoRepository,
+            GeneradorSecuenciasService generadorSecuencias,
+            PublicadorEventos publicadorEventos,
+<span class="fc" id="L48">            ServicioAuditoria auditoria) {</span>
+<span class="fc" id="L49">        this.facturaRepository = facturaRepository;</span>
+<span class="fc" id="L50">        this.remisionRepository = remisionRepository;</span>
+<span class="fc" id="L51">        this.ordenVentaRepository = ordenVentaRepository;</span>
+<span class="fc" id="L52">        this.pagoRepository = pagoRepository;</span>
+<span class="fc" id="L53">        this.generadorSecuencias = generadorSecuencias;</span>
+<span class="fc" id="L54">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L55">        this.auditoria = auditoria;</span>
+<span class="fc" id="L56">    }</span>
+
+    @Transactional
+    public FacturaDto emitirDesdeRemision(Long remisionId) {
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">        if (remisionId == null) {</span>
+<span class="nc" id="L61">            throw new IllegalArgumentException(&quot;El identificador de la remisión es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L63">        Optional&lt;Factura&gt; existente = facturaRepository.findByRemisionId(remisionId);</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        if (existente.isPresent()) {</span>
+<span class="nc" id="L65">            return aDto(existente.get());</span>
+        }
+
+<span class="fc" id="L68">        Remision remision = remisionRepository.findById(remisionId)</span>
+<span class="pc" id="L69">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la remisión &quot; + remisionId));</span>
+
+<span class="fc" id="L71">        OrdenVenta orden = remision.getOrdenVenta();</span>
+<span class="fc" id="L72">        BigDecimal montoBase = orden.getDetalles().stream()</span>
+<span class="fc" id="L73">                .map(DetalleOV::subtotal)</span>
+<span class="fc" id="L74">                .reduce(BigDecimal.ZERO, BigDecimal::add)</span>
+<span class="fc" id="L75">                .setScale(2, RoundingMode.HALF_UP);</span>
+<span class="fc" id="L76">        BigDecimal impuestos = orden.getDetalles().stream()</span>
+<span class="fc" id="L77">                .map(DetalleOV::importeIva)</span>
+<span class="fc" id="L78">                .reduce(BigDecimal.ZERO, BigDecimal::add)</span>
+<span class="fc" id="L79">                .setScale(2, RoundingMode.HALF_UP);</span>
+
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        int plazoDias = orden.getCliente().getPlazoCreditoDias() != null</span>
+<span class="fc" id="L82">                ? orden.getCliente().getPlazoCreditoDias()</span>
+<span class="pc" id="L83">                : 0;</span>
+<span class="fc" id="L84">        LocalDate fechaEmision = LocalDate.now(ZONA_MEXICO);</span>
+<span class="fc" id="L85">        LocalDate fechaVencimiento = fechaEmision.plusDays(Math.max(plazoDias, 0));</span>
+
+<span class="fc" id="L87">        String folio = generadorSecuencias.generarFolio(&quot;FACTURA&quot;, &quot;FAC&quot;);</span>
+<span class="fc" id="L88">        Factura factura = new Factura(folio, remision, fechaEmision, fechaVencimiento, montoBase, impuestos);</span>
+<span class="fc" id="L89">        Factura guardada = facturaRepository.save(factura);</span>
+
+<span class="fc" id="L91">        orden.marcarFacturada();</span>
+<span class="fc" id="L92">        ordenVentaRepository.save(orden);</span>
+
+<span class="fc" id="L94">        FacturaDto dto = aDto(guardada);</span>
+<span class="fc" id="L95">        auditoria.registrar(guardada, null, dto, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L96">        publicadorEventos.publicar(new FacturaEmitida(guardada.getId()));</span>
+<span class="fc" id="L97">        return dto;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;FacturaDto&gt; listar() {
+<span class="nc" id="L102">        return facturaRepository.findAllByOrderByFechaDescIdDesc().stream()</span>
+<span class="nc" id="L103">                .map(this::aDtoConPagosDesdeRepo)</span>
+<span class="nc" id="L104">                .toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public FacturaDto obtenerPorId(Long id) {
+<span class="nc" id="L109">        Factura factura = facturaRepository.findById(id)</span>
+<span class="nc" id="L110">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la factura &quot; + id));</span>
+<span class="nc" id="L111">        return aDtoConPagosDesdeRepo(factura);</span>
+    }
+
+    private FacturaDto aDtoConPagosDesdeRepo(Factura f) {
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        List&lt;Pago&gt; pagos = f.getId() != null</span>
+<span class="nc" id="L116">                ? pagoRepository.findByFacturaIdOrderByFechaAscIdAsc(f.getId())</span>
+<span class="nc" id="L117">                : List.of();</span>
+<span class="nc" id="L118">        return aDtoConPagos(f, pagos);</span>
+    }
+
+    public FacturaDto aDto(Factura f) {
+<span class="fc" id="L122">        return aDtoConPagos(f, List.of());</span>
+    }
+
+    public FacturaDto aDtoConPagos(Factura f, List&lt;Pago&gt; pagos) {
+<span class="fc" id="L126">        Remision rem = f.getRemision();</span>
+<span class="fc" id="L127">        OrdenVenta ov = rem.getOrdenVenta();</span>
+<span class="fc" id="L128">        List&lt;PagoDto&gt; pagosDto = pagos.stream()</span>
+<span class="pc" id="L129">                .map(p -&gt; new PagoDto(</span>
+<span class="nc" id="L130">                        p.getId(),</span>
+<span class="nc" id="L131">                        f.getId(),</span>
+<span class="nc" id="L132">                        p.getMonto(),</span>
+<span class="nc" id="L133">                        p.getFecha(),</span>
+<span class="nc" id="L134">                        p.getMedio(),</span>
+<span class="nc" id="L135">                        p.getReferencia(),</span>
+<span class="nc" id="L136">                        p.getRegistradoPorUsuarioId()))</span>
+<span class="fc" id="L137">                .toList();</span>
+<span class="fc" id="L138">        return new FacturaDto(</span>
+<span class="fc" id="L139">                f.getId(),</span>
+<span class="fc" id="L140">                f.getNumero(),</span>
+<span class="fc" id="L141">                rem.getId(),</span>
+<span class="fc" id="L142">                rem.getNumero(),</span>
+<span class="fc" id="L143">                ov.getId(),</span>
+<span class="fc" id="L144">                ov.getNumero(),</span>
+<span class="fc" id="L145">                ov.getCliente().getId(),</span>
+<span class="fc" id="L146">                ov.getCliente().getNombre(),</span>
+<span class="fc" id="L147">                f.getFecha(),</span>
+<span class="fc" id="L148">                f.getFechaVencimiento(),</span>
+<span class="fc" id="L149">                f.getMontoBase(),</span>
+<span class="fc" id="L150">                f.getImpuestos(),</span>
+<span class="fc" id="L151">                f.total(),</span>
+<span class="fc" id="L152">                f.saldo(),</span>
+<span class="fc" id="L153">                f.estado(),</span>
+                pagosDto);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

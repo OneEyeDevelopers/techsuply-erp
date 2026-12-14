@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OrdenVentaService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">OrdenVentaService.java</span></div><h1>OrdenVentaService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.comun.eventos.OrdenConfirmada;
+import com.techsupply.erp.comun.eventos.PublicadorEventos;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.inventario.api.InventarioApi;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import com.techsupply.erp.ventas.api.ConvertirCotizacionDto;
+import com.techsupply.erp.ventas.api.DetalleOVDto;
+import com.techsupply.erp.ventas.api.OrdenVentaDto;
+import com.techsupply.erp.ventas.datos.CotizacionRepository;
+import com.techsupply.erp.ventas.datos.OrdenVentaRepository;
+import com.techsupply.erp.ventas.datos.ReferenciasVentas;
+import com.techsupply.erp.ventas.dominio.Cotizacion;
+import com.techsupply.erp.ventas.dominio.DetalleOV;
+import com.techsupply.erp.ventas.dominio.OrdenVenta;
+import jakarta.persistence.EntityNotFoundException;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class OrdenVentaService {
+
+    private final OrdenVentaRepository ordenVentaRepository;
+    private final CotizacionRepository cotizacionRepository;
+    private final ReferenciasVentas referencias;
+    private final GestionMaestraApi gestionMaestraApi;
+    private final InventarioApi inventarioApi;
+    private final CreditoClienteService creditoClienteService;
+    private final GeneradorSecuenciasService generadorSecuencias;
+    private final UsuarioActualService usuarioActual;
+    private final PublicadorEventos publicadorEventos;
+    private final ValidadorNegocio validador;
+    private final ServicioAuditoria auditoria;
+
+    public OrdenVentaService(OrdenVentaRepository ordenVentaRepository,
+            CotizacionRepository cotizacionRepository,
+            ReferenciasVentas referencias,
+            GestionMaestraApi gestionMaestraApi,
+            InventarioApi inventarioApi,
+            CreditoClienteService creditoClienteService,
+            GeneradorSecuenciasService generadorSecuencias,
+            UsuarioActualService usuarioActual,
+            PublicadorEventos publicadorEventos,
+            ValidadorNegocio validador,
+<span class="fc" id="L56">            ServicioAuditoria auditoria) {</span>
+<span class="fc" id="L57">        this.ordenVentaRepository = ordenVentaRepository;</span>
+<span class="fc" id="L58">        this.cotizacionRepository = cotizacionRepository;</span>
+<span class="fc" id="L59">        this.referencias = referencias;</span>
+<span class="fc" id="L60">        this.gestionMaestraApi = gestionMaestraApi;</span>
+<span class="fc" id="L61">        this.inventarioApi = inventarioApi;</span>
+<span class="fc" id="L62">        this.creditoClienteService = creditoClienteService;</span>
+<span class="fc" id="L63">        this.generadorSecuencias = generadorSecuencias;</span>
+<span class="fc" id="L64">        this.usuarioActual = usuarioActual;</span>
+<span class="fc" id="L65">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L66">        this.validador = validador;</span>
+<span class="fc" id="L67">        this.auditoria = auditoria;</span>
+<span class="fc" id="L68">    }</span>
+
+    @Transactional
+    public OrdenVentaDto convertirDesdeCotizacion(Long cotizacionId, ConvertirCotizacionDto dto) {
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        validador.exigir(dto != null, &quot;dto&quot;, &quot;El cuerpo es obligatorio&quot;);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        validador.exigir(dto.almacenId() != null, &quot;almacenId&quot;, &quot;El almacén es obligatorio&quot;);</span>
+
+<span class="fc" id="L75">        Cotizacion cotizacion = cotizacionRepository.findById(cotizacionId)</span>
+<span class="pc" id="L76">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la cotización &quot; + cotizacionId));</span>
+<span class="fc" id="L77">        gestionMaestraApi.consultarAlmacen(dto.almacenId());</span>
+
+<span class="fc" id="L79">        Long usuarioId = usuarioActual.id();</span>
+<span class="fc" id="L80">        String folioOrden = generadorSecuencias.generarFolio(&quot;ORDEN_VENTA&quot;, &quot;OV&quot;);</span>
+
+<span class="fc" id="L82">        OrdenVenta orden = cotizacion.convertirEnOrden(</span>
+                folioOrden,
+<span class="fc" id="L84">                referencias.almacen(dto.almacenId()),</span>
+<span class="fc" id="L85">                referencias.usuario(usuarioId),</span>
+<span class="fc" id="L86">                dto.canal());</span>
+
+<span class="fc" id="L88">        cotizacionRepository.save(cotizacion);</span>
+<span class="fc" id="L89">        OrdenVenta guardada = ordenVentaRepository.save(orden);</span>
+<span class="fc" id="L90">        OrdenVentaDto resultado = aDto(guardada);</span>
+<span class="fc" id="L91">        auditoria.registrar(guardada, null, resultado, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L92">        return resultado;</span>
+    }
+
+    @Transactional
+    public OrdenVentaDto confirmar(Long ordenId) {
+<span class="fc" id="L97">        OrdenVenta orden = buscarEntidad(ordenId);</span>
+<span class="fc" id="L98">        OrdenVentaDto anterior = aDto(orden);</span>
+
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        validador.exigir(orden.getAlmacen() != null, &quot;almacenId&quot;,</span>
+                &quot;La orden debe tener un almacén asignado antes de confirmarse&quot;);
+
+<span class="fc" id="L103">        creditoClienteService.validarCreditoParaMonto(</span>
+<span class="fc" id="L104">                orden.getCliente().getId(), orden.getTotal());</span>
+
+<span class="fc" id="L106">        Long almacenId = orden.getAlmacen().getId();</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        for (DetalleOV detalle : orden.getDetalles()) {</span>
+<span class="fc" id="L108">            inventarioApi.reservar(detalle.getProducto().getId(), almacenId, detalle.getCantidad());</span>
+<span class="fc" id="L109">        }</span>
+
+<span class="fc" id="L111">        orden.confirmar();</span>
+<span class="fc" id="L112">        OrdenVenta guardada = ordenVentaRepository.save(orden);</span>
+<span class="fc" id="L113">        OrdenVentaDto actual = aDto(guardada);</span>
+<span class="fc" id="L114">        auditoria.registrar(guardada, anterior, actual, AccionAuditoria.MODIFICAR);</span>
+
+<span class="fc" id="L116">        publicadorEventos.publicar(new OrdenConfirmada(guardada.getId()));</span>
+<span class="fc" id="L117">        return actual;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public OrdenVentaDto obtenerPorId(Long id) {
+<span class="nc" id="L122">        return aDto(buscarEntidad(id));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;OrdenVentaDto&gt; listar(FiltroBusqueda filtro) {
+<span class="nc" id="L127">        Sort orden = Sort.by(filtro.direccion(), filtro.orden());</span>
+<span class="nc" id="L128">        PageRequest pagina = PageRequest.of(filtro.pagina(), filtro.tamanio(), orden);</span>
+<span class="nc" id="L129">        Page&lt;OrdenVentaDto&gt; resultados = ordenVentaRepository.findAll(pagina).map(this::aDto);</span>
+<span class="nc" id="L130">        return ResultadoPaginado.de(resultados);</span>
+    }
+
+    private OrdenVenta buscarEntidad(Long id) {
+<span class="fc" id="L134">        return ordenVentaRepository.findById(id)</span>
+<span class="pc" id="L135">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la orden de venta &quot; + id));</span>
+    }
+
+    public OrdenVentaDto aDto(OrdenVenta o) {
+<span class="fc" id="L139">        List&lt;DetalleOVDto&gt; lineas = o.getDetalles().stream()</span>
+<span class="fc" id="L140">                .map(d -&gt; new DetalleOVDto(</span>
+<span class="fc" id="L141">                        d.getId(),</span>
+<span class="fc" id="L142">                        d.getProducto().getId(),</span>
+<span class="fc" id="L143">                        d.getCantidad(),</span>
+<span class="fc" id="L144">                        d.getPrecioUnitario(),</span>
+<span class="fc" id="L145">                        d.getDescuentoPct(),</span>
+<span class="fc" id="L146">                        d.getTasaIva(),</span>
+<span class="fc" id="L147">                        d.subtotal(),</span>
+<span class="fc" id="L148">                        d.importeIva()))</span>
+<span class="fc" id="L149">                .toList();</span>
+<span class="fc" id="L150">        return new OrdenVentaDto(</span>
+<span class="fc" id="L151">                o.getId(),</span>
+<span class="fc" id="L152">                o.getNumero(),</span>
+<span class="fc" id="L153">                o.getFecha(),</span>
+<span class="fc" id="L154">                o.getCanal(),</span>
+<span class="fc" id="L155">                o.getEstado(),</span>
+<span class="fc" id="L156">                o.getTotal(),</span>
+<span class="fc" id="L157">                o.getCliente().getId(),</span>
+<span class="pc bpc" id="L158" title="1 of 2 branches missed.">                o.getAlmacen() == null ? null : o.getAlmacen().getId(),</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">                o.getVendedor() == null ? null : o.getVendedor().getId(),</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">                o.getCotizacion() == null ? null : o.getCotizacion().getId(),</span>
+                lineas);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

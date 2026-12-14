@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DashboardService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.reporteria.negocio</a> &gt; <span class="el_source">DashboardService.java</span></div><h1>DashboardService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.reporteria.negocio;
+
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.reporteria.api.DashboardRolDto;
+import com.techsupply.erp.reporteria.api.KpiDashboardDto;
+import com.techsupply.erp.reporteria.datos.DashboardConsultasRepository;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class DashboardService {
+
+<span class="fc" id="L20">    private static final Set&lt;String&gt; ROLES_SOPORTADOS = Set.of(</span>
+            &quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;FINANZAS&quot;, &quot;CONTABILIDAD&quot;,
+            &quot;VENTAS&quot;, &quot;COMPRAS&quot;, &quot;ALMACEN&quot;, &quot;INVENTARIO&quot;, &quot;LOGISTICA&quot;, &quot;RRHH&quot;, &quot;AUDITOR&quot;);
+
+    private final DashboardConsultasRepository consultas;
+    private final DashboardCache cache;
+    private final ValidadorNegocio validador;
+    private final Clock clock;
+
+    @Autowired
+    public DashboardService(DashboardConsultasRepository consultas,
+            DashboardCache cache,
+            ValidadorNegocio validador) {
+<span class="nc" id="L33">        this(consultas, cache, validador, Clock.systemUTC());</span>
+<span class="nc" id="L34">    }</span>
+
+    DashboardService(DashboardConsultasRepository consultas,
+            DashboardCache cache,
+            ValidadorNegocio validador,
+<span class="fc" id="L39">            Clock clock) {</span>
+<span class="fc" id="L40">        this.consultas = consultas;</span>
+<span class="fc" id="L41">        this.cache = cache;</span>
+<span class="fc" id="L42">        this.validador = validador;</span>
+<span class="fc" id="L43">        this.clock = clock;</span>
+<span class="fc" id="L44">    }</span>
+
+    @Transactional(readOnly = true)
+    public DashboardRolDto consultarPorRol(String rolSolicitado, LocalDate desde, LocalDate hasta) {
+<span class="pc bpc" id="L48" title="2 of 4 branches missed.">        validador.exigir(rolSolicitado != null &amp;&amp; !rolSolicitado.isBlank(), &quot;rol&quot;,</span>
+                &quot;El rol del usuario es obligatorio para consultar el dashboard&quot;);
+<span class="fc" id="L50">        String rol = normalizarRol(rolSolicitado);</span>
+<span class="fc" id="L51">        validador.exigir(ROLES_SOPORTADOS.contains(rol), &quot;rol&quot;,</span>
+                &quot;Rol no soportado para dashboard: &quot; + rolSolicitado);
+
+<span class="fc" id="L54">        LocalDate hoy = LocalDate.now(DashboardConsultasRepository.ZONA_MEXICO);</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        LocalDate fechaDesde = desde != null ? desde : hoy.withDayOfMonth(1);</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        LocalDate fechaHasta = hasta != null ? hasta : hoy;</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        validador.exigir(!fechaHasta.isBefore(fechaDesde), &quot;hasta&quot;,</span>
+                &quot;La fecha final no puede ser anterior a la fecha inicial&quot;);
+
+<span class="fc" id="L60">        return cache.obtenerOCalcular(rol, fechaDesde, fechaHasta,</span>
+<span class="fc" id="L61">                () -&gt; construirDashboard(rol, fechaDesde, fechaHasta));</span>
+    }
+
+    private DashboardRolDto construirDashboard(String rol, LocalDate desde, LocalDate hasta) {
+<span class="pc bpc" id="L65" title="4 of 8 branches missed.">        List&lt;KpiDashboardDto&gt; indicadores = switch (rol) {</span>
+<span class="fc" id="L66">            case &quot;ADMIN&quot;, &quot;DIRECCION&quot; -&gt; indicadoresDireccion(desde, hasta);</span>
+<span class="nc" id="L67">            case &quot;FINANZAS&quot;, &quot;CONTABILIDAD&quot; -&gt; indicadoresFinanzas(desde, hasta);</span>
+<span class="fc" id="L68">            case &quot;VENTAS&quot; -&gt; indicadoresVentas(desde, hasta);</span>
+<span class="nc" id="L69">            case &quot;COMPRAS&quot; -&gt; indicadoresCompras(desde, hasta);</span>
+<span class="fc" id="L70">            case &quot;ALMACEN&quot;, &quot;INVENTARIO&quot;, &quot;LOGISTICA&quot; -&gt; indicadoresInventario(desde, hasta);</span>
+<span class="fc" id="L71">            case &quot;RRHH&quot; -&gt; indicadoresRh(desde, hasta);</span>
+<span class="nc" id="L72">            case &quot;AUDITOR&quot; -&gt; indicadoresAuditor(desde, hasta);</span>
+<span class="pc" id="L73">            default -&gt; List.of();</span>
+        };
+<span class="fc" id="L75">        return new DashboardRolDto(rol, desde, hasta, clock.instant(), false, indicadores);</span>
+    }
+
+    private List&lt;KpiDashboardDto&gt; indicadoresDireccion(LocalDate desde, LocalDate hasta) {
+<span class="fc" id="L79">        List&lt;KpiDashboardDto&gt; kpis = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L80">        kpis.add(KpiDashboardDto.moneda(&quot;ventasNetas&quot;, &quot;Ventas netas del periodo (sin IVA)&quot;,</span>
+<span class="fc" id="L81">                consultas.sumarVentasNetasFacturadas(desde, hasta), &quot;VENTAS&quot;));</span>
+<span class="fc" id="L82">        kpis.add(KpiDashboardDto.moneda(&quot;totalFacturado&quot;, &quot;Total facturado (con IVA)&quot;,</span>
+<span class="fc" id="L83">                consultas.sumarTotalFacturadoConImpuestos(desde, hasta), &quot;VENTAS&quot;));</span>
+<span class="fc" id="L84">        kpis.add(KpiDashboardDto.moneda(&quot;cobranzaRealizada&quot;, &quot;Cobranza realizada del periodo&quot;,</span>
+<span class="fc" id="L85">                consultas.sumarCobranza(desde, hasta), &quot;FINANZAS&quot;));</span>
+<span class="fc" id="L86">        kpis.add(KpiDashboardDto.moneda(&quot;utilidadNeta&quot;, &quot;Utilidad neta contable&quot;,</span>
+<span class="fc" id="L87">                consultas.calcularUtilidadNetaContable(desde, hasta), &quot;CONTABILIDAD&quot;));</span>
+<span class="fc" id="L88">        kpis.add(KpiDashboardDto.moneda(&quot;carteraVencida&quot;, &quot;Cartera vencida por cobrar&quot;,</span>
+<span class="fc" id="L89">                consultas.sumarCarteraVencida(hasta), &quot;FINANZAS&quot;));</span>
+<span class="fc" id="L90">        kpis.add(KpiDashboardDto.moneda(&quot;cuentasPorPagar&quot;, &quot;Cuentas por pagar pendientes&quot;,</span>
+<span class="fc" id="L91">                consultas.sumarCuentasPorPagarPendientes(), &quot;COMPRAS&quot;));</span>
+<span class="fc" id="L92">        kpis.add(KpiDashboardDto.moneda(&quot;valorInventario&quot;, &quot;Valor total de inventario&quot;,</span>
+<span class="fc" id="L93">                consultas.sumarValorInventario(), &quot;INVENTARIO&quot;));</span>
+<span class="fc" id="L94">        kpis.add(KpiDashboardDto.conteo(&quot;ordenesCompraActivas&quot;, &quot;Órdenes de compra activas&quot;,</span>
+<span class="fc" id="L95">                consultas.contarOrdenesCompraActivas(), &quot;COMPRAS&quot;));</span>
+<span class="fc" id="L96">        return kpis;</span>
+    }
+
+    private List&lt;KpiDashboardDto&gt; indicadoresFinanzas(LocalDate desde, LocalDate hasta) {
+<span class="nc" id="L100">        List&lt;KpiDashboardDto&gt; kpis = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L101">        kpis.add(KpiDashboardDto.moneda(&quot;efectivoDisponible&quot;, &quot;Efectivo en bancos y caja&quot;,</span>
+<span class="nc" id="L102">                consultas.calcularSaldoEfectivoBancos(hasta), &quot;TESORERIA&quot;));</span>
+<span class="nc" id="L103">        kpis.add(KpiDashboardDto.moneda(&quot;ventasNetas&quot;, &quot;Ventas netas del periodo (sin IVA)&quot;,</span>
+<span class="nc" id="L104">                consultas.sumarVentasNetasFacturadas(desde, hasta), &quot;INGRESOS&quot;));</span>
+<span class="nc" id="L105">        kpis.add(KpiDashboardDto.moneda(&quot;totalFacturado&quot;, &quot;Total facturado (con IVA)&quot;,</span>
+<span class="nc" id="L106">                consultas.sumarTotalFacturadoConImpuestos(desde, hasta), &quot;INGRESOS&quot;));</span>
+<span class="nc" id="L107">        kpis.add(KpiDashboardDto.moneda(&quot;carteraPorCobrar&quot;, &quot;Saldo por cobrar a clientes&quot;,</span>
+<span class="nc" id="L108">                consultas.sumarCarteraPorCobrarTotal(), &quot;CXC&quot;));</span>
+<span class="nc" id="L109">        kpis.add(KpiDashboardDto.moneda(&quot;carteraVencida&quot;, &quot;Cartera vencida&quot;,</span>
+<span class="nc" id="L110">                consultas.sumarCarteraVencida(hasta), &quot;CXC&quot;));</span>
+<span class="nc" id="L111">        kpis.add(KpiDashboardDto.moneda(&quot;cuentasPorPagar&quot;, &quot;Cuentas por pagar pendientes&quot;,</span>
+<span class="nc" id="L112">                consultas.sumarCuentasPorPagarPendientes(), &quot;CXP&quot;));</span>
+<span class="nc" id="L113">        kpis.add(KpiDashboardDto.moneda(&quot;utilidadNeta&quot;, &quot;Resultado neto del periodo&quot;,</span>
+<span class="nc" id="L114">                consultas.calcularUtilidadNetaContable(desde, hasta), &quot;CONTABILIDAD&quot;));</span>
+<span class="nc" id="L115">        kpis.add(KpiDashboardDto.conteo(&quot;asientosPeriodo&quot;, &quot;Asientos contables registrados&quot;,</span>
+<span class="nc" id="L116">                consultas.contarAsientosContables(desde, hasta), &quot;CONTABILIDAD&quot;));</span>
+<span class="nc" id="L117">        return kpis;</span>
+    }
+
+    private List&lt;KpiDashboardDto&gt; indicadoresVentas(LocalDate desde, LocalDate hasta) {
+<span class="fc" id="L121">        List&lt;KpiDashboardDto&gt; kpis = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L122">        kpis.add(KpiDashboardDto.moneda(&quot;ventasNetas&quot;, &quot;Ventas netas del periodo (sin IVA)&quot;,</span>
+<span class="fc" id="L123">                consultas.sumarVentasNetasFacturadas(desde, hasta), &quot;VENTAS&quot;));</span>
+<span class="fc" id="L124">        kpis.add(KpiDashboardDto.moneda(&quot;totalFacturado&quot;, &quot;Total facturado (con IVA)&quot;,</span>
+<span class="fc" id="L125">                consultas.sumarTotalFacturadoConImpuestos(desde, hasta), &quot;VENTAS&quot;));</span>
+<span class="fc" id="L126">        kpis.add(KpiDashboardDto.conteo(&quot;facturasEmitidas&quot;, &quot;Facturas emitidas&quot;,</span>
+<span class="fc" id="L127">                consultas.contarFacturasEmitidas(desde, hasta), &quot;VENTAS&quot;));</span>
+<span class="fc" id="L128">        kpis.add(KpiDashboardDto.moneda(&quot;cobranzaRealizada&quot;, &quot;Cobranza del periodo&quot;,</span>
+<span class="fc" id="L129">                consultas.sumarCobranza(desde, hasta), &quot;COBRANZA&quot;));</span>
+<span class="fc" id="L130">        kpis.add(KpiDashboardDto.moneda(&quot;carteraPorCobrar&quot;, &quot;Saldo pendiente por cobrar&quot;,</span>
+<span class="fc" id="L131">                consultas.sumarCarteraPorCobrarTotal(), &quot;COBRANZA&quot;));</span>
+<span class="fc" id="L132">        kpis.add(KpiDashboardDto.conteo(&quot;ordenesVentaActivas&quot;, &quot;Órdenes de venta activas&quot;,</span>
+<span class="fc" id="L133">                consultas.contarOrdenesVentaActivas(desde, hasta), &quot;VENTAS&quot;));</span>
+<span class="fc" id="L134">        kpis.add(KpiDashboardDto.conteo(&quot;cotizacionesPendientes&quot;, &quot;Cotizaciones en seguimiento&quot;,</span>
+<span class="fc" id="L135">                consultas.contarCotizacionesPendientes(desde, hasta), &quot;COMERCIAL&quot;));</span>
+<span class="fc" id="L136">        return kpis;</span>
+    }
+
+    private List&lt;KpiDashboardDto&gt; indicadoresCompras(LocalDate desde, LocalDate hasta) {
+<span class="nc" id="L140">        List&lt;KpiDashboardDto&gt; kpis = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L141">        kpis.add(KpiDashboardDto.moneda(&quot;montoOrdenesCompra&quot;, &quot;Monto en órdenes de compra&quot;,</span>
+<span class="nc" id="L142">                consultas.sumarOrdenesCompraPeriodo(desde, hasta), &quot;COMPRAS&quot;));</span>
+<span class="nc" id="L143">        kpis.add(KpiDashboardDto.conteo(&quot;ordenesCompraActivas&quot;, &quot;Órdenes de compra activas&quot;,</span>
+<span class="nc" id="L144">                consultas.contarOrdenesCompraActivas(), &quot;COMPRAS&quot;));</span>
+<span class="nc" id="L145">        kpis.add(KpiDashboardDto.conteo(&quot;requisicionesPendientes&quot;, &quot;Requisiciones pendientes&quot;,</span>
+<span class="nc" id="L146">                consultas.contarRequisicionesPendientes(), &quot;COMPRAS&quot;));</span>
+<span class="nc" id="L147">        kpis.add(KpiDashboardDto.conteo(&quot;recepcionesPeriodo&quot;, &quot;Recepciones confirmadas&quot;,</span>
+<span class="nc" id="L148">                consultas.contarRecepcionesPeriodo(desde, hasta), &quot;ABASTECIMIENTO&quot;));</span>
+<span class="nc" id="L149">        kpis.add(KpiDashboardDto.moneda(&quot;cuentasPorPagar&quot;, &quot;Cuentas por pagar pendientes&quot;,</span>
+<span class="nc" id="L150">                consultas.sumarCuentasPorPagarPendientes(), &quot;FINANZAS&quot;));</span>
+<span class="nc" id="L151">        return kpis;</span>
+    }
+
+    private List&lt;KpiDashboardDto&gt; indicadoresInventario(LocalDate desde, LocalDate hasta) {
+<span class="fc" id="L155">        List&lt;KpiDashboardDto&gt; kpis = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L156">        kpis.add(KpiDashboardDto.moneda(&quot;valorInventario&quot;, &quot;Valor total de inventario&quot;,</span>
+<span class="fc" id="L157">                consultas.sumarValorInventario(), &quot;INVENTARIO&quot;));</span>
+<span class="fc" id="L158">        kpis.add(KpiDashboardDto.conteo(&quot;unidadesDisponibles&quot;, &quot;Unidades disponibles en almacén&quot;,</span>
+<span class="fc" id="L159">                consultas.sumarUnidadesDisponibles(), &quot;INVENTARIO&quot;));</span>
+<span class="fc" id="L160">        kpis.add(KpiDashboardDto.conteo(&quot;alertasActivas&quot;, &quot;Alertas activas de stock&quot;,</span>
+<span class="fc" id="L161">                consultas.contarAlertasInventarioActivas(), &quot;ALERTAS&quot;));</span>
+<span class="fc" id="L162">        kpis.add(KpiDashboardDto.conteo(&quot;movimientosPeriodo&quot;, &quot;Movimientos de inventario del periodo&quot;,</span>
+<span class="fc" id="L163">                consultas.contarMovimientosInventario(desde, hasta), &quot;OPERACION&quot;));</span>
+<span class="fc" id="L164">        return kpis;</span>
+    }
+
+    private List&lt;KpiDashboardDto&gt; indicadoresRh(LocalDate desde, LocalDate hasta) {
+<span class="fc" id="L168">        List&lt;KpiDashboardDto&gt; kpis = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L169">        kpis.add(KpiDashboardDto.conteo(&quot;empleadosActivos&quot;, &quot;Empleados activos&quot;,</span>
+<span class="fc" id="L170">                consultas.contarEmpleadosActivos(), &quot;CAPITAL_HUMANO&quot;));</span>
+<span class="fc" id="L171">        kpis.add(KpiDashboardDto.moneda(&quot;nominaNetaPeriodo&quot;, &quot;Nómina neta del periodo&quot;,</span>
+<span class="fc" id="L172">                consultas.sumarNominaNetaPeriodo(desde, hasta), &quot;NOMINA&quot;));</span>
+<span class="fc" id="L173">        return kpis;</span>
+    }
+
+    private List&lt;KpiDashboardDto&gt; indicadoresAuditor(LocalDate desde, LocalDate hasta) {
+<span class="nc" id="L177">        List&lt;KpiDashboardDto&gt; kpis = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L178">        kpis.add(KpiDashboardDto.conteo(&quot;eventosAuditoria&quot;, &quot;Eventos registrados en auditoría&quot;,</span>
+<span class="nc" id="L179">                consultas.contarEventosAuditoria(desde, hasta), &quot;AUDITORIA&quot;));</span>
+<span class="nc" id="L180">        kpis.add(KpiDashboardDto.conteo(&quot;asientosPeriodo&quot;, &quot;Asientos contables del periodo&quot;,</span>
+<span class="nc" id="L181">                consultas.contarAsientosContables(desde, hasta), &quot;CONTABILIDAD&quot;));</span>
+<span class="nc" id="L182">        kpis.add(KpiDashboardDto.moneda(&quot;ventasNetas&quot;, &quot;Ventas netas conciliadas (sin IVA)&quot;,</span>
+<span class="nc" id="L183">                consultas.sumarVentasNetasFacturadas(desde, hasta), &quot;VENTAS&quot;));</span>
+<span class="nc" id="L184">        kpis.add(KpiDashboardDto.conteo(&quot;alertasActivas&quot;, &quot;Alertas operativas activas&quot;,</span>
+<span class="nc" id="L185">                consultas.contarAlertasInventarioActivas(), &quot;CONTROL_INTERNO&quot;));</span>
+<span class="nc" id="L186">        return kpis;</span>
+    }
+
+    private static String normalizarRol(String rol) {
+<span class="fc" id="L190">        String limpio = rol.trim().toUpperCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L191" title="1 of 2 branches missed.">        return limpio.startsWith(&quot;ROLE_&quot;) ? limpio.substring(5) : limpio;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

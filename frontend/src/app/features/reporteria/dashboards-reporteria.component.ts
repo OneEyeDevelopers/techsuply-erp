@@ -124,7 +124,7 @@ Chart.register(...registerables);
 
           @if (margenOperativo) {
             <mat-card class="tarjeta-margen">
-              <h3>Margen Operativo del Periodo (RF-042)</h3>
+              <h3>Margen Operativo del Periodo (RF-043)</h3>
               <div class="grid-margen">
                 <div><small>Ingresos operativos</small><strong>{{ margenOperativo.ingresosOperativos | currency: 'MXN' }}</strong></div>
                 <div><small>Costo de ventas</small><strong>{{ margenOperativo.costoVentas | currency: 'MXN' }}</strong></div>
@@ -139,7 +139,7 @@ Chart.register(...registerables);
           <div class="grid-graficas">
             <mat-card class="tarjeta-grafica">
               <h3>Rentabilidad por cliente (Ingresos vs Utilidad Bruta)</h3>
-              <p class="sub-grafica">Top clientes del periodo seleccionado (RF-041)</p>
+              <p class="sub-grafica">Top clientes del periodo seleccionado (RF-042)</p>
               <div class="canvas-box">
                 <canvas #graficaRentabilidad></canvas>
               </div>
@@ -154,7 +154,7 @@ Chart.register(...registerables);
             </mat-card>
 
             <mat-card class="tarjeta-grafica">
-              <h3>Clasificación ABC de inventario (RF-043)</h3>
+              <h3>Clasificación ABC de inventario (RF-041)</h3>
               <p class="sub-grafica">
                 Distribución por clase A / B / C (Umbral referencia:
                 {{ resumenAbc?.umbralParticipacionPct ?? 15 }} %)

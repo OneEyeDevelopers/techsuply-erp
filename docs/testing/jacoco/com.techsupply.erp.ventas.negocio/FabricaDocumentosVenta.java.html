@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FabricaDocumentosVenta.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">FabricaDocumentosVenta.java</span></div><h1>FabricaDocumentosVenta.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.comun.tipos.Secuencia;
+import com.techsupply.erp.maestra.dominio.Almacen;
+import com.techsupply.erp.ventas.dominio.Factura;
+import com.techsupply.erp.ventas.dominio.OrdenVenta;
+import com.techsupply.erp.ventas.dominio.Remision;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+public class FabricaDocumentosVenta {
+
+    private final Secuencia secuenciaRemisiones;
+    private final Secuencia secuenciaFacturas;
+    private final CalculadoraImpuestos calculadoraImpuestos;
+
+    public FabricaDocumentosVenta(Secuencia secuenciaRemisiones, Secuencia secuenciaFacturas,
+<span class="nc" id="L18">            CalculadoraImpuestos calculadoraImpuestos) {</span>
+<span class="nc bnc" id="L19" title="All 6 branches missed.">        if (secuenciaRemisiones == null || secuenciaFacturas == null || calculadoraImpuestos == null) {</span>
+<span class="nc" id="L20">            throw new IllegalArgumentException(&quot;Las dependencias de la fábrica son obligatorias&quot;);</span>
+        }
+<span class="nc" id="L22">        this.secuenciaRemisiones = secuenciaRemisiones;</span>
+<span class="nc" id="L23">        this.secuenciaFacturas = secuenciaFacturas;</span>
+<span class="nc" id="L24">        this.calculadoraImpuestos = calculadoraImpuestos;</span>
+<span class="nc" id="L25">    }</span>
+
+    public Remision crearRemision(OrdenVenta orden, Almacen almacen) {
+<span class="nc bnc" id="L28" title="All 4 branches missed.">        if (orden == null || almacen == null) {</span>
+<span class="nc" id="L29">            throw new IllegalArgumentException(&quot;Orden y almacén son obligatorios&quot;);</span>
+        }
+<span class="nc" id="L31">        return new Remision(numero(secuenciaRemisiones), orden, almacen);</span>
+    }
+
+    public Factura crearFactura(Remision remision) {
+<span class="nc bnc" id="L35" title="All 2 branches missed.">        if (remision == null) {</span>
+<span class="nc" id="L36">            throw new IllegalArgumentException(&quot;La remisión es obligatoria&quot;);</span>
+        }
+<span class="nc" id="L38">        BigDecimal base = BigDecimal.ZERO;</span>
+<span class="nc" id="L39">        BigDecimal impuestos = calculadoraImpuestos.calcular(base, BigDecimal.ZERO);</span>
+<span class="nc" id="L40">        LocalDate fecha = LocalDate.now();</span>
+<span class="nc" id="L41">        return new Factura(numero(secuenciaFacturas), remision, fecha, fecha, base, impuestos);</span>
+    }
+
+    private static String numero(Secuencia secuencia) {
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        String prefijo = secuencia.getPrefijo() == null ? &quot;&quot; : secuencia.getPrefijo();</span>
+<span class="nc" id="L46">        return prefijo + secuencia.siguiente();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

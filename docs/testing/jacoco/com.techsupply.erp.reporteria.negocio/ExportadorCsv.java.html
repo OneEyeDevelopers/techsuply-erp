@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExportadorCsv.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.reporteria.negocio</a> &gt; <span class="el_source">ExportadorCsv.java</span></div><h1>ExportadorCsv.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.reporteria.negocio;
+
+import com.techsupply.erp.reporteria.dominio.DatosReporte;
+import com.techsupply.erp.reporteria.dominio.ReporteTabular;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+<span class="fc" id="L10">public class ExportadorCsv implements ExportadorReporte {</span>
+
+    @Override
+    public byte[] exportar(DatosReporte datos) {
+<span class="fc bfc" id="L14" title="All 2 branches covered.">        if (datos == null) {</span>
+<span class="fc" id="L15">            throw new IllegalArgumentException(&quot;Los datos del reporte son obligatorios&quot;);</span>
+        }
+<span class="fc" id="L17">        String contenido = datos.datos().entrySet().stream()</span>
+<span class="fc" id="L18">                .map(entry -&gt; escapar(entry.getKey()) + &quot;,&quot; + escapar(String.valueOf(entry.getValue())))</span>
+<span class="fc" id="L19">                .collect(Collectors.joining(&quot;\n&quot;));</span>
+<span class="fc" id="L20">        return contenido.getBytes(StandardCharsets.UTF_8);</span>
+    }
+
+    public byte[] exportarTabular(ReporteTabular reporte) {
+<span class="pc bpc" id="L24" title="1 of 2 branches missed.">        if (reporte == null) {</span>
+<span class="nc" id="L25">            throw new IllegalArgumentException(&quot;El reporte tabular es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L27">        List&lt;String&gt; lineas = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L28">        lineas.add(filaCsv(List.of(&quot;Reporte&quot;, reporte.clave() + &quot; - &quot; + reporte.titulo())));</span>
+<span class="fc" id="L29">        lineas.add(filaCsv(List.of(&quot;Fecha de generación&quot;, reporte.fechaGeneracion())));</span>
+<span class="fc" id="L30">        lineas.add(filaCsv(List.of(&quot;Usuario solicitante&quot;, reporte.usuario())));</span>
+<span class="fc" id="L31">        lineas.add(filaCsv(List.of(&quot;Parámetros&quot;, reporte.parametrosFormateados())));</span>
+<span class="fc" id="L32">        lineas.add(&quot;&quot;);</span>
+<span class="fc" id="L33">        lineas.add(filaCsv(reporte.columnas()));</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        for (List&lt;String&gt; fila : reporte.filas()) {</span>
+<span class="fc" id="L35">            lineas.add(filaCsv(fila));</span>
+<span class="fc" id="L36">        }</span>
+<span class="fc" id="L37">        lineas.add(&quot;&quot;);</span>
+<span class="fc" id="L38">        lineas.add(filaCsv(List.of(reporte.leyenda())));</span>
+<span class="fc" id="L39">        String contenido = String.join(&quot;\n&quot;, lineas);</span>
+<span class="fc" id="L40">        return contenido.getBytes(StandardCharsets.UTF_8);</span>
+    }
+
+    private static String filaCsv(List&lt;String&gt; celdas) {
+<span class="fc" id="L44">        return celdas.stream()</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">                .map(c -&gt; escapar(c == null ? &quot;&quot; : c))</span>
+<span class="fc" id="L46">                .collect(Collectors.joining(&quot;,&quot;));</span>
+    }
+
+    private static String escapar(String valor) {
+<span class="fc" id="L50">        return &quot;\&quot;&quot; + valor.replace(&quot;\&quot;&quot;, &quot;\&quot;\&quot;&quot;) + &quot;\&quot;&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

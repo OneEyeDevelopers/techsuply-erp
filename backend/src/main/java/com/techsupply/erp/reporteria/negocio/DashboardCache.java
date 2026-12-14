@@ -1,5 +1,7 @@
 package com.techsupply.erp.reporteria.negocio;
 
+
+import org.springframework.beans.factory.annotation.Autowired;
 import com.techsupply.erp.reporteria.api.DashboardRolDto;
 import java.time.Clock;
 import java.time.Duration;
@@ -22,6 +24,8 @@ public class DashboardCache {
 
     private final ConcurrentHashMap<Clave, Entrada> entradas = new ConcurrentHashMap<>();
     private final Clock clock;
+
+    @Autowired
 
     public DashboardCache() {
         this(Clock.systemUTC());

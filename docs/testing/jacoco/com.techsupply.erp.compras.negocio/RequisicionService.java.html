@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RequisicionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.compras.negocio</a> &gt; <span class="el_source">RequisicionService.java</span></div><h1>RequisicionService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.compras.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.ConstructorEspecificaciones;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.notificaciones.ServicioNotificaciones;
+import com.techsupply.erp.compras.api.DetalleRequisicionDto;
+import com.techsupply.erp.compras.api.RequisicionInputDto;
+import com.techsupply.erp.compras.api.RequisicionRespuesta;
+import com.techsupply.erp.compras.datos.RequisicionRepository;
+import com.techsupply.erp.compras.dominio.DetalleRequisicion;
+import com.techsupply.erp.compras.dominio.EstadoRequisicion;
+import com.techsupply.erp.compras.dominio.Requisicion;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import jakarta.persistence.EntityNotFoundException;
+import java.util.Locale;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class RequisicionService {
+
+    private final RequisicionRepository repositorio;
+    private final GestionMaestraApi gestionMaestra;
+    private final GeneradorSecuenciasService generadorSecuencias;
+    private final UsuarioActualService usuarioActual;
+    private final ServicioAuditoria auditoria;
+    private final ServicioNotificaciones notificaciones;
+
+    public RequisicionService(RequisicionRepository repositorio,
+            GestionMaestraApi gestionMaestra,
+            GeneradorSecuenciasService generadorSecuencias,
+            UsuarioActualService usuarioActual,
+            ServicioAuditoria auditoria,
+<span class="fc" id="L44">            ServicioNotificaciones notificaciones) {</span>
+<span class="fc" id="L45">        this.repositorio = repositorio;</span>
+<span class="fc" id="L46">        this.gestionMaestra = gestionMaestra;</span>
+<span class="fc" id="L47">        this.generadorSecuencias = generadorSecuencias;</span>
+<span class="fc" id="L48">        this.usuarioActual = usuarioActual;</span>
+<span class="fc" id="L49">        this.auditoria = auditoria;</span>
+<span class="fc" id="L50">        this.notificaciones = notificaciones;</span>
+<span class="fc" id="L51">    }</span>
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;RequisicionRespuesta&gt; listar(FiltroBusqueda filtro, String estado) {
+<span class="fc" id="L55">        Specification&lt;Requisicion&gt; especificacion =</span>
+<span class="fc" id="L56">                ConstructorEspecificaciones.construir(filtro, &quot;numero&quot;);</span>
+<span class="pc bpc" id="L57" title="2 of 4 branches missed.">        if (estado != null &amp;&amp; !estado.isBlank()) {</span>
+<span class="fc" id="L58">            EstadoRequisicion valor =</span>
+<span class="fc" id="L59">                    EstadoRequisicion.valueOf(estado.toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L60">            especificacion = especificacion.and((root, query, builder) -&gt;</span>
+<span class="nc" id="L61">                    builder.equal(root.get(&quot;estado&quot;), valor));</span>
+        }
+<span class="fc" id="L63">        Sort sort = Sort.by(filtro.direccion(), filtro.orden());</span>
+<span class="fc" id="L64">        Pageable pageable = PageRequest.of(filtro.pagina(), filtro.tamanio(), sort);</span>
+<span class="fc" id="L65">        Page&lt;RequisicionRespuesta&gt; pagina =</span>
+<span class="fc" id="L66">                repositorio.findAll(especificacion, pageable).map(this::aRespuesta);</span>
+<span class="fc" id="L67">        return ResultadoPaginado.de(pagina);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public RequisicionRespuesta obtener(Long id) {
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (id == null) {</span>
+<span class="fc" id="L73">            throw new IllegalArgumentException(&quot;El id de requisición es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L75">        return aRespuesta(repositorio.findById(id).orElseThrow(() -&gt;</span>
+<span class="fc" id="L76">                new EntityNotFoundException(&quot;No existe la requisición &quot; + id)));</span>
+    }
+
+    @Transactional
+    public RequisicionRespuesta crear(RequisicionInputDto input) {
+<span class="pc bpc" id="L81" title="1 of 6 branches missed.">        if (input == null || input.detalles() == null || input.detalles().isEmpty()) {</span>
+<span class="fc" id="L82">            throw new IllegalArgumentException(&quot;La requisición debe contener al menos un detalle&quot;);</span>
+        }
+<span class="fc" id="L84">        Requisicion requisicion = new Requisicion(</span>
+<span class="fc" id="L85">                generadorSecuencias.generarFolio(&quot;REQUISICION&quot;, &quot;REQ&quot;), usuarioActual.id());</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        for (var detalleInput : input.detalles()) {</span>
+<span class="fc" id="L87">            gestionMaestra.consultarProducto(detalleInput.productoId());</span>
+<span class="fc" id="L88">            requisicion.agregarDetalle(</span>
+<span class="fc" id="L89">                    new DetalleRequisicion(detalleInput.productoId(), detalleInput.cantidad()));</span>
+<span class="fc" id="L90">        }</span>
+<span class="fc" id="L91">        Requisicion guardada = repositorio.save(requisicion);</span>
+<span class="fc" id="L92">        auditoria.registrar(guardada, null, guardada, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L93">        notificaciones.notificar(&quot;COMPRAS&quot;,</span>
+<span class="fc" id="L94">                &quot;Nueva requisición &quot; + guardada.getNumero() + &quot; pendiente de revisión&quot;);</span>
+<span class="fc" id="L95">        return aRespuesta(guardada);</span>
+    }
+
+    @Transactional
+    public RequisicionRespuesta aprobar(Long id) {
+<span class="fc" id="L100">        Requisicion requisicion = buscarRequisicion(id);</span>
+<span class="fc" id="L101">        requisicion.aprobar(usuarioActual.id());</span>
+<span class="fc" id="L102">        Requisicion guardada = repositorio.save(requisicion);</span>
+<span class="fc" id="L103">        auditoria.registrar(guardada, null, guardada, AccionAuditoria.AUTORIZAR);</span>
+<span class="fc" id="L104">        return aRespuesta(guardada);</span>
+    }
+
+    @Transactional
+    public RequisicionRespuesta rechazar(Long id, String motivo) {
+<span class="fc" id="L109">        Requisicion requisicion = buscarRequisicion(id);</span>
+<span class="fc" id="L110">        requisicion.rechazar(usuarioActual.id(), motivo);</span>
+<span class="fc" id="L111">        Requisicion guardada = repositorio.save(requisicion);</span>
+<span class="fc" id="L112">        auditoria.registrar(guardada, null, guardada, AccionAuditoria.AUTORIZAR);</span>
+<span class="fc" id="L113">        return aRespuesta(guardada);</span>
+    }
+
+    private Requisicion buscarRequisicion(Long id) {
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        if (id == null) {</span>
+<span class="nc" id="L118">            throw new IllegalArgumentException(&quot;El id de requisición es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L120">        return repositorio.findById(id).orElseThrow(() -&gt;</span>
+<span class="fc" id="L121">                new EntityNotFoundException(&quot;No existe la requisición &quot; + id));</span>
+    }
+
+    private RequisicionRespuesta aRespuesta(Requisicion requisicion) {
+<span class="fc" id="L125">        var detalles = requisicion.getDetalles().stream()</span>
+<span class="fc" id="L126">                .map(this::aDetalleDto)</span>
+<span class="fc" id="L127">                .toList();</span>
+<span class="fc" id="L128">        return new RequisicionRespuesta(requisicion.getId(), requisicion.getNumero(),</span>
+<span class="fc" id="L129">                requisicion.getFecha(), requisicion.getEstado(), requisicion.getMotivoRechazo(),</span>
+<span class="fc" id="L130">                requisicion.getCreadaPorUsuarioId(), detalles);</span>
+    }
+
+    private DetalleRequisicionDto aDetalleDto(DetalleRequisicion detalle) {
+<span class="fc" id="L134">        var producto = gestionMaestra.consultarProducto(detalle.getProductoId());</span>
+<span class="fc" id="L135">        return new DetalleRequisicionDto(producto.id(), producto.sku(),</span>
+<span class="fc" id="L136">                producto.descripcion(), detalle.getCantidad());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

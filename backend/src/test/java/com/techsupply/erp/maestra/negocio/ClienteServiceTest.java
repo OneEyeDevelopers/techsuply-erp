@@ -74,7 +74,7 @@ class ClienteServiceTest {
     }
 
     @Test
-    @DisplayName("Crear con nombre en blanco o límite negativo lanza IllegalArgumentException")
+    @DisplayName("CA-003-1: Crear con nombre en blanco o límite negativo lanza IllegalArgumentException")
     void crearConDatosInvalidosLanza() {
         assertThrows(IllegalArgumentException.class, () -> servicio.crear(
                 new ClienteInputDto("  ", "RFC", null, null, null, null,

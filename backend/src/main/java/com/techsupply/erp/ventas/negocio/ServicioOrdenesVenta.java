@@ -31,8 +31,8 @@ public class ServicioOrdenesVenta {
         return calculadoraImpuestos.calcular(base, tasa);
     }
 
-    public Remision crearRemision(OrdenVenta orden, Almacen almacen) {
-        return fabricaDocumentos.crearRemision(orden, almacen);
+    public Remision crearRemision(OrdenVenta orden, Almacen almacen, Long usuarioId) {
+        return fabricaDocumentos.crearRemision(orden, almacen, usuarioId);
     }
 
     public BigDecimal calcularComision(com.techsupply.erp.maestra.dominio.Empleado vendedor,

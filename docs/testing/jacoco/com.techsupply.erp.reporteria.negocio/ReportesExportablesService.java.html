@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReportesExportablesService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.reporteria.negocio</a> &gt; <span class="el_source">ReportesExportablesService.java</span></div><h1>ReportesExportablesService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.reporteria.negocio;
+
+
+import org.springframework.beans.factory.annotation.Autowired;
+import com.techsupply.erp.componentes.reporteria.GeneradorPdf;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.reporteria.api.CatalogoReporteDto;
+import com.techsupply.erp.reporteria.api.ReporteGeneradoDto;
+import com.techsupply.erp.reporteria.datos.ReportesConsultasRepository;
+import com.techsupply.erp.reporteria.dominio.ReporteTabular;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ReportesExportablesService {
+
+<span class="fc" id="L30">    private static final DateTimeFormatter FORMATO_FECHA_HORA =</span>
+<span class="fc" id="L31">            DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy HH:mm:ss&quot;);</span>
+
+<span class="fc" id="L33">    private static final Map&lt;String, Set&lt;String&gt;&gt; PERMISOS_POR_REPORTE = Map.ofEntries(</span>
+<span class="fc" id="L34">            Map.entry(&quot;REP-01&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;VENTAS&quot;, &quot;FINANZAS&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L35">            Map.entry(&quot;REP-02&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;FINANZAS&quot;, &quot;CONTABILIDAD&quot;, &quot;VENTAS&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L36">            Map.entry(&quot;REP-03&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;INVENTARIO&quot;, &quot;ALMACEN&quot;, &quot;LOGISTICA&quot;, &quot;COMPRAS&quot;, &quot;FINANZAS&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L37">            Map.entry(&quot;REP-04&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;FINANZAS&quot;, &quot;CONTABILIDAD&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L38">            Map.entry(&quot;REP-05&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;FINANZAS&quot;, &quot;CONTABILIDAD&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L39">            Map.entry(&quot;REP-06&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;FINANZAS&quot;, &quot;CONTABILIDAD&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L40">            Map.entry(&quot;REP-07&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;FINANZAS&quot;, &quot;CONTABILIDAD&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L41">            Map.entry(&quot;REP-08&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;FINANZAS&quot;, &quot;CONTABILIDAD&quot;, &quot;COMPRAS&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L42">            Map.entry(&quot;REP-09&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;COMPRAS&quot;, &quot;FINANZAS&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L43">            Map.entry(&quot;REP-10&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;VENTAS&quot;, &quot;ALMACEN&quot;, &quot;FINANZAS&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L44">            Map.entry(&quot;REP-11&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;VENTAS&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L45">            Map.entry(&quot;REP-12&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;INVENTARIO&quot;, &quot;ALMACEN&quot;, &quot;LOGISTICA&quot;, &quot;FINANZAS&quot;, &quot;CONTABILIDAD&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L46">            Map.entry(&quot;REP-13&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;INVENTARIO&quot;, &quot;ALMACEN&quot;, &quot;LOGISTICA&quot;, &quot;COMPRAS&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L47">            Map.entry(&quot;REP-14&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;INVENTARIO&quot;, &quot;ALMACEN&quot;, &quot;LOGISTICA&quot;, &quot;AUDITOR&quot;)),</span>
+<span class="fc" id="L48">            Map.entry(&quot;REP-15&quot;, Set.of(&quot;DIRECCION&quot;, &quot;RRHH&quot;)),</span>
+<span class="fc" id="L49">            Map.entry(&quot;REP-16&quot;, Set.of(&quot;ADMIN&quot;, &quot;DIRECCION&quot;, &quot;AUDITOR&quot;)));</span>
+
+<span class="fc" id="L51">    private static final List&lt;CatalogoReporteDto&gt; CATALOGO = List.of(</span>
+            new CatalogoReporteDto(&quot;REP-01&quot;, &quot;Ventas por cliente&quot;, &quot;VENTAS&quot;,
+                    &quot;Facturación, cobranza y saldo pendiente agrupado por cliente&quot;, true),
+            new CatalogoReporteDto(&quot;REP-02&quot;, &quot;Antigüedad de saldos por cobrar&quot;, &quot;FINANZAS&quot;,
+                    &quot;Clasificación de cartera vencida por tramos de antigüedad (CxC)&quot;, true),
+            new CatalogoReporteDto(&quot;REP-03&quot;, &quot;Rotación de inventario&quot;, &quot;INVENTARIO&quot;,
+                    &quot;Existencia actual, unidades desplazadas, valorización e índice de rotación&quot;, true),
+            new CatalogoReporteDto(&quot;REP-04&quot;, &quot;Balance de prueba&quot;, &quot;CONTABILIDAD&quot;,
+                    &quot;Saldos iniciales, movimientos de cargos/abonos y saldos finales por cuenta&quot;, true),
+            new CatalogoReporteDto(&quot;REP-05&quot;, &quot;Estado de resultados&quot;, &quot;CONTABILIDAD&quot;,
+                    &quot;Ingresos, costos y gastos operativos del periodo&quot;, true),
+            new CatalogoReporteDto(&quot;REP-06&quot;, &quot;Balance general&quot;, &quot;CONTABILIDAD&quot;,
+                    &quot;Situación financiera de activos, pasivos y capital a fecha de corte&quot;, true),
+            new CatalogoReporteDto(&quot;REP-07&quot;, &quot;Flujo de caja (método directo)&quot;, &quot;FINANZAS&quot;,
+                    &quot;Entradas y salidas reales de efectivo por categoría operativa&quot;, false),
+            new CatalogoReporteDto(&quot;REP-08&quot;, &quot;Antigüedad de cuentas por pagar&quot;, &quot;COMPRAS&quot;,
+                    &quot;Obligaciones pendientes con proveedores clasificadas por vencimiento&quot;, false),
+            new CatalogoReporteDto(&quot;REP-09&quot;, &quot;Compras por proveedor&quot;, &quot;COMPRAS&quot;,
+                    &quot;Órdenes de compra emitidas y monto acumulado por proveedor&quot;, false),
+            new CatalogoReporteDto(&quot;REP-10&quot;, &quot;Órdenes de venta del periodo&quot;, &quot;VENTAS&quot;,
+                    &quot;Detalle operativo de pedidos de venta por canal y estado&quot;, false),
+            new CatalogoReporteDto(&quot;REP-11&quot;, &quot;Cotizaciones por estado&quot;, &quot;VENTAS&quot;,
+                    &quot;Seguimiento comercial de cotizaciones emitidas y convertidas&quot;, false),
+            new CatalogoReporteDto(&quot;REP-12&quot;, &quot;Existencias valorizadas por almacén&quot;, &quot;INVENTARIO&quot;,
+                    &quot;Inventario físico, reservado, costo promedio y valor total por almacén&quot;, false),
+            new CatalogoReporteDto(&quot;REP-13&quot;, &quot;Alertas activas de inventario&quot;, &quot;INVENTARIO&quot;,
+                    &quot;Productos con stock bajo, agotado o próximo a caducar&quot;, false),
+            new CatalogoReporteDto(&quot;REP-14&quot;, &quot;Movimientos de inventario del periodo&quot;, &quot;INVENTARIO&quot;,
+                    &quot;Resumen de entradas, salidas y ajustes de almacén&quot;, false),
+            new CatalogoReporteDto(&quot;REP-15&quot;, &quot;Nómina por departamento&quot;, &quot;RRHH&quot;,
+                    &quot;Percepciones, deducciones y neto pagado por área organizacional&quot;, false),
+            new CatalogoReporteDto(&quot;REP-16&quot;, &quot;Bitácora de auditoría del periodo&quot;, &quot;AUDITORIA&quot;,
+                    &quot;Resumen de eventos auditados por entidad y tipo de acción&quot;, false));
+
+    private final ReportesConsultasRepository consultas;
+    private final ExportadorCsv exportadorCsv;
+    private final ExportadorPdf exportadorPdf;
+    private final ValidadorNegocio validador;
+    private final Clock clock;
+
+    @Autowired
+
+    public ReportesExportablesService(ReportesConsultasRepository consultas,
+            GeneradorPdf generadorPdf,
+            ValidadorNegocio validador) {
+<span class="nc" id="L96">        this(consultas, new ExportadorCsv(), new ExportadorPdf(generadorPdf), validador, Clock.systemUTC());</span>
+<span class="nc" id="L97">    }</span>
+
+    ReportesExportablesService(ReportesConsultasRepository consultas,
+            ExportadorCsv exportadorCsv,
+            ExportadorPdf exportadorPdf,
+            ValidadorNegocio validador,
+<span class="fc" id="L103">            Clock clock) {</span>
+<span class="fc" id="L104">        this.consultas = consultas;</span>
+<span class="fc" id="L105">        this.exportadorCsv = exportadorCsv;</span>
+<span class="fc" id="L106">        this.exportadorPdf = exportadorPdf;</span>
+<span class="fc" id="L107">        this.validador = validador;</span>
+<span class="fc" id="L108">        this.clock = clock;</span>
+<span class="fc" id="L109">    }</span>
+
+    public List&lt;CatalogoReporteDto&gt; listarCatalogo() {
+<span class="fc" id="L112">        return CATALOGO;</span>
+    }
+
+    public List&lt;CatalogoReporteDto&gt; listarCatalogo(Collection&lt;String&gt; rolesUsuario) {
+<span class="fc" id="L116">        Set&lt;String&gt; rolesNormalizados = normalizarRoles(rolesUsuario);</span>
+<span class="fc" id="L117">        return CATALOGO.stream()</span>
+<span class="fc" id="L118">                .filter(rep -&gt; tienePermiso(rep.clave(), rolesNormalizados))</span>
+<span class="fc" id="L119">                .toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ReporteGeneradoDto generar(String claveReporte, LocalDate desde, LocalDate hasta,
+            String usuarioSolicitante) {
+<span class="nc" id="L125">        return generar(claveReporte, desde, hasta, usuarioSolicitante, Set.of(&quot;ADMIN&quot;));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ReporteGeneradoDto generar(String claveReporte, LocalDate desde, LocalDate hasta,
+            String usuarioSolicitante, Collection&lt;String&gt; rolesUsuario) {
+<span class="fc" id="L131">        ReporteTabular tabular = construirTabular(</span>
+<span class="fc" id="L132">                claveReporte, desde, hasta, usuarioSolicitante, normalizarRoles(rolesUsuario));</span>
+<span class="fc" id="L133">        return new ReporteGeneradoDto(</span>
+<span class="fc" id="L134">                tabular.clave(),</span>
+<span class="fc" id="L135">                tabular.titulo(),</span>
+<span class="fc" id="L136">                tabular.fechaGeneracion(),</span>
+<span class="fc" id="L137">                tabular.usuario(),</span>
+<span class="fc" id="L138">                tabular.parametros(),</span>
+<span class="fc" id="L139">                tabular.columnas(),</span>
+<span class="fc" id="L140">                tabular.filas(),</span>
+<span class="fc" id="L141">                tabular.leyenda());</span>
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportar(String claveReporte, String formato, LocalDate desde, LocalDate hasta,
+            String usuarioSolicitante) {
+<span class="nc" id="L147">        return exportar(claveReporte, formato, desde, hasta, usuarioSolicitante, Set.of(&quot;ADMIN&quot;));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportar(String claveReporte, String formato, LocalDate desde, LocalDate hasta,
+            String usuarioSolicitante, Collection&lt;String&gt; rolesUsuario) {
+<span class="pc bpc" id="L153" title="2 of 4 branches missed.">        validador.exigir(formato != null &amp;&amp; !formato.isBlank(), &quot;formato&quot;,</span>
+                &quot;El formato de exportación es obligatorio (PDF o CSV)&quot;);
+<span class="fc" id="L155">        String fmt = formato.trim().toUpperCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L156" title="All 4 branches covered.">        validador.exigir(&quot;PDF&quot;.equals(fmt) || &quot;CSV&quot;.equals(fmt), &quot;formato&quot;,</span>
+                &quot;Formato no soportado: &quot; + formato + &quot;. Use PDF o CSV&quot;);
+
+<span class="fc" id="L159">        ReporteTabular tabular = construirTabular(</span>
+<span class="fc" id="L160">                claveReporte, desde, hasta, usuarioSolicitante, normalizarRoles(rolesUsuario));</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        return &quot;PDF&quot;.equals(fmt)</span>
+<span class="fc" id="L162">                ? exportadorPdf.exportarTabular(tabular)</span>
+<span class="fc" id="L163">                : exportadorCsv.exportarTabular(tabular);</span>
+    }
+
+    private ReporteTabular construirTabular(String claveReporte, LocalDate desde, LocalDate hasta,
+            String usuarioSolicitante, Set&lt;String&gt; rolesUsuario) {
+<span class="pc bpc" id="L168" title="2 of 4 branches missed.">        validador.exigir(claveReporte != null &amp;&amp; !claveReporte.isBlank(), &quot;clave&quot;,</span>
+                &quot;La clave del reporte es obligatoria (REP-01 a REP-16)&quot;);
+<span class="fc" id="L170">        String clave = claveReporte.trim().toUpperCase(Locale.ROOT);</span>
+<span class="fc" id="L171">        CatalogoReporteDto meta = CATALOGO.stream()</span>
+<span class="fc" id="L172">                .filter(c -&gt; c.clave().equals(clave))</span>
+<span class="fc" id="L173">                .findFirst()</span>
+<span class="fc" id="L174">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;No existe el reporte &quot; + claveReporte));</span>
+
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (!tienePermiso(clave, rolesUsuario)) {</span>
+<span class="fc" id="L177">            throw new AccessDeniedException(</span>
+                    &quot;El rol actual no tiene autorización para acceder al reporte &quot; + clave);
+        }
+
+<span class="fc" id="L181">        LocalDate hoy = LocalDate.now(ReportesConsultasRepository.ZONA_MEXICO);</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        LocalDate fechaDesde = desde != null ? desde : hoy.withDayOfMonth(1);</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">        LocalDate fechaHasta = hasta != null ? hasta : hoy;</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        validador.exigir(!fechaHasta.isBefore(fechaDesde), &quot;hasta&quot;,</span>
+                &quot;La fecha final no puede ser anterior a la fecha inicial&quot;);
+
+<span class="pc bpc" id="L187" title="2 of 4 branches missed.">        String usuario = (usuarioSolicitante == null || usuarioSolicitante.isBlank())</span>
+<span class="nc" id="L188">                ? &quot;sistema&quot;</span>
+<span class="fc" id="L189">                : usuarioSolicitante.trim();</span>
+<span class="fc" id="L190">        String fechaGeneracion = ZonedDateTime.ofInstant(</span>
+<span class="fc" id="L191">                clock.instant(), ReportesConsultasRepository.ZONA_MEXICO).format(FORMATO_FECHA_HORA);</span>
+
+<span class="fc" id="L193">        Map&lt;String, String&gt; parametros = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L194">        parametros.put(&quot;desde&quot;, fechaDesde.toString());</span>
+<span class="fc" id="L195">        parametros.put(&quot;hasta&quot;, fechaHasta.toString());</span>
+
+        List&lt;String&gt; columnas;
+        List&lt;List&lt;String&gt;&gt; filas;
+
+<span class="pc bpc" id="L200" title="1 of 17 branches missed.">        switch (clave) {</span>
+            case &quot;REP-01&quot; -&gt; {
+<span class="fc" id="L202">                columnas = List.of(&quot;Cliente&quot;, &quot;Facturas&quot;, &quot;Subtotal&quot;, &quot;IVA&quot;, &quot;Total Facturado&quot;, &quot;Cobrado&quot;, &quot;Saldo&quot;);</span>
+<span class="fc" id="L203">                filas = consultas.ventasPorCliente(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L204">            }</span>
+            case &quot;REP-02&quot; -&gt; {
+<span class="fc" id="L206">                parametros.clear();</span>
+<span class="fc" id="L207">                parametros.put(&quot;fechaCorte&quot;, fechaHasta.toString());</span>
+<span class="fc" id="L208">                columnas = List.of(&quot;Cliente&quot;, &quot;Factura&quot;, &quot;Emisión&quot;, &quot;Vencimiento&quot;, &quot;Días vencidos&quot;, &quot;Tramo&quot;, &quot;Saldo&quot;);</span>
+<span class="fc" id="L209">                filas = consultas.antiguedadSaldosCxc(fechaHasta);</span>
+<span class="fc" id="L210">            }</span>
+            case &quot;REP-03&quot; -&gt; {
+<span class="fc" id="L212">                columnas = List.of(&quot;SKU&quot;, &quot;Producto&quot;, &quot;Existencia actual&quot;, &quot;Salidas periodo&quot;, &quot;Valor inventario&quot;, &quot;Índice rotación&quot;);</span>
+<span class="fc" id="L213">                filas = consultas.rotacionInventario(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L214">            }</span>
+            case &quot;REP-04&quot; -&gt; {
+<span class="fc" id="L216">                columnas = List.of(&quot;Código&quot;, &quot;Cuenta contable&quot;, &quot;Tipo&quot;, &quot;Saldo inicial&quot;, &quot;Cargos (Debe)&quot;, &quot;Abonos (Haber)&quot;, &quot;Saldo final&quot;);</span>
+<span class="fc" id="L217">                filas = consultas.balancePrueba(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L218">            }</span>
+            case &quot;REP-05&quot; -&gt; {
+<span class="fc" id="L220">                columnas = List.of(&quot;Rubro&quot;, &quot;Código&quot;, &quot;Cuenta contable&quot;, &quot;Importe&quot;);</span>
+<span class="fc" id="L221">                filas = consultas.estadoResultados(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L222">            }</span>
+            case &quot;REP-06&quot; -&gt; {
+<span class="fc" id="L224">                parametros.clear();</span>
+<span class="fc" id="L225">                parametros.put(&quot;fechaCorte&quot;, fechaHasta.toString());</span>
+<span class="fc" id="L226">                columnas = List.of(&quot;Clasificación&quot;, &quot;Código&quot;, &quot;Cuenta contable&quot;, &quot;Saldo acumulado&quot;);</span>
+<span class="fc" id="L227">                filas = consultas.balanceGeneral(fechaHasta);</span>
+<span class="fc" id="L228">            }</span>
+            case &quot;REP-07&quot; -&gt; {
+<span class="fc" id="L230">                columnas = List.of(&quot;Origen operativo&quot;, &quot;Entradas efectivo&quot;, &quot;Salidas efectivo&quot;, &quot;Flujo neto&quot;);</span>
+<span class="fc" id="L231">                filas = consultas.flujoCajaDirecto(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L232">            }</span>
+            case &quot;REP-08&quot; -&gt; {
+<span class="fc" id="L234">                parametros.clear();</span>
+<span class="fc" id="L235">                parametros.put(&quot;fechaCorte&quot;, fechaHasta.toString());</span>
+<span class="fc" id="L236">                columnas = List.of(&quot;Proveedor&quot;, &quot;Recepción&quot;, &quot;Vencimiento&quot;, &quot;Días vencidos&quot;, &quot;Tramo&quot;, &quot;Saldo&quot;);</span>
+<span class="fc" id="L237">                filas = consultas.antiguedadCxp(fechaHasta);</span>
+<span class="fc" id="L238">            }</span>
+            case &quot;REP-09&quot; -&gt; {
+<span class="fc" id="L240">                columnas = List.of(&quot;Proveedor&quot;, &quot;Órdenes de compra&quot;, &quot;Monto total&quot;);</span>
+<span class="fc" id="L241">                filas = consultas.comprasPorProveedor(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L242">            }</span>
+            case &quot;REP-10&quot; -&gt; {
+<span class="fc" id="L244">                columnas = List.of(&quot;Folio OV&quot;, &quot;Cliente&quot;, &quot;Canal&quot;, &quot;Estado&quot;, &quot;Total&quot;);</span>
+<span class="fc" id="L245">                filas = consultas.ordenesVentaPeriodo(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L246">            }</span>
+            case &quot;REP-11&quot; -&gt; {
+<span class="fc" id="L248">                columnas = List.of(&quot;Estado&quot;, &quot;Cantidad&quot;, &quot;Monto total&quot;);</span>
+<span class="fc" id="L249">                filas = consultas.cotizacionesPorEstado(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L250">            }</span>
+            case &quot;REP-12&quot; -&gt; {
+<span class="fc" id="L252">                parametros.clear();</span>
+<span class="fc" id="L253">                parametros.put(&quot;fechaCorte&quot;, fechaHasta.toString());</span>
+<span class="fc" id="L254">                columnas = List.of(&quot;Almacén&quot;, &quot;SKU&quot;, &quot;Producto&quot;, &quot;Física&quot;, &quot;Reservada&quot;, &quot;Costo promedio&quot;, &quot;Valor total&quot;);</span>
+<span class="fc" id="L255">                filas = consultas.existenciasValorizadas();</span>
+<span class="fc" id="L256">            }</span>
+            case &quot;REP-13&quot; -&gt; {
+<span class="fc" id="L258">                parametros.clear();</span>
+<span class="fc" id="L259">                parametros.put(&quot;estado&quot;, &quot;ACTIVA&quot;);</span>
+<span class="fc" id="L260">                columnas = List.of(&quot;ID Alerta&quot;, &quot;Tipo&quot;, &quot;SKU&quot;, &quot;Producto&quot;, &quot;Estado&quot;);</span>
+<span class="fc" id="L261">                filas = consultas.alertasInventarioActivas();</span>
+<span class="fc" id="L262">            }</span>
+            case &quot;REP-14&quot; -&gt; {
+<span class="fc" id="L264">                columnas = List.of(&quot;Tipo movimiento&quot;, &quot;SKU&quot;, &quot;Producto&quot;, &quot;Operaciones&quot;, &quot;Unidades&quot;);</span>
+<span class="fc" id="L265">                filas = consultas.movimientosInventarioPeriodo(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L266">            }</span>
+            case &quot;REP-15&quot; -&gt; {
+<span class="fc" id="L268">                columnas = List.of(&quot;Departamento&quot;, &quot;Recibos&quot;, &quot;Percepciones brutas&quot;, &quot;Deducciones&quot;, &quot;Neto pagado&quot;);</span>
+<span class="fc" id="L269">                filas = consultas.nominaPorDepartamento(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L270">            }</span>
+            case &quot;REP-16&quot; -&gt; {
+<span class="fc" id="L272">                columnas = List.of(&quot;Entidad&quot;, &quot;Acción&quot;, &quot;Eventos registrados&quot;);</span>
+<span class="fc" id="L273">                filas = consultas.bitacoraAuditoriaPeriodo(fechaDesde, fechaHasta);</span>
+<span class="fc" id="L274">            }</span>
+<span class="nc" id="L275">            default -&gt; throw new NoSuchElementException(&quot;Reporte no implementado: &quot; + clave);</span>
+        }
+
+<span class="fc" id="L278">        return new ReporteTabular(</span>
+<span class="fc" id="L279">                meta.clave(),</span>
+<span class="fc" id="L280">                meta.nombre(),</span>
+                fechaGeneracion,
+                usuario,
+                parametros,
+                columnas,
+                filas,
+                ReporteTabular.LEYENDA_OFICIAL);
+    }
+
+    private static boolean tienePermiso(String claveReporte, Set&lt;String&gt; rolesNormalizados) {
+<span class="fc" id="L290">        Set&lt;String&gt; permitidos = PERMISOS_POR_REPORTE.getOrDefault(claveReporte, Set.of());</span>
+<span class="fc" id="L291">        return rolesNormalizados.stream().anyMatch(permitidos::contains);</span>
+    }
+
+    private static Set&lt;String&gt; normalizarRoles(Collection&lt;String&gt; roles) {
+<span class="pc bpc" id="L295" title="2 of 4 branches missed.">        if (roles == null || roles.isEmpty()) {</span>
+<span class="nc" id="L296">            return Set.of();</span>
+        }
+<span class="fc" id="L298">        return roles.stream()</span>
+<span class="pc bpc" id="L299" title="2 of 4 branches missed.">                .filter(r -&gt; r != null &amp;&amp; !r.isBlank())</span>
+<span class="fc" id="L300">                .map(r -&gt; {</span>
+<span class="fc" id="L301">                    String limpio = r.trim().toUpperCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">                    return limpio.startsWith(&quot;ROLE_&quot;) ? limpio.substring(5) : limpio;</span>
+                })
+<span class="fc" id="L304">                .collect(Collectors.toSet());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

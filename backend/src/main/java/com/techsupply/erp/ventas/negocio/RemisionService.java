@@ -73,7 +73,7 @@ public class RemisionService {
         Long usuarioId = usuarioActual.id();
         Long almacenId = orden.getAlmacen().getId();
         String folio = generadorSecuencias.generarFolio("REMISION", "REM");
-        Remision remision = new Remision(folio, orden, orden.getAlmacen());
+        Remision remision = new Remision(folio, orden, orden.getAlmacen(), usuarioId);
 
         for (DetalleOV detalleOv : orden.getDetalles()) {
             BigDecimal costoConsultado = inventarioApi.consultarCostoPromedio(

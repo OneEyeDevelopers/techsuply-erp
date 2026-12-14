@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProveedorService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.maestra.negocio</a> &gt; <span class="el_source">ProveedorService.java</span></div><h1>ProveedorService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.maestra.negocio;
+
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.crud.AbstractCrudService;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.maestra.api.ProveedorDto;
+import com.techsupply.erp.maestra.api.ProveedorInputDto;
+import com.techsupply.erp.maestra.datos.ProveedorRepository;
+import com.techsupply.erp.maestra.dominio.Proveedor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+
+@Service
+public class ProveedorService extends AbstractCrudService&lt;Proveedor, ProveedorDto, Long&gt; {
+
+    private final ProveedorRepository repositorio;
+
+    public ProveedorService(ProveedorRepository repositorio, ValidadorNegocio validador,
+            ServicioAuditoria auditoria) {
+<span class="fc" id="L24">        super(repositorio, validador, auditoria);</span>
+<span class="fc" id="L25">        this.repositorio = repositorio;</span>
+<span class="fc" id="L26">    }</span>
+
+    public ResultadoPaginado&lt;ProveedorDto&gt; listar(int page, int size) {
+<span class="fc" id="L29">        Page&lt;ProveedorDto&gt; resultado = repositorio.findAll(PageRequest.of(page, size)).map(this::toDto);</span>
+<span class="fc" id="L30">        return ResultadoPaginado.de(resultado);</span>
+    }
+
+    @Transactional
+    public ProveedorDto crear(ProveedorInputDto dto) {
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (dto == null) {</span>
+<span class="fc" id="L36">            throw new IllegalArgumentException(&quot;El cuerpo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L38">        ProveedorDto entrada = new ProveedorDto(null, dto.nombre(), dto.identificadorFiscal(),</span>
+<span class="fc" id="L39">                dto.contacto(), dto.telefono(), dto.correo(), dto.direccion(),</span>
+<span class="fc" id="L40">                dto.diasCredito(), true);</span>
+<span class="fc" id="L41">        return super.crear(entrada);</span>
+    }
+
+    @Transactional
+    public ProveedorDto actualizar(Long id, ProveedorInputDto dto) {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (dto == null) {</span>
+<span class="fc" id="L47">            throw new IllegalArgumentException(&quot;El cuerpo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L49">        ProveedorDto entrada = new ProveedorDto(id, dto.nombre(), dto.identificadorFiscal(),</span>
+<span class="fc" id="L50">                dto.contacto(), dto.telefono(), dto.correo(), dto.direccion(),</span>
+<span class="fc" id="L51">                dto.diasCredito(), true);</span>
+<span class="fc" id="L52">        return super.actualizar(id, entrada);</span>
+    }
+
+    public ResultadoPaginado&lt;ProveedorDto&gt; buscar(FiltroBusqueda filtro) {
+<span class="fc" id="L56">        return super.buscar(filtro, &quot;nombre&quot;, &quot;identificadorFiscal&quot;, &quot;correo&quot;);</span>
+    }
+
+    @Override
+    protected ProveedorDto toDto(Proveedor entidad) {
+<span class="fc" id="L61">        return new ProveedorDto(entidad.getId(), entidad.getNombre(), entidad.getIdentificadorFiscal(),</span>
+<span class="fc" id="L62">                entidad.getContacto(), entidad.getTelefono(), entidad.getCorreo(), entidad.getDireccion(),</span>
+<span class="fc" id="L63">                entidad.getDiasCredito(), entidad.isActivo());</span>
+    }
+
+    @Override
+    protected Proveedor fromDto(ProveedorDto dto) {
+<span class="fc" id="L68">        Proveedor proveedor = new Proveedor(dto.nombre(), dto.diasCredito());</span>
+<span class="fc" id="L69">        proveedor.actualizarDatos(dto.nombre(), dto.identificadorFiscal(), dto.contacto(),</span>
+<span class="fc" id="L70">                dto.telefono(), dto.correo(), dto.direccion(), dto.diasCredito());</span>
+<span class="fc" id="L71">        return proveedor;</span>
+    }
+
+    @Override
+    protected Proveedor actualizarEntidad(Proveedor entidad, ProveedorDto dto) {
+<span class="fc" id="L76">        entidad.actualizarDatos(dto.nombre(), dto.identificadorFiscal(), dto.contacto(),</span>
+<span class="fc" id="L77">                dto.telefono(), dto.correo(), dto.direccion(), dto.diasCredito());</span>
+<span class="fc" id="L78">        return entidad;</span>
+    }
+
+    @Override
+    protected void marcarBaja(Proveedor entidad) {
+<span class="fc" id="L83">        entidad.darDeBaja();</span>
+<span class="fc" id="L84">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

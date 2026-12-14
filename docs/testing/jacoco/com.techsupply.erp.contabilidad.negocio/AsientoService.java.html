@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AsientoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.contabilidad.negocio</a> &gt; <span class="el_source">AsientoService.java</span></div><h1>AsientoService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.contabilidad.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.contabilidad.api.AsientoDto;
+import com.techsupply.erp.contabilidad.api.AsientoManualInputDto;
+import com.techsupply.erp.contabilidad.api.ContabilidadApi;
+import com.techsupply.erp.contabilidad.api.PartidaDto;
+import com.techsupply.erp.contabilidad.api.PartidaInputDto;
+import com.techsupply.erp.contabilidad.datos.AsientoRepository;
+import com.techsupply.erp.contabilidad.datos.CuentaContableRepository;
+import com.techsupply.erp.contabilidad.datos.PeriodoContableRepository;
+import com.techsupply.erp.contabilidad.datos.PresupuestoRepository;
+import com.techsupply.erp.contabilidad.datos.ReferenciasContabilidad;
+import com.techsupply.erp.contabilidad.dominio.Asiento;
+import com.techsupply.erp.contabilidad.dominio.CuentaContable;
+import com.techsupply.erp.contabilidad.dominio.OrigenAsiento;
+import com.techsupply.erp.contabilidad.dominio.PartidaAsiento;
+import com.techsupply.erp.contabilidad.dominio.PeriodoContable;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AsientoService implements ContabilidadApi {
+
+<span class="fc" id="L35">    public static final ZoneId ZONA_MEXICO = ZoneId.of(&quot;America/Mexico_City&quot;);</span>
+
+    private final AsientoRepository asientoRepository;
+    private final CuentaContableRepository cuentaRepository;
+    private final PeriodoContableRepository periodoRepository;
+    private final PresupuestoRepository presupuestoRepository;
+    private final ReferenciasContabilidad referencias;
+    private final GeneradorSecuenciasService generadorSecuencias;
+    private final ValidadorNegocio validador;
+    private final ServicioAuditoria auditoria;
+
+    public AsientoService(AsientoRepository asientoRepository,
+            CuentaContableRepository cuentaRepository,
+            PeriodoContableRepository periodoRepository,
+            PresupuestoRepository presupuestoRepository,
+            ReferenciasContabilidad referencias,
+            GeneradorSecuenciasService generadorSecuencias,
+            ValidadorNegocio validador,
+<span class="fc" id="L53">            ServicioAuditoria auditoria) {</span>
+<span class="fc" id="L54">        this.asientoRepository = asientoRepository;</span>
+<span class="fc" id="L55">        this.cuentaRepository = cuentaRepository;</span>
+<span class="fc" id="L56">        this.periodoRepository = periodoRepository;</span>
+<span class="fc" id="L57">        this.presupuestoRepository = presupuestoRepository;</span>
+<span class="fc" id="L58">        this.referencias = referencias;</span>
+<span class="fc" id="L59">        this.generadorSecuencias = generadorSecuencias;</span>
+<span class="fc" id="L60">        this.validador = validador;</span>
+<span class="fc" id="L61">        this.auditoria = auditoria;</span>
+<span class="fc" id="L62">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public PresupuestoDto consultarPresupuesto(Long departamentoId) {
+<span class="nc" id="L67">        LocalDate hoy = LocalDate.now(ZONA_MEXICO);</span>
+<span class="nc" id="L68">        BigDecimal disponible = presupuestoRepository.sumarPresupuestoMes(</span>
+<span class="nc" id="L69">                departamentoId, hoy.getYear(), hoy.getMonthValue());</span>
+<span class="nc" id="L70">        return new PresupuestoDto(disponible, BigDecimal.ZERO);</span>
+    }
+
+    @Transactional
+    public AsientoDto registrarAsientoManual(AsientoManualInputDto input, Long usuarioId) {
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        validador.exigir(input != null, &quot;asiento&quot;, &quot;Los datos del asiento manual son obligatorios&quot;);</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        validador.exigir(input.fecha() != null, &quot;fecha&quot;, &quot;La fecha del asiento manual es obligatoria&quot;);</span>
+<span class="fc" id="L77">        Instant instante = input.fecha().atStartOfDay(ZONA_MEXICO).toInstant();</span>
+<span class="fc" id="L78">        return registrarAsiento(</span>
+<span class="fc" id="L79">                OrigenAsiento.MANUAL.name(),</span>
+                null,
+                null,
+                instante,
+<span class="fc" id="L83">                input.descripcion(),</span>
+                usuarioId,
+<span class="fc" id="L85">                input.partidas());</span>
+    }
+
+    @Transactional
+    public AsientoDto generarContraasiento(Long asientoId, String motivo, Long usuarioId) {
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        if (asientoId == null) {</span>
+<span class="nc" id="L91">            throw new IllegalArgumentException(&quot;El identificador del asiento es obligatorio&quot;);</span>
+        }
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        validador.exigir(usuarioId != null, &quot;usuarioId&quot;,</span>
+                &quot;El usuario responsable del contraasiento es obligatorio&quot;);
+
+<span class="fc" id="L96">        Asiento original = asientoRepository.findById(asientoId)</span>
+<span class="pc" id="L97">                .orElseThrow(() -&gt; new NoSuchElementException(</span>
+                        &quot;No existe asiento contable con identificador &quot; + asientoId));
+
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        validador.exigir(original.getContraasientoDe() == null, &quot;asientoId&quot;,</span>
+                &quot;No se puede generar un contraasiento sobre otro contraasiento&quot;);
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        validador.exigir(!asientoRepository.existsByContraasientoDe_Id(asientoId), &quot;asientoId&quot;,</span>
+<span class="fc" id="L103">                &quot;El asiento &quot; + original.getNumero() + &quot; ya tiene un contraasiento registrado&quot;);</span>
+
+<span class="fc" id="L105">        PeriodoContable periodo = original.getPeriodo();</span>
+<span class="fc" id="L106">        validador.exigir(periodo.admiteAsientos(), &quot;periodo&quot;,</span>
+<span class="fc" id="L107">                String.format(&quot;El periodo contable %04d-%02d se encuentra cerrado&quot;,</span>
+<span class="fc" id="L108">                        periodo.getAnio(), periodo.getMes()));</span>
+
+<span class="fc" id="L110">        Asiento contraasiento = original.contraasiento();</span>
+<span class="fc" id="L111">        Asiento guardado = asientoRepository.save(contraasiento);</span>
+<span class="fc" id="L112">        AsientoDto dto = aDto(guardado);</span>
+<span class="fc" id="L113">        auditoria.registrar(guardado, null, dto, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L114">        return dto;</span>
+    }
+
+    @Override
+    @Transactional
+    public AsientoDto registrarAsiento(String origenTipo, Long origenId, String origenNumero,
+            Instant fechaOcurrencia, String descripcion, Long usuarioId,
+            List&lt;PartidaInputDto&gt; partidasInput) {
+<span class="pc bpc" id="L122" title="2 of 4 branches missed.">        validador.exigir(origenTipo != null &amp;&amp; !origenTipo.isBlank(), &quot;origenTipo&quot;,</span>
+                &quot;El tipo de origen del asiento es obligatorio&quot;);
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        validador.exigir(fechaOcurrencia != null, &quot;fecha&quot;,</span>
+                &quot;La fecha de ocurrencia del asiento es obligatoria&quot;);
+<span class="pc bpc" id="L126" title="1 of 4 branches missed.">        validador.exigir(descripcion != null &amp;&amp; !descripcion.isBlank(), &quot;descripcion&quot;,</span>
+                &quot;La descripción del asiento es obligatoria&quot;);
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">        validador.exigir(usuarioId != null, &quot;usuarioId&quot;,</span>
+                &quot;El usuario responsable del asiento es obligatorio&quot;);
+<span class="pc bpc" id="L130" title="2 of 4 branches missed.">        validador.exigir(partidasInput != null &amp;&amp; partidasInput.size() &gt;= 2, &quot;partidas&quot;,</span>
+                &quot;Un asiento contable requiere al menos dos partidas&quot;);
+
+<span class="fc" id="L133">        OrigenAsiento origen = parsearOrigen(origenTipo);</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (origen == OrigenAsiento.MANUAL) {</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">            validador.exigir(origenId == null, &quot;origenId&quot;,</span>
+                    &quot;Un asiento manual no debe tener documento origen&quot;);
+        } else {
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">            validador.exigir(origenId != null, &quot;origenId&quot;,</span>
+                    &quot;El identificador del documento origen es obligatorio&quot;);
+<span class="fc" id="L140">            var existente = asientoRepository.findFirstByOrigenTipoAndOrigenId(origen, origenId);</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">            if (existente.isPresent()) {</span>
+<span class="nc" id="L142">                return aDto(existente.get());</span>
+            }
+        }
+
+<span class="fc" id="L146">        LocalDate fechaMexico = LocalDate.ofInstant(fechaOcurrencia, ZONA_MEXICO);</span>
+<span class="fc" id="L147">        PeriodoContable periodo = periodoRepository</span>
+<span class="fc" id="L148">                .findByAnioAndMes(fechaMexico.getYear(), fechaMexico.getMonthValue())</span>
+<span class="fc" id="L149">                .orElse(null);</span>
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        validador.exigir(periodo != null, &quot;periodo&quot;,</span>
+<span class="fc" id="L151">                String.format(&quot;No existe periodo contable configurado para %04d-%02d&quot;,</span>
+<span class="fc" id="L152">                        fechaMexico.getYear(), fechaMexico.getMonthValue()));</span>
+<span class="fc" id="L153">        validador.exigir(periodo.admiteAsientos(), &quot;periodo&quot;,</span>
+<span class="fc" id="L154">                String.format(&quot;El periodo contable %04d-%02d se encuentra cerrado&quot;,</span>
+<span class="fc" id="L155">                        periodo.getAnio(), periodo.getMes()));</span>
+
+<span class="fc" id="L157">        BigDecimal totalDebe = BigDecimal.ZERO;</span>
+<span class="fc" id="L158">        BigDecimal totalHaber = BigDecimal.ZERO;</span>
+<span class="fc" id="L159">        List&lt;PartidaAsiento&gt; partidas = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        for (int i = 0; i &lt; partidasInput.size(); i++) {</span>
+<span class="fc" id="L162">            PartidaInputDto item = partidasInput.get(i);</span>
+<span class="pc bpc" id="L163" title="3 of 6 branches missed.">            validador.exigir(item != null &amp;&amp; item.codigoCuenta() != null &amp;&amp; !item.codigoCuenta().isBlank(),</span>
+                    &quot;codigoCuenta&quot;, &quot;El código de cuenta contable es obligatorio en la línea &quot; + (i + 1));
+
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">            BigDecimal debe = item.debe() == null ? BigDecimal.ZERO : item.debe();</span>
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">            BigDecimal haber = item.haber() == null ? BigDecimal.ZERO : item.haber();</span>
+<span class="pc bpc" id="L168" title="1 of 4 branches missed.">            boolean soloDebe = debe.signum() &gt; 0 &amp;&amp; haber.signum() == 0;</span>
+<span class="pc bpc" id="L169" title="1 of 4 branches missed.">            boolean soloHaber = haber.signum() &gt; 0 &amp;&amp; debe.signum() == 0;</span>
+<span class="pc bpc" id="L170" title="1 of 4 branches missed.">            validador.exigir(soloDebe || soloHaber, &quot;partidas&quot;,</span>
+                    &quot;Cada partida debe tener exclusivamente debe o haber mayor a cero&quot;);
+
+<span class="fc" id="L173">            CuentaContable cuenta = cuentaRepository.findByCodigo(item.codigoCuenta().trim()).orElse(null);</span>
+<span class="pc bpc" id="L174" title="1 of 2 branches missed.">            validador.exigir(cuenta != null, &quot;codigoCuenta&quot;,</span>
+<span class="fc" id="L175">                    &quot;No existe la cuenta contable &quot; + item.codigoCuenta());</span>
+<span class="pc bpc" id="L176" title="1 of 4 branches missed.">            validador.exigir(cuenta.isActiva() &amp;&amp; cuenta.esDetalle(), &quot;codigoCuenta&quot;,</span>
+<span class="fc" id="L177">                    &quot;La cuenta contable &quot; + item.codigoCuenta() + &quot; no está activa o no acepta movimientos&quot;);</span>
+
+<span class="fc" id="L179">            totalDebe = totalDebe.add(debe);</span>
+<span class="fc" id="L180">            totalHaber = totalHaber.add(haber);</span>
+<span class="fc" id="L181">            partidas.add(new PartidaAsiento(i + 1, cuenta, debe, haber));</span>
+        }
+
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        validador.exigir(totalDebe.compareTo(totalHaber) == 0, &quot;partidas&quot;,</span>
+                &quot;El asiento contable está desbalanceado: debe=&quot; + totalDebe + &quot;, haber=&quot; + totalHaber);
+
+<span class="fc" id="L187">        String folio = generadorSecuencias.generarFolio(&quot;ASIENTO_CONTABLE&quot;, &quot;AST&quot;);</span>
+<span class="fc" id="L188">        Asiento asiento = new Asiento(</span>
+                folio,
+                fechaMexico,
+<span class="fc" id="L191">                descripcion.trim(),</span>
+                origen,
+                origenId,
+                origenNumero,
+                periodo,
+<span class="fc" id="L196">                referencias.usuario(usuarioId),</span>
+                partidas);
+
+<span class="fc" id="L199">        Asiento guardado = asientoRepository.save(asiento);</span>
+<span class="fc" id="L200">        AsientoDto dto = aDto(guardado);</span>
+<span class="fc" id="L201">        auditoria.registrar(guardado, null, dto, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L202">        return dto;</span>
+    }
+
+    private OrigenAsiento parsearOrigen(String origenTipo) {
+        try {
+<span class="fc" id="L207">            return OrigenAsiento.valueOf(origenTipo.trim());</span>
+<span class="nc" id="L208">        } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L209">            validador.exigir(false, &quot;origenTipo&quot;, &quot;Tipo de origen contable inválido: &quot; + origenTipo);</span>
+<span class="nc" id="L210">            return null;</span>
+        }
+    }
+
+    public AsientoDto aDto(Asiento asiento) {
+<span class="fc" id="L215">        List&lt;PartidaDto&gt; lineas = asiento.getPartidas().stream()</span>
+<span class="fc" id="L216">                .map(p -&gt; new PartidaDto(</span>
+<span class="fc" id="L217">                        p.getLinea(),</span>
+<span class="fc" id="L218">                        p.getCuenta().getId(),</span>
+<span class="fc" id="L219">                        p.getCuenta().getCodigo(),</span>
+<span class="fc" id="L220">                        p.getCuenta().getNombre(),</span>
+<span class="fc" id="L221">                        p.getDebe(),</span>
+<span class="fc" id="L222">                        p.getHaber()))</span>
+<span class="fc" id="L223">                .toList();</span>
+<span class="fc" id="L224">        PeriodoContable periodo = asiento.getPeriodo();</span>
+<span class="fc" id="L225">        String etiquetaPeriodo = String.format(&quot;%04d-%02d&quot;, periodo.getAnio(), periodo.getMes());</span>
+<span class="fc" id="L226">        return new AsientoDto(</span>
+<span class="fc" id="L227">                asiento.getId(),</span>
+<span class="fc" id="L228">                asiento.getNumero(),</span>
+<span class="fc" id="L229">                asiento.getFecha(),</span>
+<span class="fc" id="L230">                periodo.getId(),</span>
+                etiquetaPeriodo,
+<span class="fc" id="L232">                asiento.getDescripcion(),</span>
+<span class="fc" id="L233">                asiento.getOrigenTipo().name(),</span>
+<span class="fc" id="L234">                asiento.getOrigenId(),</span>
+<span class="fc" id="L235">                asiento.getOrigenNumero(),</span>
+<span class="fc" id="L236">                asiento.getUsuario().getId(),</span>
+                lineas);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -76,7 +76,7 @@ class RemisionServiceTest {
     }
 
     @Test
-    @DisplayName("Emite remisión, registra salida en InventarioApi, pasa orden a REMITIDA y publica RemisionEmitida")
+    @DisplayName("CA-021-2: Emite remisión, registra salida en InventarioApi, pasa orden a REMITIDA y publica RemisionEmitida")
     void emiteRemisionYPublicaEvento() {
         OrdenVenta orden = ordenConfirmada(25L, 3L, 10L, 4);
         when(ordenVentaRepository.findById(25L)).thenReturn(Optional.of(orden));

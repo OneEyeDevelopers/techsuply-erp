@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DashboardCache.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.reporteria.negocio</a> &gt; <span class="el_source">DashboardCache.java</span></div><h1>DashboardCache.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.reporteria.negocio;
+
+
+import org.springframework.beans.factory.annotation.Autowired;
+import com.techsupply.erp.reporteria.api.DashboardRolDto;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+import org.springframework.stereotype.Component;
+
+@Component
+public class DashboardCache {
+
+<span class="fc" id="L17">    public static final Duration TTL = Duration.ofSeconds(60);</span>
+
+<span class="fc" id="L19">    private record Clave(String rol, LocalDate desde, LocalDate hasta) {</span>
+    }
+
+<span class="fc" id="L22">    private record Entrada(DashboardRolDto valor, Instant expiraEn) {</span>
+    }
+
+<span class="fc" id="L25">    private final ConcurrentHashMap&lt;Clave, Entrada&gt; entradas = new ConcurrentHashMap&lt;&gt;();</span>
+    private final Clock clock;
+
+    @Autowired
+
+    public DashboardCache() {
+<span class="nc" id="L31">        this(Clock.systemUTC());</span>
+<span class="nc" id="L32">    }</span>
+
+<span class="fc" id="L34">    DashboardCache(Clock clock) {</span>
+<span class="fc" id="L35">        this.clock = clock;</span>
+<span class="fc" id="L36">    }</span>
+
+    public DashboardRolDto obtenerOCalcular(String rol, LocalDate desde, LocalDate hasta,
+            Supplier&lt;DashboardRolDto&gt; proveedor) {
+<span class="fc" id="L40">        Instant ahora = clock.instant();</span>
+<span class="fc" id="L41">        Clave clave = new Clave(rol, desde, hasta);</span>
+<span class="fc" id="L42">        Entrada actual = entradas.get(clave);</span>
+<span class="fc bfc" id="L43" title="All 4 branches covered.">        if (actual != null &amp;&amp; ahora.isBefore(actual.expiraEn())) {</span>
+<span class="fc" id="L44">            DashboardRolDto hit = actual.valor();</span>
+<span class="fc" id="L45">            return new DashboardRolDto(</span>
+<span class="fc" id="L46">                    hit.rol(), hit.desde(), hit.hasta(), hit.generadoEn(), true, hit.indicadores());</span>
+        }
+<span class="fc" id="L48">        DashboardRolDto calculado = proveedor.get();</span>
+<span class="fc" id="L49">        entradas.put(clave, new Entrada(calculado, ahora.plus(TTL)));</span>
+<span class="fc" id="L50">        return calculado;</span>
+    }
+
+    public void invalidarTodo() {
+<span class="nc" id="L54">        entradas.clear();</span>
+<span class="nc" id="L55">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

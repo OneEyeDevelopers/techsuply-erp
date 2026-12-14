@@ -74,7 +74,7 @@ class EscuchaContabilidadTest {
     }
 
     @Test
-    @DisplayName("CA-029-2: Devolución a proveedor revierte 2101 (1,160) vs 1103 (1,000) + 1104 (160)")
+    @DisplayName("RF-011: Devolución a proveedor revierte 2101 (1,160) vs 1103 (1,000) + 1104 (160)")
     void contabilizaDevolucionProveedor() {
         Instant instante = Instant.parse("2026-12-09T18:00:00Z");
         when(comprasApi.consultarDevolucion(4L)).thenReturn(new DevolucionContableDto(
@@ -108,7 +108,7 @@ class EscuchaContabilidadTest {
     }
 
     @Test
-    @DisplayName("CA-029-4: Factura emitida y pago de cliente registran 1102 vs 4101+2102 y 1101 vs 1102")
+    @DisplayName("CA-029-2 / CA-029-4: Factura emitida y pago de cliente registran 1102 vs 4101+2102 y 1101 vs 1102")
     void contabilizaFacturaYPagoCliente() {
         Instant instante = Instant.parse("2026-12-09T18:00:00Z");
         when(ventasApi.consultarFacturaContable(12L)).thenReturn(new FacturaContableDto(
@@ -135,7 +135,7 @@ class EscuchaContabilidadTest {
     }
 
     @Test
-    @DisplayName("CA-029-5: Ajustes positivo y negativo de inventario por 5,000 registran 1103 vs 5102")
+    @DisplayName("RF-015: Ajustes positivo y negativo de inventario por 5,000 registran 1103 vs 5102")
     void contabilizaAjustesPositivoYNegativo() {
         Instant instante = Instant.parse("2026-12-09T18:00:00Z");
         when(inventarioApi.consultarAjuste(20L)).thenReturn(new AjusteContableDto(
@@ -159,5 +159,21 @@ class EscuchaContabilidadTest {
                 eq(List.of(
                         PartidaInputDto.cargo("5102", new BigDecimal("5000.00")),
                         PartidaInputDto.abono("1103", new BigDecimal("5000.00")))));
+    }
+
+    @Test
+    @DisplayName("CA-029.3-2: Remisión de 5 piezas con costo promedio 110 contabiliza costo de ventas de 550")
+    void contabilizaRemisionConCostoPromedioPonderado() {
+        Instant instante = Instant.parse("2026-12-10T12:00:00Z");
+        when(ventasApi.consultarRemisionContable(15L)).thenReturn(new RemisionContableDto(
+                15L, "REM-000015", instante, 9L, new BigDecimal("550.00")));
+
+        escucha.contabilizarRemision(new RemisionEmitida(15L, 9L, instante));
+
+        verify(contabilidadApi).registrarAsiento(
+                eq("REMISION"), eq(15L), eq("REM-000015"), eq(instante), any(), eq(1L),
+                eq(List.of(
+                        PartidaInputDto.cargo("5101", new BigDecimal("550.00")),
+                        PartidaInputDto.abono("1103", new BigDecimal("550.00")))));
     }
 }

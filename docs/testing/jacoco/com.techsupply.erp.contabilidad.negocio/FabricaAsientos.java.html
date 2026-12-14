@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FabricaAsientos.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.contabilidad.negocio</a> &gt; <span class="el_source">FabricaAsientos.java</span></div><h1>FabricaAsientos.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.contabilidad.negocio;
+
+import com.techsupply.erp.contabilidad.dominio.Asiento;
+import com.techsupply.erp.contabilidad.dominio.CuentaContable;
+import com.techsupply.erp.contabilidad.dominio.OrigenAsiento;
+import com.techsupply.erp.contabilidad.dominio.PartidaAsiento;
+import com.techsupply.erp.contabilidad.dominio.PeriodoContable;
+import com.techsupply.erp.comun.eventos.EventoContable;
+import java.util.function.Function;
+import java.time.LocalDate;
+import java.util.List;
+
+public class FabricaAsientos {
+
+    private final List&lt;ReglaContable&gt; reglas;
+    private final Function&lt;Long, PeriodoContable&gt; periodos;
+    private final Function&lt;Long, com.techsupply.erp.seguridad.dominio.Usuario&gt; usuarios;
+    private final Function&lt;Long, CuentaContable&gt; cuentas;
+
+    public FabricaAsientos(List&lt;ReglaContable&gt; reglas,
+            Function&lt;Long, PeriodoContable&gt; periodos,
+            Function&lt;Long, com.techsupply.erp.seguridad.dominio.Usuario&gt; usuarios,
+<span class="nc" id="L23">            Function&lt;Long, CuentaContable&gt; cuentas) {</span>
+<span class="nc bnc" id="L24" title="All 4 branches missed.">        if (reglas == null || reglas.isEmpty()) {</span>
+<span class="nc" id="L25">            throw new IllegalArgumentException(&quot;Debe existir al menos una regla contable&quot;);</span>
+        }
+<span class="nc" id="L27">        this.reglas = List.copyOf(reglas);</span>
+<span class="nc" id="L28">        this.periodos = requireResolver(periodos, &quot;periodos&quot;);</span>
+<span class="nc" id="L29">        this.usuarios = requireResolver(usuarios, &quot;usuarios&quot;);</span>
+<span class="nc" id="L30">        this.cuentas = requireResolver(cuentas, &quot;cuentas&quot;);</span>
+<span class="nc" id="L31">    }</span>
+
+    public Asiento crear(EventoContable evento) {
+<span class="nc bnc" id="L34" title="All 2 branches missed.">        if (evento == null) {</span>
+<span class="nc" id="L35">            throw new IllegalArgumentException(&quot;El evento contable es obligatorio&quot;);</span>
+        }
+<span class="nc" id="L37">        ReglaContable regla = reglas.stream()</span>
+<span class="nc" id="L38">                .filter(candidata -&gt; candidata.soporta(evento))</span>
+<span class="nc" id="L39">                .findFirst()</span>
+<span class="nc" id="L40">                .orElseThrow(() -&gt; new IllegalArgumentException(</span>
+<span class="nc" id="L41">                        &quot;No existe una regla contable para el origen &quot; + evento.origen()));</span>
+<span class="nc" id="L42">        OrigenAsiento origen = OrigenAsiento.valueOf(evento.origen());</span>
+<span class="nc" id="L43">        List&lt;PartidaAsiento&gt; partidas = regla.generarPartidas(evento).stream()</span>
+<span class="nc" id="L44">                .map(partida -&gt; new PartidaAsiento(partida.linea(),</span>
+<span class="nc" id="L45">                        requireResolved(cuentas.apply(partida.cuentaId()), &quot;cuenta&quot;, partida.cuentaId()),</span>
+<span class="nc" id="L46">                        partida.debe(), partida.haber()))</span>
+<span class="nc" id="L47">                .toList();</span>
+<span class="nc" id="L48">        return new Asiento(</span>
+<span class="nc" id="L49">                numero(evento),</span>
+<span class="nc" id="L50">                LocalDate.ofInstant(evento.ocurridoEn(), java.time.ZoneOffset.UTC),</span>
+<span class="nc" id="L51">                &quot;Asiento generado por &quot; + evento.origen(),</span>
+                origen,
+<span class="nc" id="L53">                evento.origenId(),</span>
+<span class="nc" id="L54">                evento.origenNumero(),</span>
+<span class="nc" id="L55">                requireResolved(periodos.apply(evento.periodoId()), &quot;periodo&quot;, evento.periodoId()),</span>
+<span class="nc" id="L56">                requireResolved(usuarios.apply(evento.usuarioId()), &quot;usuario&quot;, evento.usuarioId()),</span>
+                partidas);
+    }
+
+    private static &lt;T&gt; Function&lt;Long, T&gt; requireResolver(Function&lt;Long, T&gt; resolver, String name) {
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        if (resolver == null) {</span>
+<span class="nc" id="L62">            throw new IllegalArgumentException(&quot;El resolvedor de &quot; + name + &quot; es obligatorio&quot;);</span>
+        }
+<span class="nc" id="L64">        return resolver;</span>
+    }
+
+    private static &lt;T&gt; T requireResolved(T value, String name, Long id) {
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L69">            throw new IllegalArgumentException(&quot;No existe &quot; + name + &quot; con identificador &quot; + id);</span>
+        }
+<span class="nc" id="L71">        return value;</span>
+    }
+
+    private static String numero(EventoContable evento) {
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        return evento.origen() + &quot;-&quot; + (evento.origenId() == null ? &quot;MANUAL&quot; : evento.origenId());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

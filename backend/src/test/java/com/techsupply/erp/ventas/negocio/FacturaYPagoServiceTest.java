@@ -43,7 +43,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class FacturaYPagoServiceTest {
 
     @Test
-    @DisplayName("CA-029-2: Emite factura desde remisión, marca orden FACTURADA y publica FacturaEmitida")
+    @DisplayName("RF-023: Emite factura desde remisión, marca orden FACTURADA y publica FacturaEmitida")
     void emiteFacturaDesdeRemisionYPublicaEvento() {
         FacturaRepository facturaRepo = mock(FacturaRepository.class);
         RemisionRepository remisionRepo = mock(RemisionRepository.class);
@@ -65,7 +65,7 @@ class FacturaYPagoServiceTest {
         orden.confirmar();
         orden.marcarRemitida();
 
-        Remision remision = new Remision("REM-000001", orden, almacen);
+        Remision remision = new Remision("REM-000001", orden, almacen, 1L);
         ReflectionTestUtils.setField(remision, "id", 7L);
 
         when(facturaRepo.findByRemisionId(7L)).thenReturn(Optional.empty());
@@ -93,7 +93,7 @@ class FacturaYPagoServiceTest {
     }
 
     @Test
-    @DisplayName("CA-029-4: Registra pago parcial válido, rechaza exceso sobre saldo y publica PagoRegistrado")
+    @DisplayName("CA-025.1-1 / CA-025.1-2: Registra pago parcial válido, rechaza exceso sobre saldo y publica PagoRegistrado")
     void registraPagoYValidaSaldo() {
         FacturaRepository facturaRepo = mock(FacturaRepository.class);
         PagoRepository pagoRepo = mock(PagoRepository.class);
@@ -138,5 +138,59 @@ class FacturaYPagoServiceTest {
         assertEquals(new BigDecimal("6600.00"), factura.saldo());
         assertEquals(EstadoFactura.PARCIAL, factura.estado());
         verify(eventos).publicar(any(PagoRegistrado.class));
+    }
+
+    @Test
+    @DisplayName("CA-023-2: Dos facturas generadas seguidas obtienen folios FAC- consecutivos sin duplicados")
+    void emiteDosFacturasConFoliosConsecutivos() {
+        FacturaRepository facturaRepo = mock(FacturaRepository.class);
+        RemisionRepository remisionRepo = mock(RemisionRepository.class);
+        OrdenVentaRepository ordenRepo = mock(OrdenVentaRepository.class);
+        PagoRepository pagoRepo = mock(PagoRepository.class);
+        GeneradorSecuenciasService secuencias = mock(GeneradorSecuenciasService.class);
+        PublicadorEventos eventos = mock(PublicadorEventos.class);
+        ServicioAuditoria auditoria = mock(ServicioAuditoria.class);
+
+        Cliente cliente = new Cliente("Industrias Norte", new BigDecimal("50000.00"), 30);
+        ReflectionTestUtils.setField(cliente, "id", 10L);
+        Almacen almacen = mock(Almacen.class);
+        when(almacen.getId()).thenReturn(1L);
+        Usuario creador = new Usuario("Marce", "marce@techsupply.com", "hash", TipoUsuario.INTERNO);
+        Producto prod = mock(Producto.class);
+        when(prod.getId()).thenReturn(3L);
+
+        OrdenVenta ov1 = new OrdenVenta("OV-000010", cliente, null, CanalVenta.values()[0], almacen, creador, null);
+        ov1.agregarDetalle(new DetalleOV(prod, 1, new BigDecimal("1000.00"), BigDecimal.ZERO, new BigDecimal("16.00")));
+        ov1.confirmar();
+        ov1.marcarRemitida();
+        Remision rem1 = new Remision("REM-000010", ov1, almacen, 1L);
+        ReflectionTestUtils.setField(rem1, "id", 10L);
+
+        OrdenVenta ov2 = new OrdenVenta("OV-000011", cliente, null, CanalVenta.values()[0], almacen, creador, null);
+        ov2.agregarDetalle(new DetalleOV(prod, 2, new BigDecimal("1000.00"), BigDecimal.ZERO, new BigDecimal("16.00")));
+        ov2.confirmar();
+        ov2.marcarRemitida();
+        Remision rem2 = new Remision("REM-000011", ov2, almacen, 1L);
+        ReflectionTestUtils.setField(rem2, "id", 11L);
+
+        when(facturaRepo.findByRemisionId(10L)).thenReturn(Optional.empty());
+        when(facturaRepo.findByRemisionId(11L)).thenReturn(Optional.empty());
+        when(remisionRepo.findById(10L)).thenReturn(Optional.of(rem1));
+        when(remisionRepo.findById(11L)).thenReturn(Optional.of(rem2));
+        when(secuencias.generarFolio("FACTURA", "FAC")).thenReturn("FAC-000001", "FAC-000002");
+        when(facturaRepo.save(any(Factura.class))).thenAnswer(inv -> {
+            Factura f = inv.getArgument(0);
+            ReflectionTestUtils.setField(f, "id", f.getNumero().endsWith("1") ? 101L : 102L);
+            return f;
+        });
+
+        FacturaService service = new FacturaService(
+                facturaRepo, remisionRepo, ordenRepo, pagoRepo, secuencias, eventos, auditoria);
+
+        var f1 = service.emitirDesdeRemision(10L);
+        var f2 = service.emitirDesdeRemision(11L);
+
+        assertEquals("FAC-000001", f1.numero());
+        assertEquals("FAC-000002", f2.numero());
     }
 }

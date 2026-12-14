@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PoliticaDescuentoPorRol.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">PoliticaDescuentoPorRol.java</span></div><h1>PoliticaDescuentoPorRol.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.seguridad.dominio.Usuario;
+import com.techsupply.erp.ventas.dominio.DetalleOV;
+import java.math.BigDecimal;
+
+<span class="fc" id="L7">public class PoliticaDescuentoPorRol implements PoliticaDescuento {</span>
+
+<span class="fc" id="L9">    private static final BigDecimal MAXIMO_SIN_AUTORIZACION = BigDecimal.valueOf(5);</span>
+
+    @Override
+    public BigDecimal calcular(DetalleOV linea, Usuario usuario) {
+<span class="fc bfc" id="L13" title="All 4 branches covered.">        if (linea == null || usuario == null) {</span>
+<span class="fc" id="L14">            throw new IllegalArgumentException(&quot;Línea y usuario son obligatorios&quot;);</span>
+        }
+<span class="fc" id="L16">        return linea.subtotal().multiply(linea.getDescuentoPct())</span>
+<span class="fc" id="L17">                .divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);</span>
+    }
+
+    @Override
+    public boolean requiereAutorizacion(DetalleOV linea) {
+<span class="fc bfc" id="L22" title="All 2 branches covered.">        if (linea == null) {</span>
+<span class="fc" id="L23">            throw new IllegalArgumentException(&quot;La línea es obligatoria&quot;);</span>
+        }
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        return linea.getDescuentoPct().compareTo(MAXIMO_SIN_AUTORIZACION) &gt; 0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServicioContabilizacion.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.contabilidad.negocio</a> &gt; <span class="el_source">ServicioContabilizacion.java</span></div><h1>ServicioContabilizacion.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.contabilidad.negocio;
+
+import com.techsupply.erp.contabilidad.dominio.Asiento;
+import com.techsupply.erp.comun.eventos.EventoContable;
+
+public class ServicioContabilizacion {
+
+    private final FabricaAsientos fabricaAsientos;
+
+<span class="nc" id="L10">    public ServicioContabilizacion(FabricaAsientos fabricaAsientos) {</span>
+<span class="nc bnc" id="L11" title="All 2 branches missed.">        if (fabricaAsientos == null) {</span>
+<span class="nc" id="L12">            throw new IllegalArgumentException(&quot;La fábrica de asientos es obligatoria&quot;);</span>
+        }
+<span class="nc" id="L14">        this.fabricaAsientos = fabricaAsientos;</span>
+<span class="nc" id="L15">    }</span>
+
+    public Asiento contabilizar(EventoContable evento) {
+<span class="nc" id="L18">        return fabricaAsientos.crear(evento);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

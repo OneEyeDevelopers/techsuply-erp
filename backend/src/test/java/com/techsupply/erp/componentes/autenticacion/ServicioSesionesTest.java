@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -25,6 +26,7 @@ class ServicioSesionesTest {
             new ServicioSesiones(usuarios, encoder, jwt, auditoria);
 
     @Test
+    @DisplayName("CA-046.1-1: Credenciales válidas generan accessToken de 15 min (900 s) y refreshToken")
     void autenticaYGeneraTokens() {
         UsuarioSesionPort.UsuarioSesion usuario = new UsuarioSesionPort.UsuarioSesion(
                 1L, "victor_admin", encoder.encode("password123"), true,
@@ -40,6 +42,7 @@ class ServicioSesionesTest {
     }
 
     @Test
+    @DisplayName("CA-045-3: Inicio de sesión fallido incrementa contador y audita intento")
     void rechazaPasswordIncorrecto() {
         UsuarioSesionPort.UsuarioSesion usuario = new UsuarioSesionPort.UsuarioSesion(
                 1L, "victor_admin", encoder.encode("otra-clave"), true,
@@ -52,6 +55,7 @@ class ServicioSesionesTest {
     }
 
     @Test
+    @DisplayName("CA-046-3: Usuario inexistente o desactivado es rechazado al iniciar sesión")
     void rechazaUsuarioInexistente() {
         when(usuarios.buscar("nadie")).thenReturn(Optional.empty());
         assertThrows(IllegalArgumentException.class,

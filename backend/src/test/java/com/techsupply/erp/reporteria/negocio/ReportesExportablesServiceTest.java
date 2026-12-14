@@ -52,7 +52,7 @@ class ReportesExportablesServiceTest {
     }
 
     @Test
-    @DisplayName("CA-040-1: Catálogo completo REP-01 a REP-16 disponible")
+    @DisplayName("RF-040: Catálogo completo REP-01 a REP-16 disponible")
     void catalogoCompletoDieciseisReportes() {
         var catalogo = service.listarCatalogo();
         assertEquals(16, catalogo.size());
@@ -89,7 +89,7 @@ class ReportesExportablesServiceTest {
     }
 
     @Test
-    @DisplayName("CA-040-2 / RN-R05 y RN-R06: Exportación CSV incluye fecha, parámetros, usuario y leyenda obligatoria")
+    @DisplayName("CA-040-2 / CA-040-4 / RN-R05 / RN-R06: Exportación CSV incluye fecha, parámetros, usuario y leyenda obligatoria")
     void exportaCsvConMetadatosYLeyenda() {
         LocalDate desde = LocalDate.of(2026, 12, 1);
         LocalDate hasta = LocalDate.of(2026, 12, 31);
@@ -134,7 +134,7 @@ class ReportesExportablesServiceTest {
     }
 
     @Test
-    @DisplayName("Genera reportes REP-02 a REP-16 con roles autorizados y valida entradas")
+    @DisplayName("CA-040-1: Genera reportes REP-02 a REP-16 con roles autorizados y valida entradas")
     void generaReportesRestantesYValidaEntradas() {
         LocalDate d1 = LocalDate.of(2026, 12, 1);
         LocalDate d2 = LocalDate.of(2026, 12, 31);

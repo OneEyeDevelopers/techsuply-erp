@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PagoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">PagoService.java</span></div><h1>PagoService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.comun.eventos.PagoRegistrado;
+import com.techsupply.erp.comun.eventos.PublicadorEventos;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.ventas.api.PagoDto;
+import com.techsupply.erp.ventas.datos.FacturaRepository;
+import com.techsupply.erp.ventas.datos.PagoRepository;
+import com.techsupply.erp.ventas.dominio.Factura;
+import com.techsupply.erp.ventas.dominio.MedioPago;
+import com.techsupply.erp.ventas.dominio.Pago;
+import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class PagoService {
+
+<span class="fc" id="L26">    private static final ZoneId ZONA_MEXICO = ZoneId.of(&quot;America/Mexico_City&quot;);</span>
+
+    private final FacturaRepository facturaRepository;
+    private final PagoRepository pagoRepository;
+    private final UsuarioActualService usuarioActual;
+    private final PublicadorEventos publicadorEventos;
+    private final ValidadorNegocio validador;
+    private final ServicioAuditoria auditoria;
+
+    public PagoService(FacturaRepository facturaRepository,
+            PagoRepository pagoRepository,
+            UsuarioActualService usuarioActual,
+            PublicadorEventos publicadorEventos,
+            ValidadorNegocio validador,
+<span class="fc" id="L40">            ServicioAuditoria auditoria) {</span>
+<span class="fc" id="L41">        this.facturaRepository = facturaRepository;</span>
+<span class="fc" id="L42">        this.pagoRepository = pagoRepository;</span>
+<span class="fc" id="L43">        this.usuarioActual = usuarioActual;</span>
+<span class="fc" id="L44">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L45">        this.validador = validador;</span>
+<span class="fc" id="L46">        this.auditoria = auditoria;</span>
+<span class="fc" id="L47">    }</span>
+
+    @Transactional
+    public PagoDto registrar(Long facturaId, BigDecimal monto, MedioPago medio, String referencia) {
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        if (facturaId == null) {</span>
+<span class="nc" id="L52">            throw new IllegalArgumentException(&quot;El identificador de la factura es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L54">        Factura factura = facturaRepository.findById(facturaId)</span>
+<span class="pc" id="L55">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la factura &quot; + facturaId));</span>
+
+<span class="pc bpc" id="L57" title="2 of 4 branches missed.">        validador.exigir(monto != null &amp;&amp; monto.signum() &gt; 0, &quot;monto&quot;,</span>
+                &quot;El monto del pago debe ser mayor a cero&quot;);
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">        validador.exigir(medio != null, &quot;medio&quot;, &quot;El medio de pago es obligatorio&quot;);</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        validador.exigir(monto.compareTo(factura.saldo()) &lt;= 0, &quot;monto&quot;,</span>
+<span class="fc" id="L61">                &quot;El monto del pago excede el saldo pendiente de la factura (&quot; + factura.saldo() + &quot;)&quot;);</span>
+
+<span class="fc" id="L63">        Long usuarioId = usuarioActual.id();</span>
+<span class="fc" id="L64">        LocalDate fechaPago = LocalDate.now(ZONA_MEXICO);</span>
+<span class="fc" id="L65">        Pago pago = new Pago(factura, monto, fechaPago, medio,</span>
+<span class="pc bpc" id="L66" title="2 of 4 branches missed.">                referencia != null &amp;&amp; !referencia.isBlank() ? referencia.trim() : null,</span>
+                usuarioId);
+<span class="fc" id="L68">        factura.registrarPago(pago);</span>
+<span class="fc" id="L69">        facturaRepository.saveAndFlush(factura);</span>
+
+<span class="fc" id="L71">        Pago guardado = pagoRepository.findByFacturaIdOrderByFechaAscIdAsc(facturaId).stream()</span>
+<span class="pc" id="L72">                .reduce((primero, segundo) -&gt; segundo)</span>
+<span class="fc" id="L73">                .orElse(pago);</span>
+
+<span class="fc" id="L75">        PagoDto dto = aDto(guardado);</span>
+<span class="fc" id="L76">        auditoria.registrar(guardado, null, dto, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L77">        publicadorEventos.publicar(new PagoRegistrado(guardado.getId()));</span>
+<span class="fc" id="L78">        return dto;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;PagoDto&gt; listarPorFactura(Long facturaId) {
+<span class="nc" id="L83">        return pagoRepository.findByFacturaIdOrderByFechaAscIdAsc(facturaId).stream()</span>
+<span class="nc" id="L84">                .map(this::aDto)</span>
+<span class="nc" id="L85">                .toList();</span>
+    }
+
+    private PagoDto aDto(Pago p) {
+<span class="fc" id="L89">        return new PagoDto(</span>
+<span class="fc" id="L90">                p.getId(),</span>
+<span class="fc" id="L91">                p.getFactura().getId(),</span>
+<span class="fc" id="L92">                p.getMonto(),</span>
+<span class="fc" id="L93">                p.getFecha(),</span>
+<span class="fc" id="L94">                p.getMedio(),</span>
+<span class="fc" id="L95">                p.getReferencia(),</span>
+<span class="fc" id="L96">                p.getRegistradoPorUsuarioId());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

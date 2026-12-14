@@ -64,7 +64,7 @@ class ProductoServiceTest {
     }
 
     @Test
-    @DisplayName("RN-M01: crear sin SKU genera uno con el prefijo de la línea raíz")
+    @DisplayName("CA-001-1: Crear producto sin SKU genera uno automático con prefijo de línea raíz")
     void crearGeneraSkuAutomaticoConPrefijoDeLineaRaiz() {
         LineaProducto raiz = lineaRaiz();
         LineaProducto sublinea = subLinea(raiz);

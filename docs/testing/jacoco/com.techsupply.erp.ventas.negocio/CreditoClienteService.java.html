@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreditoClienteService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">CreditoClienteService.java</span></div><h1>CreditoClienteService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.maestra.api.ClienteDto;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import com.techsupply.erp.ventas.api.CreditoDisponibleDto;
+import com.techsupply.erp.ventas.api.FacturaContableDto;
+import com.techsupply.erp.ventas.api.FacturaDto;
+import com.techsupply.erp.ventas.api.PagoContableDto;
+import com.techsupply.erp.ventas.api.RemisionContableDto;
+import com.techsupply.erp.ventas.api.VentasApi;
+import com.techsupply.erp.ventas.datos.FacturaRepository;
+import com.techsupply.erp.ventas.datos.OrdenVentaRepository;
+import com.techsupply.erp.ventas.datos.PagoRepository;
+import com.techsupply.erp.ventas.datos.RemisionRepository;
+import com.techsupply.erp.ventas.dominio.EstadoOrdenVenta;
+import com.techsupply.erp.ventas.dominio.Factura;
+import com.techsupply.erp.ventas.dominio.Pago;
+import com.techsupply.erp.ventas.dominio.Remision;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.NoSuchElementException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class CreditoClienteService implements VentasApi {
+
+<span class="fc" id="L30">    private static final List&lt;EstadoOrdenVenta&gt; ESTADOS_COMPROMETIDOS =</span>
+<span class="fc" id="L31">            List.of(EstadoOrdenVenta.CONFIRMADA, EstadoOrdenVenta.REMITIDA);</span>
+
+    private final GestionMaestraApi gestionMaestraApi;
+    private final OrdenVentaRepository ordenVentaRepository;
+    private final FacturaRepository facturaRepository;
+    private final RemisionRepository remisionRepository;
+    private final PagoRepository pagoRepository;
+    private final FacturaService facturaService;
+    private final ValidadorCredito validadorCredito;
+
+    public CreditoClienteService(GestionMaestraApi gestionMaestraApi,
+            OrdenVentaRepository ordenVentaRepository,
+            FacturaRepository facturaRepository) {
+<span class="fc" id="L44">        this(gestionMaestraApi, ordenVentaRepository, facturaRepository, null, null, null);</span>
+<span class="fc" id="L45">    }</span>
+
+    @Autowired
+    public CreditoClienteService(GestionMaestraApi gestionMaestraApi,
+            OrdenVentaRepository ordenVentaRepository,
+            FacturaRepository facturaRepository,
+            RemisionRepository remisionRepository,
+            PagoRepository pagoRepository,
+<span class="fc" id="L53">            FacturaService facturaService) {</span>
+<span class="fc" id="L54">        this.gestionMaestraApi = gestionMaestraApi;</span>
+<span class="fc" id="L55">        this.ordenVentaRepository = ordenVentaRepository;</span>
+<span class="fc" id="L56">        this.facturaRepository = facturaRepository;</span>
+<span class="fc" id="L57">        this.remisionRepository = remisionRepository;</span>
+<span class="fc" id="L58">        this.pagoRepository = pagoRepository;</span>
+<span class="fc" id="L59">        this.facturaService = facturaService;</span>
+<span class="fc" id="L60">        this.validadorCredito = new ValidadorCredito();</span>
+<span class="fc" id="L61">    }</span>
+
+    @Override
+    @Transactional(readOnly = true)
+    public CreditoDisponibleDto consultarCreditoDisponible(Long clienteId) {
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (clienteId == null) {</span>
+<span class="fc" id="L67">            throw new IllegalArgumentException(&quot;El identificador del cliente es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L69">        ClienteDto cliente = gestionMaestraApi.consultarCliente(clienteId);</span>
+<span class="fc" id="L70">        BigDecimal comprometido = ordenVentaRepository.sumarTotalPorClienteYEstados(</span>
+                clienteId, ESTADOS_COMPROMETIDOS);
+<span class="fc" id="L72">        BigDecimal facturado = facturaRepository.sumarSaldoPendientePorCliente(clienteId);</span>
+<span class="fc" id="L73">        return validadorCredito.calcularEstadoCredito(cliente, comprometido, facturado);</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RemisionContableDto consultarRemisionContable(Long remisionId) {
+<span class="nc bnc" id="L79" title="All 4 branches missed.">        if (remisionId == null || remisionRepository == null) {</span>
+<span class="nc" id="L80">            throw new IllegalArgumentException(&quot;El identificador de la remisión es obligatorio&quot;);</span>
+        }
+<span class="nc" id="L82">        Remision remision = remisionRepository.findById(remisionId)</span>
+<span class="nc" id="L83">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;No existe remisión con identificador &quot; + remisionId));</span>
+<span class="nc" id="L84">        BigDecimal costoTotal = remision.getDetalles().stream()</span>
+<span class="nc" id="L85">                .map(d -&gt; d.getCostoUnitario().multiply(BigDecimal.valueOf(d.getCantidad())))</span>
+<span class="nc" id="L86">                .reduce(BigDecimal.ZERO, BigDecimal::add)</span>
+<span class="nc" id="L87">                .setScale(2, RoundingMode.HALF_UP);</span>
+<span class="nc" id="L88">        return new RemisionContableDto(</span>
+<span class="nc" id="L89">                remision.getId(),</span>
+<span class="nc" id="L90">                remision.getNumero(),</span>
+<span class="nc" id="L91">                remision.getFecha(),</span>
+<span class="nc" id="L92">                remision.getOrdenVenta().getId(),</span>
+                costoTotal);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FacturaContableDto consultarFacturaContable(Long facturaId) {
+<span class="nc bnc" id="L99" title="All 2 branches missed.">        if (facturaId == null) {</span>
+<span class="nc" id="L100">            throw new IllegalArgumentException(&quot;El identificador de la factura es obligatorio&quot;);</span>
+        }
+<span class="nc" id="L102">        Factura factura = facturaRepository.findById(facturaId)</span>
+<span class="nc" id="L103">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;No existe factura con identificador &quot; + facturaId));</span>
+<span class="nc" id="L104">        return new FacturaContableDto(</span>
+<span class="nc" id="L105">                factura.getId(),</span>
+<span class="nc" id="L106">                factura.getNumero(),</span>
+<span class="nc" id="L107">                factura.getFecha(),</span>
+<span class="nc" id="L108">                factura.getRemision().getId(),</span>
+<span class="nc" id="L109">                factura.getMontoBase(),</span>
+<span class="nc" id="L110">                factura.getImpuestos(),</span>
+<span class="nc" id="L111">                factura.total());</span>
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagoContableDto consultarPagoContable(Long pagoId) {
+<span class="nc bnc" id="L117" title="All 4 branches missed.">        if (pagoId == null || pagoRepository == null) {</span>
+<span class="nc" id="L118">            throw new IllegalArgumentException(&quot;El identificador del pago es obligatorio&quot;);</span>
+        }
+<span class="nc" id="L120">        Pago pago = pagoRepository.findById(pagoId)</span>
+<span class="nc" id="L121">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;No existe pago con identificador &quot; + pagoId));</span>
+<span class="nc" id="L122">        Factura factura = pago.getFactura();</span>
+<span class="nc" id="L123">        return new PagoContableDto(</span>
+<span class="nc" id="L124">                pago.getId(),</span>
+<span class="nc" id="L125">                factura.getId(),</span>
+<span class="nc" id="L126">                factura.getNumero(),</span>
+<span class="nc" id="L127">                pago.getFecha(),</span>
+<span class="nc" id="L128">                pago.getMonto());</span>
+    }
+
+    @Override
+    @Transactional
+    public FacturaDto emitirFacturaDesdeRemision(Long remisionId) {
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        if (facturaService == null) {</span>
+<span class="nc" id="L135">            throw new IllegalStateException(&quot;Servicio de facturación no disponible&quot;);</span>
+        }
+<span class="nc" id="L137">        return facturaService.emitirDesdeRemision(remisionId);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public void validarCreditoParaMonto(Long clienteId, BigDecimal montoOperacion) {
+<span class="pc bpc" id="L142" title="1 of 2 branches missed.">        if (clienteId == null) {</span>
+<span class="nc" id="L143">            throw new IllegalArgumentException(&quot;El identificador del cliente es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L145">        ClienteDto cliente = gestionMaestraApi.consultarCliente(clienteId);</span>
+<span class="fc" id="L146">        BigDecimal comprometido = ordenVentaRepository.sumarTotalPorClienteYEstados(</span>
+                clienteId, ESTADOS_COMPROMETIDOS);
+<span class="fc" id="L148">        BigDecimal facturado = facturaRepository.sumarSaldoPendientePorCliente(clienteId);</span>
+<span class="fc" id="L149">        validadorCredito.validar(cliente, comprometido, facturado, montoOperacion);</span>
+<span class="fc" id="L150">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

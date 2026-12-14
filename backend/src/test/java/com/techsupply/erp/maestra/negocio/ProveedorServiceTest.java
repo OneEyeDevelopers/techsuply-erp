@@ -48,7 +48,7 @@ class ProveedorServiceTest {
     }
 
     @Test
-    @DisplayName("Crear proveedor guarda los datos y registra auditoría CREAR")
+    @DisplayName("CA-002-1: Crear proveedor con datos obligatorios guarda y registra auditoría")
     void crearGuardaYAudita() {
         var resultado = servicio.crear(input());
 

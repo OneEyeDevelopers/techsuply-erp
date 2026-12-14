@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CuentaContableService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.contabilidad.negocio</a> &gt; <span class="el_source">CuentaContableService.java</span></div><h1>CuentaContableService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.contabilidad.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.contabilidad.api.CuentaContableDto;
+import com.techsupply.erp.contabilidad.api.CuentaContableInputDto;
+import com.techsupply.erp.contabilidad.datos.CuentaContableRepository;
+import com.techsupply.erp.contabilidad.dominio.CuentaContable;
+import java.util.List;
+import java.util.NoSuchElementException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class CuentaContableService {
+
+    private final CuentaContableRepository cuentaRepository;
+    private final ValidadorNegocio validador;
+    private final ServicioAuditoria auditoria;
+
+    public CuentaContableService(CuentaContableRepository cuentaRepository,
+            ValidadorNegocio validador,
+<span class="fc" id="L24">            ServicioAuditoria auditoria) {</span>
+<span class="fc" id="L25">        this.cuentaRepository = cuentaRepository;</span>
+<span class="fc" id="L26">        this.validador = validador;</span>
+<span class="fc" id="L27">        this.auditoria = auditoria;</span>
+<span class="fc" id="L28">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;CuentaContableDto&gt; listar(boolean soloActivas) {
+<span class="nc" id="L32">        return cuentaRepository.findAllByOrderByCodigoAsc().stream()</span>
+<span class="nc bnc" id="L33" title="All 4 branches missed.">                .filter(c -&gt; !soloActivas || c.isActiva())</span>
+<span class="nc" id="L34">                .map(this::aDto)</span>
+<span class="nc" id="L35">                .toList();</span>
+    }
+
+    @Transactional
+    public CuentaContableDto crear(CuentaContableInputDto input) {
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        validador.exigir(input != null, &quot;cuenta&quot;, &quot;Los datos de la cuenta contable son obligatorios&quot;);</span>
+<span class="fc" id="L41">        String codigo = input.codigo().trim();</span>
+<span class="fc" id="L42">        validador.exigir(cuentaRepository.findByCodigo(codigo).isEmpty(), &quot;codigo&quot;,</span>
+                &quot;Ya existe una cuenta contable con código &quot; + codigo);
+
+<span class="fc" id="L45">        CuentaContable padre = null;</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        if (input.padreId() != null) {</span>
+<span class="nc" id="L47">            padre = cuentaRepository.findById(input.padreId())</span>
+<span class="nc" id="L48">                    .orElseThrow(() -&gt; new NoSuchElementException(</span>
+<span class="nc" id="L49">                            &quot;No existe cuenta padre con identificador &quot; + input.padreId()));</span>
+<span class="nc" id="L50">            validador.exigir(padre.isActiva(), &quot;padreId&quot;,</span>
+                    &quot;La cuenta padre debe estar activa&quot;);
+<span class="nc bnc" id="L52" title="All 2 branches missed.">            validador.exigir(input.nivel() &gt; padre.getNivel(), &quot;nivel&quot;,</span>
+                    &quot;El nivel de la subcuenta debe ser mayor al de la cuenta padre&quot;);
+        }
+
+<span class="fc" id="L56">        CuentaContable nueva = new CuentaContable(</span>
+                codigo,
+<span class="fc" id="L58">                input.nombre().trim(),</span>
+<span class="fc" id="L59">                input.tipo(),</span>
+<span class="fc" id="L60">                input.naturaleza(),</span>
+<span class="fc" id="L61">                input.nivel(),</span>
+<span class="fc" id="L62">                input.aceptaMovimientos(),</span>
+                padre);
+<span class="fc" id="L64">        CuentaContable guardada = cuentaRepository.save(nueva);</span>
+<span class="fc" id="L65">        CuentaContableDto dto = aDto(guardada);</span>
+<span class="fc" id="L66">        auditoria.registrar(guardada, null, dto, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L67">        return dto;</span>
+    }
+
+    @Transactional
+    public CuentaContableDto desactivar(Long cuentaId) {
+<span class="fc" id="L72">        CuentaContable cuenta = buscar(cuentaId);</span>
+<span class="fc" id="L73">        validador.exigir(cuenta.isActiva(), &quot;activa&quot;, &quot;La cuenta contable ya se encuentra inactiva&quot;);</span>
+<span class="fc" id="L74">        CuentaContableDto anterior = aDto(cuenta);</span>
+<span class="fc" id="L75">        cuenta.desactivar();</span>
+<span class="fc" id="L76">        CuentaContable guardada = cuentaRepository.save(cuenta);</span>
+<span class="fc" id="L77">        CuentaContableDto nuevo = aDto(guardada);</span>
+<span class="fc" id="L78">        auditoria.registrar(guardada, anterior, nuevo, AccionAuditoria.BAJA_LOGICA);</span>
+<span class="fc" id="L79">        return nuevo;</span>
+    }
+
+    private CuentaContable buscar(Long cuentaId) {
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (cuentaId == null) {</span>
+<span class="nc" id="L84">            throw new IllegalArgumentException(&quot;El identificador de la cuenta contable es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L86">        return cuentaRepository.findById(cuentaId)</span>
+<span class="pc" id="L87">                .orElseThrow(() -&gt; new NoSuchElementException(</span>
+                        &quot;No existe cuenta contable con identificador &quot; + cuentaId));
+    }
+
+    public CuentaContableDto aDto(CuentaContable c) {
+<span class="fc" id="L92">        CuentaContable padre = c.getPadre();</span>
+<span class="fc" id="L93">        return new CuentaContableDto(</span>
+<span class="fc" id="L94">                c.getId(),</span>
+<span class="fc" id="L95">                c.getCodigo(),</span>
+<span class="fc" id="L96">                c.getNombre(),</span>
+<span class="fc" id="L97">                c.getTipo(),</span>
+<span class="fc" id="L98">                c.getNaturaleza(),</span>
+<span class="fc" id="L99">                c.getNivel(),</span>
+<span class="fc" id="L100">                c.esDetalle(),</span>
+<span class="fc" id="L101">                c.isActiva(),</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">                padre == null ? null : padre.getId(),</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">                padre == null ? null : padre.getCodigo());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

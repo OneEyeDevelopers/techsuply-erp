@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProductoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.maestra.negocio</a> &gt; <span class="el_source">ProductoService.java</span></div><h1>ProductoService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.maestra.negocio;
+
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.crud.AbstractCrudService;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.maestra.api.ProductoDto;
+import com.techsupply.erp.maestra.api.ProductoInputDto;
+import com.techsupply.erp.maestra.datos.LineaProductoRepository;
+import com.techsupply.erp.maestra.datos.ProductoRepository;
+import com.techsupply.erp.maestra.datos.ProveedorRepository;
+import com.techsupply.erp.maestra.dominio.LineaProducto;
+import com.techsupply.erp.maestra.dominio.Producto;
+import com.techsupply.erp.maestra.dominio.Proveedor;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ProductoService extends AbstractCrudService&lt;Producto, ProductoDto, Long&gt; {
+
+    private final ProductoRepository repositorio;
+    private final LineaProductoRepository lineaProductoRepository;
+    private final ProveedorRepository proveedorRepository;
+    private final GeneradorSecuenciasService generadorSecuencias;
+
+    public ProductoService(ProductoRepository repositorio,
+            LineaProductoRepository lineaProductoRepository,
+            ProveedorRepository proveedorRepository,
+            GeneradorSecuenciasService generadorSecuencias,
+            ValidadorNegocio validador, ServicioAuditoria auditoria) {
+<span class="fc" id="L36">        super(repositorio, validador, auditoria);</span>
+<span class="fc" id="L37">        this.repositorio = repositorio;</span>
+<span class="fc" id="L38">        this.lineaProductoRepository = lineaProductoRepository;</span>
+<span class="fc" id="L39">        this.proveedorRepository = proveedorRepository;</span>
+<span class="fc" id="L40">        this.generadorSecuencias = generadorSecuencias;</span>
+<span class="fc" id="L41">    }</span>
+
+    public ResultadoPaginado&lt;ProductoDto&gt; listar(int page, int size) {
+<span class="fc" id="L44">        Page&lt;ProductoDto&gt; resultado = repositorio.findAll(PageRequest.of(page, size))</span>
+<span class="fc" id="L45">                .map(this::toDto);</span>
+<span class="fc" id="L46">        return ResultadoPaginado.de(resultado);</span>
+    }
+
+    @Transactional
+    public ProductoDto crear(ProductoInputDto dto) {
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (dto == null) {</span>
+<span class="fc" id="L52">            throw new IllegalArgumentException(&quot;El cuerpo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L54">        ProductoDto entrada = new ProductoDto(null, dto.sku(), dto.descripcion(),</span>
+<span class="fc" id="L55">                dto.unidadMedida(), dto.precio(), dto.tasaIva(), dto.lineaProductoId(),</span>
+<span class="fc" id="L56">                dto.proveedorPrincipalId(), dto.umbralMinimo(), dto.cantidadReorden(),</span>
+<span class="fc" id="L57">                dto.stockSeguridad(), dto.codigoAnterior(), true);</span>
+<span class="fc" id="L58">        return super.crear(entrada);</span>
+    }
+
+    @Transactional
+    public ProductoDto actualizar(Long id, ProductoInputDto dto) {
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        if (dto == null) {</span>
+<span class="nc" id="L64">            throw new IllegalArgumentException(&quot;El cuerpo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L66">        ProductoDto entrada = new ProductoDto(id, dto.sku(), dto.descripcion(),</span>
+<span class="fc" id="L67">                dto.unidadMedida(), dto.precio(), dto.tasaIva(), dto.lineaProductoId(),</span>
+<span class="fc" id="L68">                dto.proveedorPrincipalId(), dto.umbralMinimo(), dto.cantidadReorden(),</span>
+<span class="fc" id="L69">                dto.stockSeguridad(), dto.codigoAnterior(), true);</span>
+<span class="fc" id="L70">        return super.actualizar(id, entrada);</span>
+    }
+
+    public ResultadoPaginado&lt;ProductoDto&gt; buscar(FiltroBusqueda filtro) {
+<span class="nc" id="L74">        return super.buscar(filtro, &quot;sku&quot;, &quot;descripcion&quot;, &quot;unidadMedida&quot;);</span>
+    }
+
+    @Override
+    protected ProductoDto toDto(Producto entidad) {
+<span class="fc" id="L79">        return new ProductoDto(entidad.getId(), entidad.getSku(), entidad.getDescripcion(),</span>
+<span class="fc" id="L80">                entidad.getUnidadMedida(), entidad.getPrecio(), entidad.getTasaIva(),</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">                entidad.getLineaProducto() == null ? null : entidad.getLineaProducto().getId(),</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">                entidad.getProveedorPrincipal() == null ? null</span>
+<span class="fc" id="L83">                        : entidad.getProveedorPrincipal().getId(),</span>
+<span class="fc" id="L84">                entidad.getUmbralMinimo(), entidad.getCantidadReorden(),</span>
+<span class="fc" id="L85">                entidad.getStockSeguridad(), entidad.getCodigoAnterior(), entidad.isActivo());</span>
+    }
+
+    @Override
+    protected Producto fromDto(ProductoDto dto) {
+<span class="fc" id="L90">        LineaProducto linea = resolverLinea(dto.lineaProductoId());</span>
+<span class="fc" id="L91">        Proveedor proveedor = resolverProveedor(dto.proveedorPrincipalId());</span>
+<span class="pc bpc" id="L92" title="1 of 4 branches missed.">        String sku = (dto.sku() == null || dto.sku().isBlank())</span>
+<span class="fc" id="L93">                ? generarSku(linea)</span>
+<span class="fc" id="L94">                : dto.sku().trim();</span>
+<span class="fc" id="L95">        return new Producto(sku, dto.descripcion(), dto.unidadMedida(), dto.precio(),</span>
+<span class="fc" id="L96">                dto.tasaIva(), linea, proveedor, dto.umbralMinimo(), dto.cantidadReorden(),</span>
+<span class="fc" id="L97">                dto.stockSeguridad(), dto.codigoAnterior());</span>
+    }
+
+    @Override
+    protected Producto actualizarEntidad(Producto entidad, ProductoDto dto) {
+<span class="fc" id="L102">        entidad.actualizarDatos(dto.descripcion(), dto.unidadMedida(), dto.precio(),</span>
+<span class="fc" id="L103">                dto.tasaIva(), resolverLinea(dto.lineaProductoId()),</span>
+<span class="fc" id="L104">                resolverProveedor(dto.proveedorPrincipalId()), dto.umbralMinimo(),</span>
+<span class="fc" id="L105">                dto.cantidadReorden(), dto.stockSeguridad(), dto.codigoAnterior());</span>
+<span class="fc" id="L106">        return entidad;</span>
+    }
+
+    @Override
+    protected void marcarBaja(Producto entidad) {
+<span class="fc" id="L111">        entidad.darDeBaja();</span>
+<span class="fc" id="L112">    }</span>
+
+    private LineaProducto resolverLinea(Long lineaProductoId) {
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">        if (lineaProductoId == null) {</span>
+<span class="nc" id="L116">            throw new IllegalArgumentException(&quot;La línea de producto es obligatoria&quot;);</span>
+        }
+<span class="fc" id="L118">        return lineaProductoRepository.findById(lineaProductoId).orElseThrow(() -&gt;</span>
+<span class="fc" id="L119">                new EntityNotFoundException(&quot;No existe la línea de producto &quot; + lineaProductoId));</span>
+    }
+
+    private Proveedor resolverProveedor(Long proveedorPrincipalId) {
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        if (proveedorPrincipalId == null) {</span>
+<span class="nc" id="L124">            return null;</span>
+        }
+<span class="fc" id="L126">        return proveedorRepository.findById(proveedorPrincipalId).orElseThrow(() -&gt;</span>
+<span class="nc" id="L127">                new EntityNotFoundException(&quot;No existe el proveedor &quot; + proveedorPrincipalId));</span>
+    }
+
+    /**
+     * RN-M01: el SKU tiene el formato &lt;prefijo de línea&gt;-&lt;consecutivo de seis dígitos&gt;
+     * y lo asigna el sistema tomando el prefijo de la línea raíz.
+     */
+    private String generarSku(LineaProducto linea) {
+<span class="fc" id="L135">        LineaProducto raiz = linea.raiz();</span>
+<span class="fc" id="L136">        String prefijo = raiz.getPrefijoSku();</span>
+<span class="pc bpc" id="L137" title="2 of 4 branches missed.">        if (prefijo == null || prefijo.isBlank()) {</span>
+<span class="nc" id="L138">            throw new IllegalStateException(&quot;La línea raíz no tiene prefijo de SKU configurado&quot;);</span>
+        }
+<span class="fc" id="L140">        return generadorSecuencias.generarFolio(&quot;SKU-&quot; + prefijo, prefijo);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

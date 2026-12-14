@@ -2,6 +2,7 @@ package com.techsupply.erp.contabilidad.negocio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
 import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.validacion.ExcepcionValidacion;
 import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
 import com.techsupply.erp.contabilidad.api.CuentaContableInputDto;
 import com.techsupply.erp.contabilidad.datos.AsientoRepository;
@@ -61,7 +63,7 @@ class ConsultaContableServiceTest {
     }
 
     @Test
-    @DisplayName("RF-028: Alta y baja lógica de cuenta contable con auditoría")
+    @DisplayName("RF-028 / CA-028-1: Alta y baja lógica de cuenta contable con auditoría")
     void altaYBajaDeCuentaContable() {
         when(cuentaRepository.findByCodigo("1105")).thenReturn(Optional.empty());
         when(cuentaRepository.save(any())).thenAnswer(inv -> {
@@ -84,10 +86,14 @@ class ConsultaContableServiceTest {
         var desactivada = cuentaService.desactivar(50L);
         assertFalse(desactivada.activa());
         verify(auditoria).registrar(eq(entidad), any(), eq(desactivada), eq(AccionAuditoria.BAJA_LOGICA));
+
+        when(cuentaRepository.findByCodigo("1105")).thenReturn(Optional.of(entidad));
+        assertThrows(ExcepcionValidacion.class, () -> cuentaService.crear(new CuentaContableInputDto(
+                "1105", "Duplicada", TipoCuenta.ACTIVO, Naturaleza.DEUDORA, 1, true, null)));
     }
 
     @Test
-    @DisplayName("RF-030 y RF-034: Mayor general calcula saldo inicial, saldo corrido y trazabilidad con documento")
+    @DisplayName("RF-030 / RF-034 / CA-030-1 / CA-034-1 / CA-034-2: Mayor general calcula saldo inicial, saldo corrido y trazabilidad con documento")
     void mayorGeneralYTrazabilidadDocumento() {
         CuentaContable bancos = cuenta(1L, "1101", "Bancos y caja", TipoCuenta.ACTIVO, Naturaleza.DEUDORA);
         CuentaContable clientes = cuenta(2L, "1102", "Clientes", TipoCuenta.ACTIVO, Naturaleza.DEUDORA);
@@ -122,10 +128,13 @@ class ConsultaContableServiceTest {
         var trazabilidad = consultaService.rastrearPorDocumento("PAGO_CLIENTE", 8L);
         assertEquals(1, trazabilidad.size());
         assertEquals("AST-000010", trazabilidad.get(0).numero());
+        assertEquals("PAGO_CLIENTE", trazabilidad.get(0).origenTipo());
+        assertEquals(8L, trazabilidad.get(0).origenId());
+        assertEquals("FAC-000012", trazabilidad.get(0).origenNumero());
     }
 
     @Test
-    @DisplayName("RF-031 / CA-031-1 y CA-031-2: Balance de prueba cuadra sumas iguales en menos de 2 segundos")
+    @DisplayName("RF-031 / CA-031-1 / CA-031-2: Balance de prueba cuadra sumas iguales en menos de 2 segundos")
     void balanceDePruebaCuadradoEnMenosDeDosSegundos() {
         CuentaContable bancos = cuenta(1L, "1101", "Bancos y caja", TipoCuenta.ACTIVO, Naturaleza.DEUDORA);
         CuentaContable ventas = cuenta(8L, "4101", "Ventas", TipoCuenta.INGRESOS, Naturaleza.ACREEDORA);

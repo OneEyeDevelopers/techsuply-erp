@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AlmacenService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.maestra.negocio</a> &gt; <span class="el_source">AlmacenService.java</span></div><h1>AlmacenService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.maestra.negocio;
+
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.crud.AbstractCrudService;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.maestra.api.AlmacenDto;
+import com.techsupply.erp.maestra.api.AlmacenInputDto;
+import com.techsupply.erp.maestra.datos.AlmacenRepository;
+import com.techsupply.erp.maestra.dominio.Almacen;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+
+@Service
+public class AlmacenService extends AbstractCrudService&lt;Almacen, AlmacenDto, Long&gt; {
+
+    private final AlmacenRepository repositorio;
+
+    public AlmacenService(AlmacenRepository repositorio, ValidadorNegocio validador,
+            ServicioAuditoria auditoria) {
+<span class="fc" id="L24">        super(repositorio, validador, auditoria);</span>
+<span class="fc" id="L25">        this.repositorio = repositorio;</span>
+<span class="fc" id="L26">    }</span>
+
+    public ResultadoPaginado&lt;AlmacenDto&gt; listar(int page, int size) {
+<span class="fc" id="L29">        Page&lt;AlmacenDto&gt; resultado = repositorio.findAll(PageRequest.of(page, size)).map(this::toDto);</span>
+<span class="fc" id="L30">        return ResultadoPaginado.de(resultado);</span>
+    }
+
+    @Transactional
+    public AlmacenDto crear(AlmacenInputDto dto) {
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (dto == null) {</span>
+<span class="fc" id="L36">            throw new IllegalArgumentException(&quot;El cuerpo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L38">        AlmacenDto entrada = new AlmacenDto(null, dto.codigo(), dto.nombre(),</span>
+<span class="fc" id="L39">                dto.ubicacion(), dto.capacidad(), true);</span>
+<span class="fc" id="L40">        return super.crear(entrada);</span>
+    }
+
+    @Transactional
+    public AlmacenDto actualizar(Long id, AlmacenInputDto dto) {
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (dto == null) {</span>
+<span class="fc" id="L46">            throw new IllegalArgumentException(&quot;El cuerpo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L48">        AlmacenDto entrada = new AlmacenDto(id, dto.codigo(), dto.nombre(),</span>
+<span class="fc" id="L49">                dto.ubicacion(), dto.capacidad(), true);</span>
+<span class="fc" id="L50">        return super.actualizar(id, entrada);</span>
+    }
+
+    public ResultadoPaginado&lt;AlmacenDto&gt; buscar(FiltroBusqueda filtro) {
+<span class="nc" id="L54">        return super.buscar(filtro, &quot;codigo&quot;, &quot;nombre&quot;, &quot;ubicacion&quot;);</span>
+    }
+
+    @Override
+    protected AlmacenDto toDto(Almacen entidad) {
+<span class="fc" id="L59">        return new AlmacenDto(entidad.getId(), entidad.getCodigo(), entidad.getNombre(),</span>
+<span class="fc" id="L60">                entidad.getUbicacion(), entidad.getCapacidad(), entidad.isActivo());</span>
+    }
+
+    @Override
+    protected Almacen fromDto(AlmacenDto dto) {
+<span class="fc" id="L65">        Almacen almacen = new Almacen(dto.codigo(), dto.nombre(), dto.capacidad());</span>
+<span class="fc" id="L66">        almacen.actualizarDatos(dto.codigo(), dto.nombre(), dto.ubicacion(), dto.capacidad());</span>
+<span class="fc" id="L67">        return almacen;</span>
+    }
+
+    @Override
+    protected Almacen actualizarEntidad(Almacen entidad, AlmacenDto dto) {
+<span class="fc" id="L72">        entidad.actualizarDatos(dto.codigo(), dto.nombre(), dto.ubicacion(), dto.capacidad());</span>
+<span class="fc" id="L73">        return entidad;</span>
+    }
+
+    @Override
+    protected void marcarBaja(Almacen entidad) {
+<span class="fc" id="L78">        entidad.darDeBaja();</span>
+<span class="fc" id="L79">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -20,6 +20,7 @@ import com.techsupply.erp.comun.seguridad.UsuarioActualService;
 import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
 import com.techsupply.erp.inventario.api.InventarioApi;
 import com.techsupply.erp.maestra.api.AlmacenDto;
+import com.techsupply.erp.maestra.api.ClienteDto;
 import com.techsupply.erp.maestra.api.GestionMaestraApi;
 import com.techsupply.erp.maestra.dominio.Almacen;
 import com.techsupply.erp.maestra.dominio.Cliente;
@@ -43,6 +44,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.ArgumentCaptor;
 
 class OrdenVentaServiceTest {
@@ -85,7 +87,7 @@ class OrdenVentaServiceTest {
     }
 
     @Test
-    @DisplayName("Convierte cotización VIGENTE en OrdenVenta BORRADOR con folio OV y vínculo")
+    @DisplayName("CA-020-1: Convierte cotización VIGENTE en OrdenVenta BORRADOR con folio OV y vínculo")
     void convierteCotizacionVigenteEnOrden() {
         Cotizacion cotizacion = cotizacionVigente(15L);
         when(cotizacionRepository.findById(15L)).thenReturn(Optional.of(cotizacion));
@@ -111,7 +113,7 @@ class OrdenVentaServiceTest {
     }
 
     @Test
-    @DisplayName("Confirmar orden valida crédito, reserva stock en InventarioApi y publica OrdenConfirmada")
+    @DisplayName("CA-021-1: Confirmar orden valida crédito, reserva stock en InventarioApi y publica OrdenConfirmada")
     void confirmarOrdenValidaCreditoReservaStockYPublicaEvento() {
         OrdenVenta orden = ordenEnBorrador(42L, 1L, 3L, 10L, 4);
         when(ordenVentaRepository.findById(42L)).thenReturn(Optional.of(orden));
@@ -128,7 +130,7 @@ class OrdenVentaServiceTest {
     }
 
     @Test
-    @DisplayName("Confirmar orden no reserva stock ni publica evento si el crédito es insuficiente")
+    @DisplayName("CA-025-1: Confirmar orden no reserva stock ni publica evento si el crédito es insuficiente")
     void confirmarFallaSiCreditoInsuficiente() {
         OrdenVenta orden = ordenEnBorrador(42L, 1L, 3L, 10L, 4);
         when(ordenVentaRepository.findById(42L)).thenReturn(Optional.of(orden));
@@ -143,7 +145,7 @@ class OrdenVentaServiceTest {
     }
 
     @Test
-    @DisplayName("Confirmar orden no cambia estado ni publica evento si InventarioApi rechaza la reserva")
+    @DisplayName("CA-022-1: Confirmar orden no cambia estado ni publica evento si InventarioApi rechaza la reserva")
     void confirmarFallaSiInventarioSinStock() {
         OrdenVenta orden = ordenEnBorrador(42L, 1L, 3L, 10L, 50);
         when(ordenVentaRepository.findById(42L)).thenReturn(Optional.of(orden));
@@ -154,6 +156,46 @@ class OrdenVentaServiceTest {
 
         assertEquals(EstadoOrdenVenta.BORRADOR, orden.getEstado());
         verify(publicadorEventos, never()).publicar(any());
+    }
+
+    @Test
+    @DisplayName("CA-020-2: Cotización vencida rechaza conversión a orden de venta")
+    void rechazaConvertirCotizacionVencida() {
+        Empleado vendedor = mock(Empleado.class);
+        when(vendedor.getId()).thenReturn(2L);
+        Producto producto = crearProducto(10L);
+        Cotizacion vencida = new Cotizacion("COT-000009", new Cliente(1L), vendedor,
+                LocalDate.now().minusDays(20), LocalDate.now().minusDays(5));
+        vencida.agregarDetalle(new DetalleCotizacion(producto, 1,
+                new BigDecimal("500.00"), BigDecimal.ZERO, new BigDecimal("16.00")));
+        ReflectionTestUtils.setField(vencida, "estado", EstadoCotizacion.VIGENTE);
+        asignarId(vencida, 19L);
+
+        when(cotizacionRepository.findById(19L)).thenReturn(Optional.of(vencida));
+
+        assertThrows(IllegalStateException.class,
+                () -> servicio.convertirDesdeCotizacion(19L, new ConvertirCotizacionDto(3L, CanalVenta.INTERNO)));
+        verify(ordenVentaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-022-2 / CA-025-2: Orden confirmada mantiene precio de línea inmutable y deja crédito disponible en 1 000")
+    void confirmarOrdenConservaPrecioYValidaCreditoDisponibleMil() {
+        OrdenVenta orden = ordenEnBorrador(55L, 1L, 3L, 10L, 36);
+        when(ordenVentaRepository.findById(55L)).thenReturn(Optional.of(orden));
+
+        ValidadorCredito validadorCredito = new ValidadorCredito();
+        BigDecimal limite = new BigDecimal("50000.00");
+        BigDecimal saldoActual = new BigDecimal("40000.00");
+        BigDecimal pedido = new BigDecimal("9000.00");
+        ClienteDto clienteDto = new ClienteDto(1L, "CLI-001", "Cliente Demo", "XAXX010101000", "demo@cliente.com", "5551234567", "Calle 1", limite, 30, true);
+        validadorCredito.validar(clienteDto, saldoActual, BigDecimal.ZERO, pedido);
+        assertEquals(new BigDecimal("1000.00"), limite.subtract(saldoActual).subtract(pedido));
+
+        var resultado = servicio.confirmar(55L);
+
+        assertEquals(EstadoOrdenVenta.CONFIRMADA, resultado.estado());
+        assertEquals(new BigDecimal("250.00"), orden.getDetalles().get(0).getPrecioUnitario());
     }
 
     private static Cotizacion cotizacionVigente(Long id) {

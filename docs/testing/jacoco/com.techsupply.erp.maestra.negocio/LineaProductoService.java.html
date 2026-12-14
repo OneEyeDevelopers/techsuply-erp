@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LineaProductoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.maestra.negocio</a> &gt; <span class="el_source">LineaProductoService.java</span></div><h1>LineaProductoService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.maestra.negocio;
+
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.crud.AbstractCrudService;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.maestra.api.LineaProductoDto;
+import com.techsupply.erp.maestra.api.LineaProductoInputDto;
+import com.techsupply.erp.maestra.datos.DepartamentoRepository;
+import com.techsupply.erp.maestra.datos.LineaProductoRepository;
+import com.techsupply.erp.maestra.dominio.Departamento;
+import com.techsupply.erp.maestra.dominio.LineaProducto;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class LineaProductoService extends AbstractCrudService&lt;LineaProducto, LineaProductoDto, Long&gt; {
+
+    private final LineaProductoRepository repositorio;
+    private final DepartamentoRepository departamentoRepository;
+
+    public LineaProductoService(LineaProductoRepository repositorio,
+            DepartamentoRepository departamentoRepository,
+            ValidadorNegocio validador, ServicioAuditoria auditoria) {
+<span class="fc" id="L27">        super(repositorio, validador, auditoria);</span>
+<span class="fc" id="L28">        this.repositorio = repositorio;</span>
+<span class="fc" id="L29">        this.departamentoRepository = departamentoRepository;</span>
+<span class="fc" id="L30">    }</span>
+
+    @Transactional
+    public LineaProductoDto crear(LineaProductoInputDto dto) {
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (dto == null) {</span>
+<span class="fc" id="L35">            throw new IllegalArgumentException(&quot;El cuerpo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L37">        return super.crear(new LineaProductoDto(null, dto.codigo(), dto.nombre(),</span>
+<span class="fc" id="L38">                dto.nivel(), dto.prefijoSku(), dto.lineaPadreId(), dto.departamentoId(), true));</span>
+    }
+
+    @Transactional
+    public LineaProductoDto actualizar(Long id, LineaProductoInputDto dto) {
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (dto == null) {</span>
+<span class="fc" id="L44">            throw new IllegalArgumentException(&quot;El cuerpo es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L46">        return super.actualizar(id, new LineaProductoDto(id, dto.codigo(), dto.nombre(),</span>
+<span class="fc" id="L47">                dto.nivel(), dto.prefijoSku(), dto.lineaPadreId(), dto.departamentoId(), true));</span>
+    }
+
+    public ResultadoPaginado&lt;LineaProductoDto&gt; buscar(FiltroBusqueda filtro) {
+<span class="nc" id="L51">        return super.buscar(filtro, &quot;codigo&quot;, &quot;nombre&quot;);</span>
+    }
+
+    @Override
+    protected LineaProductoDto toDto(LineaProducto entidad) {
+<span class="fc" id="L56">        return new LineaProductoDto(entidad.getId(), entidad.getCodigo(), entidad.getNombre(),</span>
+<span class="fc" id="L57">                entidad.getNivel(), entidad.getPrefijoSku(),</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">                entidad.getPadre() == null ? null : entidad.getPadre().getId(),</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">                entidad.getDepartamento() == null ? null : entidad.getDepartamento().getId(),</span>
+<span class="fc" id="L60">                entidad.isActivo());</span>
+    }
+
+    @Override
+    protected LineaProducto fromDto(LineaProductoDto dto) {
+<span class="fc" id="L65">        return new LineaProducto(dto.codigo(), dto.nombre(), dto.nivel(), dto.prefijoSku(),</span>
+<span class="fc" id="L66">                resolverPadre(dto.lineaPadreId()), resolverDepartamento(dto.departamentoId()));</span>
+    }
+
+    @Override
+    protected LineaProducto actualizarEntidad(LineaProducto entidad, LineaProductoDto dto) {
+<span class="fc" id="L71">        entidad.actualizarDatos(dto.codigo(), dto.nombre(), dto.nivel(), dto.prefijoSku(),</span>
+<span class="fc" id="L72">                resolverPadre(dto.lineaPadreId()), resolverDepartamento(dto.departamentoId()));</span>
+<span class="fc" id="L73">        return entidad;</span>
+    }
+
+    @Override
+    protected void marcarBaja(LineaProducto entidad) {
+<span class="fc" id="L78">        entidad.darDeBaja();</span>
+<span class="fc" id="L79">    }</span>
+
+    private LineaProducto resolverPadre(Long lineaPadreId) {
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (lineaPadreId == null) {</span>
+<span class="fc" id="L83">            return null;</span>
+        }
+<span class="fc" id="L85">        return repositorio.findById(lineaPadreId).orElseThrow(() -&gt;</span>
+<span class="nc" id="L86">                new EntityNotFoundException(&quot;No existe la línea padre &quot; + lineaPadreId));</span>
+    }
+
+    private Departamento resolverDepartamento(Long departamentoId) {
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (departamentoId == null) {</span>
+<span class="fc" id="L91">            return null;</span>
+        }
+<span class="fc" id="L93">        return departamentoRepository.findById(departamentoId).orElseThrow(() -&gt;</span>
+<span class="fc" id="L94">                new EntityNotFoundException(&quot;No existe el departamento &quot; + departamentoId));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,5 +1,7 @@
 package com.techsupply.erp.reporteria.negocio;
 
+
+import org.springframework.beans.factory.annotation.Autowired;
 import com.techsupply.erp.componentes.reporteria.GeneradorPdf;
 import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
 import com.techsupply.erp.reporteria.api.CatalogoReporteDto;
@@ -85,6 +87,8 @@ public class ReportesExportablesService {
     private final ExportadorPdf exportadorPdf;
     private final ValidadorNegocio validador;
     private final Clock clock;
+
+    @Autowired
 
     public ReportesExportablesService(ReportesConsultasRepository consultas,
             GeneradorPdf generadorPdf,

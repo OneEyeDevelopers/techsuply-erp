@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EscuchaCompras.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.integracion.eventos</a> &gt; <span class="el_source">EscuchaCompras.java</span></div><h1>EscuchaCompras.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.integracion.eventos;
+
+import com.techsupply.erp.componentes.notificaciones.ServicioNotificaciones;
+import com.techsupply.erp.compras.datos.RequisicionRepository;
+import com.techsupply.erp.compras.dominio.DetalleRequisicion;
+import com.techsupply.erp.compras.dominio.EstadoRequisicion;
+import com.techsupply.erp.compras.dominio.Requisicion;
+import com.techsupply.erp.comun.eventos.StockBajoDetectado;
+import com.techsupply.erp.comun.seguridad.UsuarioActualService;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import java.util.List;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * RF-008: cuando el inventario detecta stock bajo, Compras genera una
+ * requisición automática con la cantidad de reorden configurada.
+ */
+@Component
+public class EscuchaCompras {
+
+    private final RequisicionRepository requisicionRepository;
+    private final GestionMaestraApi gestionMaestra;
+    private final GeneradorSecuenciasService generadorSecuencias;
+    private final UsuarioActualService usuarioActual;
+    private final ServicioNotificaciones notificaciones;
+
+    public EscuchaCompras(RequisicionRepository requisicionRepository,
+            GestionMaestraApi gestionMaestra,
+            GeneradorSecuenciasService generadorSecuencias,
+            UsuarioActualService usuarioActual,
+<span class="fc" id="L34">            ServicioNotificaciones notificaciones) {</span>
+<span class="fc" id="L35">        this.requisicionRepository = requisicionRepository;</span>
+<span class="fc" id="L36">        this.gestionMaestra = gestionMaestra;</span>
+<span class="fc" id="L37">        this.generadorSecuencias = generadorSecuencias;</span>
+<span class="fc" id="L38">        this.usuarioActual = usuarioActual;</span>
+<span class="fc" id="L39">        this.notificaciones = notificaciones;</span>
+<span class="fc" id="L40">    }</span>
+
+    @EventListener
+    @Transactional
+    public void crearRequisicion(StockBajoDetectado evento) {
+<span class="pc bpc" id="L45" title="1 of 4 branches missed.">        if (evento == null || evento.productoId() == null) {</span>
+<span class="fc" id="L46">            throw new IllegalArgumentException(&quot;El evento es obligatorio&quot;);</span>
+        }
+        // RN-C02: no duplicar si ya existe una requisición abierta para el producto.
+<span class="fc" id="L49">        boolean abierta = requisicionRepository</span>
+<span class="fc" id="L50">                .findFirstByDetalles_ProductoIdAndEstadoIn(evento.productoId(),</span>
+<span class="fc" id="L51">                        List.of(EstadoRequisicion.PENDIENTE, EstadoRequisicion.APROBADA))</span>
+<span class="fc" id="L52">                .isPresent();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (abierta) {</span>
+<span class="fc" id="L54">            return;</span>
+        }
+<span class="fc" id="L56">        var producto = gestionMaestra.consultarProducto(evento.productoId());</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (producto.cantidadReorden() == null) {</span>
+            // CA-001.2-2: sin cantidad de reorden no se genera; la advertencia
+            // de configuración incompleta se muestra en el módulo de inventario.
+<span class="fc" id="L60">            return;</span>
+        }
+<span class="fc" id="L62">        Requisicion requisicion = new Requisicion(</span>
+<span class="fc" id="L63">                generadorSecuencias.generarFolio(&quot;REQUISICION&quot;, &quot;REQ&quot;), usuarioActualOFallback());</span>
+<span class="fc" id="L64">        requisicion.agregarDetalle(</span>
+<span class="fc" id="L65">                new DetalleRequisicion(evento.productoId(), producto.cantidadReorden()));</span>
+<span class="fc" id="L66">        Requisicion guardada = requisicionRepository.save(requisicion);</span>
+<span class="fc" id="L67">        notificaciones.notificar(&quot;COMPRAS&quot;,</span>
+<span class="fc" id="L68">                &quot;Stock bajo: requisición &quot; + guardada.getNumero()</span>
+<span class="fc" id="L69">                        + &quot; generada para &quot; + producto.sku());</span>
+<span class="fc" id="L70">    }</span>
+
+    private Long usuarioActualOFallback() {
+        try {
+<span class="fc" id="L74">            return usuarioActual.id();</span>
+<span class="fc" id="L75">        } catch (IllegalStateException excepcion) {</span>
+            // Operaciones de sistema (sin usuario HTTP): se atribuye al usuario 1.
+<span class="fc" id="L77">            return 1L;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

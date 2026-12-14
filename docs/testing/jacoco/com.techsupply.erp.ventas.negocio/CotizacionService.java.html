@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CotizacionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">techsupply-erp</a> &gt; <a href="index.source.html" class="el_package">com.techsupply.erp.ventas.negocio</a> &gt; <span class="el_source">CotizacionService.java</span></div><h1>CotizacionService.java</h1><pre class="source lang-java linenums">package com.techsupply.erp.ventas.negocio;
+
+import com.techsupply.erp.componentes.auditoria.AccionAuditoria;
+import com.techsupply.erp.componentes.auditoria.ServicioAuditoria;
+import com.techsupply.erp.componentes.busqueda.FiltroBusqueda;
+import com.techsupply.erp.componentes.busqueda.ResultadoPaginado;
+import com.techsupply.erp.componentes.validacion.ExcepcionValidacion;
+import com.techsupply.erp.componentes.validacion.ValidadorNegocio;
+import com.techsupply.erp.comun.tipos.GeneradorSecuenciasService;
+import com.techsupply.erp.maestra.api.ClienteDto;
+import com.techsupply.erp.maestra.api.GestionMaestraApi;
+import com.techsupply.erp.maestra.api.ProductoDto;
+import com.techsupply.erp.ventas.api.CotizacionDto;
+import com.techsupply.erp.ventas.api.CotizacionInputDto;
+import com.techsupply.erp.ventas.api.DetalleCotizacionDto;
+import com.techsupply.erp.ventas.api.DetalleCotizacionInputDto;
+import com.techsupply.erp.ventas.datos.CotizacionRepository;
+import com.techsupply.erp.ventas.datos.ReferenciasVentas;
+import com.techsupply.erp.ventas.dominio.Cotizacion;
+import com.techsupply.erp.ventas.dominio.DetalleCotizacion;
+import com.techsupply.erp.ventas.dominio.EstadoCotizacion;
+import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class CotizacionService {
+
+    private final CotizacionRepository cotizacionRepository;
+    private final ReferenciasVentas referencias;
+    private final GestionMaestraApi gestionMaestraApi;
+    private final GeneradorSecuenciasService generadorSecuencias;
+    private final ValidadorNegocio validador;
+    private final ServicioAuditoria auditoria;
+
+    public CotizacionService(CotizacionRepository cotizacionRepository,
+            ReferenciasVentas referencias,
+            GestionMaestraApi gestionMaestraApi,
+            GeneradorSecuenciasService generadorSecuencias,
+            ValidadorNegocio validador,
+<span class="fc" id="L50">            ServicioAuditoria auditoria) {</span>
+<span class="fc" id="L51">        this.cotizacionRepository = cotizacionRepository;</span>
+<span class="fc" id="L52">        this.referencias = referencias;</span>
+<span class="fc" id="L53">        this.gestionMaestraApi = gestionMaestraApi;</span>
+<span class="fc" id="L54">        this.generadorSecuencias = generadorSecuencias;</span>
+<span class="fc" id="L55">        this.validador = validador;</span>
+<span class="fc" id="L56">        this.auditoria = auditoria;</span>
+<span class="fc" id="L57">    }</span>
+
+    @Transactional
+    public CotizacionDto crear(CotizacionInputDto dto) {
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        validador.exigir(dto != null, &quot;dto&quot;, &quot;El cuerpo es obligatorio&quot;);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        validador.exigir(dto.clienteId() != null, &quot;clienteId&quot;, &quot;El cliente es obligatorio&quot;);</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        validador.exigir(dto.vendedorId() != null, &quot;vendedorId&quot;, &quot;El vendedor es obligatorio&quot;);</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        validador.exigir(dto.fechaVigencia() != null, &quot;fechaVigencia&quot;, &quot;La fecha de vigencia es obligatoria&quot;);</span>
+<span class="pc bpc" id="L65" title="2 of 4 branches missed.">        validador.exigir(dto.detalles() != null &amp;&amp; !dto.detalles().isEmpty(),</span>
+                &quot;detalles&quot;, &quot;Debe incluir al menos una partida&quot;);
+
+<span class="fc" id="L68">        ClienteDto cliente = gestionMaestraApi.consultarCliente(dto.clienteId());</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (!cliente.activo()) {</span>
+<span class="fc" id="L70">            throw new ExcepcionValidacion(&quot;clienteId&quot;,</span>
+<span class="fc" id="L71">                    &quot;El cliente &quot; + cliente.nombre() + &quot; se encuentra inactivo&quot;);</span>
+        }
+
+<span class="fc" id="L74">        List&lt;Long&gt; productoIds = dto.detalles().stream()</span>
+<span class="fc" id="L75">                .map(DetalleCotizacionInputDto::productoId)</span>
+<span class="fc" id="L76">                .distinct()</span>
+<span class="fc" id="L77">                .toList();</span>
+<span class="fc" id="L78">        Map&lt;Long, ProductoDto&gt; productosPorId = gestionMaestraApi.consultarProductos(productoIds)</span>
+<span class="fc" id="L79">                .stream()</span>
+<span class="fc" id="L80">                .collect(Collectors.toMap(ProductoDto::id, Function.identity()));</span>
+
+<span class="fc" id="L82">        String folio = generadorSecuencias.generarFolio(&quot;COTIZACION&quot;, &quot;COT&quot;);</span>
+<span class="fc" id="L83">        Cotizacion cotizacion = new Cotizacion(</span>
+                folio,
+<span class="fc" id="L85">                referencias.cliente(dto.clienteId()),</span>
+<span class="fc" id="L86">                referencias.empleado(dto.vendedorId()),</span>
+<span class="fc" id="L87">                LocalDate.now(),</span>
+<span class="fc" id="L88">                dto.fechaVigencia());</span>
+
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        for (DetalleCotizacionInputDto linea : dto.detalles()) {</span>
+<span class="fc" id="L91">            ProductoDto producto = productosPorId.get(linea.productoId());</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">            if (producto == null) {</span>
+<span class="nc" id="L93">                throw new EntityNotFoundException(&quot;No existe el producto &quot; + linea.productoId());</span>
+            }
+<span class="fc bfc" id="L95" title="All 2 branches covered.">            if (!producto.activo()) {</span>
+<span class="fc" id="L96">                throw new ExcepcionValidacion(&quot;productoId&quot;,</span>
+<span class="fc" id="L97">                        &quot;El producto &quot; + producto.sku() + &quot; está inactivo&quot;);</span>
+            }
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">            BigDecimal descuento = linea.descuentoPct() == null ? BigDecimal.ZERO : linea.descuentoPct();</span>
+<span class="fc" id="L100">            DetalleCotizacion detalle = new DetalleCotizacion(</span>
+<span class="fc" id="L101">                    referencias.producto(producto.id()),</span>
+<span class="fc" id="L102">                    linea.cantidad(),</span>
+<span class="fc" id="L103">                    producto.precio(),</span>
+                    descuento,
+<span class="fc" id="L105">                    producto.tasaIva());</span>
+<span class="fc" id="L106">            cotizacion.agregarDetalle(detalle);</span>
+<span class="fc" id="L107">        }</span>
+
+<span class="fc" id="L109">        Cotizacion guardada = cotizacionRepository.save(cotizacion);</span>
+<span class="fc" id="L110">        CotizacionDto resultado = aDto(guardada);</span>
+<span class="fc" id="L111">        auditoria.registrar(guardada, null, resultado, AccionAuditoria.CREAR);</span>
+<span class="fc" id="L112">        return resultado;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public CotizacionDto obtenerPorId(Long id) {
+<span class="nc" id="L117">        return aDto(buscarEntidad(id));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado&lt;CotizacionDto&gt; listar(FiltroBusqueda filtro) {
+<span class="nc" id="L122">        Sort orden = Sort.by(filtro.direccion(), filtro.orden());</span>
+<span class="nc" id="L123">        PageRequest pagina = PageRequest.of(filtro.pagina(), filtro.tamanio(), orden);</span>
+<span class="nc" id="L124">        Page&lt;CotizacionDto&gt; resultados = cotizacionRepository.findAll(pagina).map(this::aDto);</span>
+<span class="nc" id="L125">        return ResultadoPaginado.de(resultados);</span>
+    }
+
+    @Transactional
+    public CotizacionDto hacerVigente(Long id) {
+<span class="fc" id="L130">        Cotizacion cotizacion = buscarEntidad(id);</span>
+<span class="fc" id="L131">        CotizacionDto anterior = aDto(cotizacion);</span>
+<span class="fc" id="L132">        cotizacion.hacerVigente();</span>
+<span class="fc" id="L133">        CotizacionDto actual = aDto(cotizacionRepository.save(cotizacion));</span>
+<span class="fc" id="L134">        auditoria.registrar(cotizacion, anterior, actual, AccionAuditoria.MODIFICAR);</span>
+<span class="fc" id="L135">        return actual;</span>
+    }
+
+    @Transactional
+    public CotizacionDto cancelar(Long id) {
+<span class="fc" id="L140">        Cotizacion cotizacion = buscarEntidad(id);</span>
+<span class="fc" id="L141">        CotizacionDto anterior = aDto(cotizacion);</span>
+<span class="fc" id="L142">        cotizacion.cancelar();</span>
+<span class="fc" id="L143">        CotizacionDto actual = aDto(cotizacionRepository.save(cotizacion));</span>
+<span class="fc" id="L144">        auditoria.registrar(cotizacion, anterior, actual, AccionAuditoria.MODIFICAR);</span>
+<span class="fc" id="L145">        return actual;</span>
+    }
+
+    @Transactional
+    public CotizacionDto vencer(Long id) {
+<span class="fc" id="L150">        Cotizacion cotizacion = buscarEntidad(id);</span>
+<span class="fc" id="L151">        CotizacionDto anterior = aDto(cotizacion);</span>
+<span class="fc" id="L152">        cotizacion.marcarVencida();</span>
+<span class="fc" id="L153">        CotizacionDto actual = aDto(cotizacionRepository.save(cotizacion));</span>
+<span class="fc" id="L154">        auditoria.registrar(cotizacion, anterior, actual, AccionAuditoria.MODIFICAR);</span>
+<span class="fc" id="L155">        return actual;</span>
+    }
+
+    @Transactional
+    public int vencerExpiradas() {
+<span class="nc" id="L160">        List&lt;Cotizacion&gt; expiradas = cotizacionRepository</span>
+<span class="nc" id="L161">                .findAllByEstadoAndFechaVigenciaBefore(EstadoCotizacion.VIGENTE, LocalDate.now());</span>
+<span class="nc bnc" id="L162" title="All 2 branches missed.">        for (Cotizacion cotizacion : expiradas) {</span>
+<span class="nc" id="L163">            CotizacionDto anterior = aDto(cotizacion);</span>
+<span class="nc" id="L164">            cotizacion.marcarVencida();</span>
+<span class="nc" id="L165">            CotizacionDto actual = aDto(cotizacionRepository.save(cotizacion));</span>
+<span class="nc" id="L166">            auditoria.registrar(cotizacion, anterior, actual, AccionAuditoria.MODIFICAR);</span>
+<span class="nc" id="L167">        }</span>
+<span class="nc" id="L168">        return expiradas.size();</span>
+    }
+
+    private Cotizacion buscarEntidad(Long id) {
+<span class="fc" id="L172">        return cotizacionRepository.findById(id)</span>
+<span class="fc" id="L173">                .orElseThrow(() -&gt; new EntityNotFoundException(&quot;No existe la cotización &quot; + id));</span>
+    }
+
+    private CotizacionDto aDto(Cotizacion c) {
+<span class="fc" id="L177">        List&lt;DetalleCotizacionDto&gt; lineas = c.getDetalles().stream()</span>
+<span class="fc" id="L178">                .map(d -&gt; new DetalleCotizacionDto(</span>
+<span class="fc" id="L179">                        d.getId(),</span>
+<span class="fc" id="L180">                        d.getProducto().getId(),</span>
+<span class="fc" id="L181">                        d.getCantidad(),</span>
+<span class="fc" id="L182">                        d.getPrecioUnitario(),</span>
+<span class="fc" id="L183">                        d.getDescuentoPct(),</span>
+<span class="fc" id="L184">                        d.getTasaIva(),</span>
+<span class="fc" id="L185">                        d.subtotal(),</span>
+<span class="fc" id="L186">                        d.importeIva()))</span>
+<span class="fc" id="L187">                .toList();</span>
+<span class="fc" id="L188">        return new CotizacionDto(</span>
+<span class="fc" id="L189">                c.getId(),</span>
+<span class="fc" id="L190">                c.getNumero(),</span>
+<span class="fc" id="L191">                c.getFecha(),</span>
+<span class="fc" id="L192">                c.getFechaVigencia(),</span>
+<span class="fc" id="L193">                c.getEstado(),</span>
+<span class="fc" id="L194">                c.getTotal(),</span>
+<span class="fc" id="L195">                c.getCliente().getId(),</span>
+<span class="fc" id="L196">                c.getVendedor().getId(),</span>
+                lineas);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
