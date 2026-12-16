@@ -17,7 +17,7 @@ class Producto {
   - codigoAnterior : String
   - activo : Boolean
   --
-  + actualizarDatos(...)
+  + actualizarDatos(descripcion, unidadMedida, precio, tasaIva, lineaProducto, proveedorPrincipal, umbralMinimo, cantidadReorden, stockSeguridad, codigoAnterior)
   + darDeBaja()
   + margen(costoPromedio : BigDecimal) : BigDecimal
 }
@@ -28,6 +28,8 @@ class LineaProducto {
   - prefijoSku : String
   - activo : Boolean
   --
+  + actualizarDatos(codigo, nombre, nivel, prefijoSku, padre, departamento)
+  + darDeBaja()
   + raiz() : LineaProducto
 }
 class Proveedor {
@@ -40,13 +42,16 @@ class Proveedor {
   - diasCredito : Integer
   - activo : Boolean
   --
-  + registrarPrecio(producto : Producto, precio : BigDecimal)
+  + registrarPrecio(producto : Producto, precio : BigDecimal, ordenCompraId : Long) : HistorialPrecioProveedor
   + actualizarDatos(nombre : String, diasCredito : Integer)
+  + actualizarDatos(nombre, identificadorFiscal, contacto, telefono, correo, direccion, diasCredito)
   + darDeBaja()
 }
 class HistorialPrecioProveedor {
   - precio : BigDecimal
   - fecha : Instant
+  - ordenCompraId : Long
+  - recepcionId : Long
 }
 class Cliente {
   - nombre : String
@@ -58,6 +63,9 @@ class Cliente {
   - limiteCredito : BigDecimal
   - plazoCreditoDias : Integer
   - activo : Boolean
+  --
+  + actualizarDatos(nombre, identificadorFiscal, contacto, telefono, correo, direccion, limiteCredito, plazoCreditoDias)
+  + darDeBaja()
 }
 class Departamento {
   - codigo : String
@@ -77,7 +85,7 @@ class Empleado {
   --
   + antiguedadEnAnios() : Integer
 }
-class HistorialEmpleado {
+class HistorialEmpleado <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - puesto : String
   - tipoContrato : String
   - salarioMensual : BigDecimal
@@ -94,6 +102,7 @@ class Almacen {
   - activo : Boolean
   --
   + actualizarDatos(codigo : String, nombre : String, capacidad : Integer)
+  + actualizarDatos(codigo : String, nombre : String, ubicacion : String, capacidad : Integer)
   + darDeBaja()
 }
 class RutaEntrega {
@@ -107,6 +116,8 @@ class ZonaEntrega {
   - nombre : String
   - activo : Boolean
 }
+class OrdenCompra <<Compras>>
+class Recepcion <<Compras>>
 Producto "*" --> "1" LineaProducto : pertenece a
 LineaProducto "*" --> "0..1" LineaProducto : padre
 LineaProducto "*" --> "0..1" Departamento : imputa compras a
@@ -118,8 +129,28 @@ HistorialEmpleado "*" --> "1" Departamento
 Cliente "*" --> "0..1" ZonaEntrega
 Cliente "*" --> "0..1" Empleado : ejecutivo asignado
 RutaEntrega "1" o-- "*" ZonaEntrega
+HistorialPrecioProveedor ..> OrdenCompra : ref. por id
+HistorialPrecioProveedor ..> Recepcion : ref. por id
 note bottom of HistorialEmpleado
   El salario se guarda cifrado en la aplicación
   (AES-GCM, SalarioCifradoConverter, RN-M06).
+  Pendiente (fuera del alcance actual del prototipo):
+  el registro de puestos y salarios (RF-004, RN-M09).
 end note
+note bottom of Empleado
+  Empleado, RutaEntrega y ZonaEntrega solo tienen datos
+  iniciales; otras entidades los referencian.
+  Pendiente (fuera del alcance actual del prototipo):
+  su gestión (RF-004, RF-006).
+end note
+note bottom of HistorialPrecioProveedor
+  Se registra al emitir una orden de compra;
+  recepcionId no se asigna en el prototipo.
+end note
+legend right
+  |= Notación |= Significado |
+  | línea continua | Asociación JPA entre entidades |
+  | línea discontinua, «ref. por id» | Referencia por identificador, sin asociación JPA |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
 @enduml

@@ -10,24 +10,32 @@ class Requisicion {
   - fecha : Instant
   - estado : EstadoRequisicion
   - motivoRechazo : String
+  - creadaPorUsuarioId : Long
   --
   + agregarDetalle(detalle : DetalleRequisicion)
-  + aprobar(usuario : Usuario)
-  + rechazar(usuario : Usuario, motivo : String)
-  + convertirEnOrden() : OrdenCompra
+  + aprobar(usuarioId : Long)
+  + rechazar(usuarioId : Long, motivo : String)
+  + marcarConvertida()
 }
 class DetalleRequisicion {
   - cantidad : Integer
+  - productoId : Long
 }
 class OrdenCompra {
   - numero : String
   - fecha : Instant
   - estado : EstadoOrdenCompra
   - total : BigDecimal
+  - proveedorId : Long
+  - departamentoId : Long
+  - creadaPorUsuarioId : Long
   --
   + agregarDetalle(detalle : DetalleOC)
-  + enviar()
+  + limpiarDetalles()
+  + cambiarProveedor(proveedorId : Long)
+  + asignarCreadaPorUsuario(usuarioId : Long)
   + emitir()
+  + enviar()
   + cancelar()
   + calcularTotal() : BigDecimal
   + agregarRecepcion(recepcion : Recepcion)
@@ -37,15 +45,20 @@ class DetalleOC {
   - cantidad : Integer
   - precioUnitario : BigDecimal
   - tasaIva : BigDecimal
+  - productoId : Long
   --
   + subtotal() : BigDecimal
+  + subtotal(cantidad : Integer) : BigDecimal
   + importeIva() : BigDecimal
+  + importeIva(cantidad : Integer) : BigDecimal
   + cantidadPendiente() : Integer
 }
 class Recepcion {
   - numero : String
   - fecha : Instant
   - estado : EstadoRecepcion
+  - almacenId : Long
+  - registradaPorUsuarioId : Long
   --
   + agregarDetalle(detalle : DetalleRecepcion)
   + requiereAutorizacion() : Boolean
@@ -62,6 +75,7 @@ class DevolucionProveedor {
   - cantidad : Integer
   - motivo : String
   - fecha : Instant
+  - registradaPorUsuarioId : Long
 }
 class CuentaPorPagar {
   - monto : BigDecimal
@@ -73,11 +87,12 @@ class CuentaPorPagar {
   + saldo() : BigDecimal
   + estado() : EstadoCuentaPorPagar
 }
-class PagoProveedor {
+class PagoProveedor <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - monto : BigDecimal
   - fecha : LocalDate
   - medio : MedioPago
   - referencia : String
+  - registradoPorUsuarioId : Long
 }
 class Proveedor <<Gestión Maestra>>
 class Producto <<Gestión Maestra>>
@@ -92,16 +107,18 @@ enum EstadoRequisicion {
 }
 enum EstadoOrdenCompra {
   BORRADOR
-  ENVIADA
   EMITIDA
+  ENVIADA
+  PARCIAL
   PARCIALMENTE_RECIBIDA
   RECIBIDA
   CANCELADA
 }
 enum EstadoRecepcion {
-  PENDIENTE_AUTORIZACION
-  RECIBIDA
+  EN_REVISION
   CONFIRMADA
+  RECIBIDA
+  RECHAZADA
 }
 enum EstadoCalidad {
   ACEPTADA
@@ -120,30 +137,53 @@ enum MedioPago {
   TARJETA
 }
 Requisicion "1" *-- "1..*" DetalleRequisicion
-DetalleRequisicion "*" --> "1" Producto
-Requisicion "*" --> "1" Usuario : creada por
+DetalleRequisicion "*" ..> "1" Producto : ref. por id
+Requisicion "*" ..> "1" Usuario : creada por (ref. por id)
 OrdenCompra "*" ..> "1" Proveedor : ref. por id
 OrdenCompra "*" --> "0..1" Requisicion : origen
 OrdenCompra "*" ..> "1" Departamento : ref. por id
 OrdenCompra "*" ..> "1" Usuario : creada por (ref. por id)
 OrdenCompra "1" *-- "1..*" DetalleOC
-DetalleOC "*" --> "1" Producto
+DetalleOC "*" ..> "1" Producto : ref. por id
 Recepcion "*" --> "1" OrdenCompra
-Recepcion "*" --> "1" Almacen
+Recepcion "*" ..> "1" Almacen : ref. por id
+Recepcion "*" ..> "1" Usuario : registrada por (ref. por id)
 Recepcion "1" *-- "1..*" DetalleRecepcion
 DetalleRecepcion "*" --> "1" DetalleOC
 DevolucionProveedor "*" --> "1" DetalleRecepcion
+DevolucionProveedor "*" ..> "1" Usuario : registrada por (ref. por id)
 CuentaPorPagar "0..1" --> "1" Recepcion
 PagoProveedor "*" --> "1" CuentaPorPagar
-PagoProveedor "*" --> "1" Usuario : registrado por
+PagoProveedor "*" ..> "1" Usuario : registrado por (ref. por id)
 Requisicion --> EstadoRequisicion
 OrdenCompra --> EstadoOrdenCompra
 Recepcion --> EstadoRecepcion
 DetalleRecepcion --> EstadoCalidad
 PagoProveedor --> MedioPago
 CuentaPorPagar --> EstadoCuentaPorPagar
+note bottom of OrdenCompra
+  El backend usa BORRADOR, EMITIDA, PARCIALMENTE_RECIBIDA,
+  RECIBIDA y CANCELADA. ENVIADA y PARCIAL están definidos
+  sin uso; enviar() no se invoca en ningún flujo.
+end note
+note bottom of Recepcion
+  EN_REVISION si el precio recibido difiere del de la orden:
+  otro usuario la autoriza (RN-C07, RN-S11). RECIBIDA y
+  RECHAZADA están definidos sin uso.
+end note
 note bottom of CuentaPorPagar
   El estado se guarda (inicia en PENDIENTE);
   saldo() y estado() se calculan con los pagos.
 end note
+note bottom of PagoProveedor
+  Pendiente (fuera del alcance actual del prototipo):
+  el registro de pagos a proveedor (RF-013.1). La clase
+  existe sin servicio ni endpoint; registrarPago() no se usa.
+end note
+legend right
+  |= Notación |= Significado |
+  | línea continua | Asociación JPA entre entidades |
+  | línea discontinua, «ref. por id» | Referencia por identificador, sin asociación JPA |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
 @enduml

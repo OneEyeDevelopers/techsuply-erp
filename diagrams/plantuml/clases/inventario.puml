@@ -6,6 +6,8 @@ skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 left to right direction
 class Existencia {
+  - productoId : Long
+  - almacenId : Long
   - cantidadFisica : Integer
   - cantidadReservada : Integer
   - costoPromedio : BigDecimal
@@ -18,34 +20,50 @@ class Existencia {
   + registrarSalida(cantidad : Integer)
 }
 class MovimientoInventario {
+  - productoId : Long
+  - almacenId : Long
   - tipo : TipoMovimiento
   - motivo : MotivoMovimiento
   - cantidad : Integer
   - costoUnitario : BigDecimal
   - fecha : Instant
+  - recepcionId : Long
+  - remisionId : Long
+  - devolucionProveedorId : Long
+  - usuarioId : Long
 }
 class AjusteInventario {
   - numero : String
+  - productoId : Long
+  - almacenId : Long
   - tipo : TipoAjuste
   - cantidad : Integer
   - motivo : String
   - estado : EstadoAjuste
   - fecha : Instant
+  - solicitadoPorUsuarioId : Long
+  - autorizadoPorUsuarioId : Long
   --
+  + autorizar(autorizadoPorUsuarioId : Long)
   + aplicar()
   + rechazar()
+  + asociarDetalleConteo(detalleConteo : DetalleConteo)
 }
 class Conteo {
   - numero : String
   - fecha : LocalDate
   - claseAbc : String
   - estado : EstadoConteo
+  - almacenId : Long
+  - usuarioId : Long
   --
   + agregarDetalle(detalle : DetalleConteo)
+  + buscarDetalle(productoId : Long) : DetalleConteo
   + capturar()
   + cerrar()
 }
 class DetalleConteo {
+  - productoId : Long
   - cantidadSistema : Integer
   - cantidadContada : Integer
   --
@@ -55,6 +73,7 @@ class DetalleConteo {
 }
 class Alerta {
   - tipo : TipoAlerta
+  - productoId : Long
   - estado : EstadoAlerta
   - fechaGeneracion : Instant
   - fechaResolucion : Instant
@@ -63,6 +82,7 @@ class Alerta {
 }
 class Producto <<Gestión Maestra>>
 class Almacen <<Gestión Maestra>>
+class Usuario <<Seguridad>>
 class Recepcion <<Compras>>
 class DevolucionProveedor <<Compras>>
 class Remision <<Ventas>>
@@ -99,22 +119,25 @@ enum EstadoAlerta {
   ACTIVA
   RESUELTA
 }
-Existencia "*" --> "1" Producto
-Existencia "*" --> "1" Almacen
+Existencia "*" ..> "1" Producto : ref. por id
+Existencia "*" ..> "1" Almacen : ref. por id
 MovimientoInventario "*" ..> "1" Producto : ref. por id
 MovimientoInventario "*" ..> "1" Almacen : ref. por id
+MovimientoInventario "*" ..> "1" Usuario : registrado por (ref. por id)
 MovimientoInventario ..> Existencia : actualiza
-MovimientoInventario ..> Recepcion : origen (COMPRA)
-MovimientoInventario ..> Remision : origen (VENTA)
-MovimientoInventario ..> DevolucionProveedor : origen (DEVOLUCION_COMPRA)
-MovimientoInventario "*" --> "0..1" AjusteInventario : origen (AJUSTE)
-AjusteInventario "*" --> "1" Producto
-AjusteInventario "*" --> "1" Almacen
-AjusteInventario "*" --> "0..1" DetalleConteo : origina
+MovimientoInventario ..> Recepcion : origen COMPRA (ref. por id)
+MovimientoInventario ..> Remision : origen VENTA (ref. por id)
+MovimientoInventario ..> DevolucionProveedor : origen DEVOLUCION_COMPRA (ref. por id)
+MovimientoInventario "*" --> "0..1" AjusteInventario : origen AJUSTE
+AjusteInventario "*" ..> "1" Producto : ref. por id
+AjusteInventario "*" ..> "1" Almacen : ref. por id
+AjusteInventario "*" ..> "1" Usuario : solicitado y autorizado por (ref. por id)
+AjusteInventario "*" --> "0..1" DetalleConteo : originado por
 Conteo "1" *-- "1..*" DetalleConteo
-Conteo "*" --> "1" Almacen
-DetalleConteo "*" --> "1" Producto
-Alerta "*" --> "1" Producto
+Conteo "*" ..> "1" Almacen : ref. por id
+Conteo "*" ..> "1" Usuario : ref. por id
+DetalleConteo "*" ..> "1" Producto : ref. por id
+Alerta "*" ..> "1" Producto : ref. por id
 MovimientoInventario --> TipoMovimiento
 MovimientoInventario --> MotivoMovimiento
 AjusteInventario --> TipoAjuste
@@ -124,6 +147,19 @@ Alerta --> TipoAlerta
 Alerta --> EstadoAlerta
 note bottom of MovimientoInventario
   Inmutable: una corrección es un movimiento contrario (RN-I03).
-  Exactamente un origen es no nulo.
+  Exactamente un origen es no nulo (lo valida el constructor).
+  La existencia que actualiza no se persiste en el movimiento.
 end note
+note bottom of AjusteInventario
+  Lo autoriza un usuario distinto del que lo solicitó (RN-I06, RN-S11).
+end note
+note bottom of Existencia
+  Bloqueo optimista con version y bloqueo pesimista
+  al reservar o descontar existencias.
+end note
+legend right
+  |= Notación |= Significado |
+  | línea continua | Asociación JPA entre entidades |
+  | línea discontinua, «ref. por id» | Referencia por identificador, sin asociación JPA |
+endlegend
 @enduml
