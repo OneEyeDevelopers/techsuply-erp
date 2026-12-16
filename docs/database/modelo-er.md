@@ -3,8 +3,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.1 |
-| Fecha | 6 de octubre de 2026 |
+| Versión | 1.2 |
+| Fecha | 15 de diciembre de 2026 |
 | Entrega | Fase 1, 8 de octubre de 2026 |
 | Materia | Diseño de Software |
 | Profesor | Pulido Prieto Oscar |
@@ -14,7 +14,15 @@
 | Arquitectura | `docs/architecture/SAD.md` (versión 1.2), decisiones AD-07, AD-11 a AD-14 y AD-20 |
 | Diagramas de clases asociados | `diagrams/plantuml/clases/` |
 | Código DBML del diagrama | `docs/database/modelo-er.dbml` |
-| Contenido | 59 tablas, 411 columnas y 104 claves foráneas |
+| Esquema implementado | Migraciones Flyway en `backend/src/main/resources/db/migration` (V1 crea el esquema; V2 a V8 cargan datos iniciales y ajustes) |
+| Contenido | 59 tablas, 413 columnas y 105 claves foráneas |
+
+### Historial de cambios
+
+| Versión | Fecha | Autor | Cambio |
+|---|---|---|---|
+| 1.1 | 2026-10-06 | Alejandro Serrano | Versión de entrega de la Fase 1 |
+| 1.2 | 2026-12-15 | Alejandro Serrano | Alineación con el esquema implementado en las migraciones Flyway V1 a V8: tipos, estados, columnas y restricciones reales; elementos no implementados marcados como pendientes |
 
 ---
 
@@ -32,12 +40,15 @@ Incluye:
 - Las restricciones de integridad, el análisis de normalización y las excepciones controladas.
 - Las reglas de seguridad de los datos y los índices recomendados.
 
+- Un resumen de las migraciones Flyway que crean el esquema y cargan los datos iniciales (sección 12).
+
 No incluye:
-- Scripts SQL (`CREATE TABLE`, índices, disparadores) ni migraciones Flyway.
-- Datos de prueba.
+- El código SQL (`CREATE TABLE`, índices, datos). El esquema implementado está en las migraciones Flyway, que son la referencia de lo construido; este documento las describe.
 - Las entidades JPA.
 
-Los tipos que aparecen son **tipos lógicos** equivalentes a los de PostgreSQL.
+Los tipos que aparecen son **tipos lógicos** equivalentes a los de PostgreSQL y coinciden con los de la migración V1.
+
+**Estado de implementación.** El diccionario de datos (sección 6) coincide con el esquema de la migración V1. Lo que este modelo define y el prototipo aún no implementa se conserva y se marca como **Pendiente (fuera del alcance actual del prototipo)**.
 
 ### 1.3 Referencias
 
@@ -58,11 +69,12 @@ Los tipos que aparecen son **tipos lógicos** equivalentes a los de PostgreSQL.
 | Clave primaria | `id` de tipo `bigint`, generada por la base. Las tablas intermedias usan clave compuesta |
 | Claves de negocio | Número consecutivo, SKU, código, etcétera, con restricción única |
 | Claves foráneas | `<entidad>_id`. Cuando una tabla se relaciona dos veces con la misma entidad o con un rol específico, el nombre indica el rol (por ejemplo, `creada_por_usuario_id`) |
-| Tipos | `bigint`, `int`, `smallint`, `varchar(n)`, `text`, `numeric(p,s)`, `boolean`, `date`, `timestamptz`, `bytea`, `jsonb` |
+| Tipos | `bigint`, `int`, `varchar(n)`, `text`, `numeric(p,s)`, `boolean`, `date`, `timestamptz`, `bytea`, `jsonb`. Los enteros pequeños (niveles, meses, días, contadores) usan `int`, como en la migración V1 |
 | Importes | `numeric(14,2)`; costos `numeric(14,4)`; porcentajes `numeric(5,2)`; cantidades enteras (DM-19) |
-| Estados y tipos | Dominio de valores fijo (restricción `CHECK`), con los valores del SRS |
+| Estados y tipos | Dominio de valores fijo (restricción `CHECK`), con los valores del SRS. Cuando el `CHECK` admite valores que el backend no asigna, el diccionario los indica como "definidos en el esquema, sin uso" |
+| Restricciones de tabla | Las que son `CHECK`, `UNIQUE` o clave foránea existen en la migración V1. Las demás las aplica la capa de negocio, salvo las marcadas como pendientes |
 | Fechas | `timestamptz` para instantes; `date` para fechas contables y vigencias |
-| Columnas de control | Las tablas mutables añaden `version` (bloqueo optimista), `creado_en` y `actualizado_en`. Las inmutables solo `creado_en`. No se repiten en el diccionario; el autor de cada cambio queda en `auditoria` |
+| Columnas de control | Solo `existencias` tiene `version` (bloqueo optimista, además del bloqueo pesimista de fila); aparece en el diccionario. Ninguna tabla tiene `creado_en` ni `actualizado_en`: cada documento guarda su fecha de negocio (`fecha`, `emitido_en`, etc.) y el autor de cada cambio queda en `auditoria`. **Pendiente (fuera del alcance actual del prototipo):** `version`, `creado_en` y `actualizado_en` en el resto de las tablas mutables, y `creado_en` en las inmutables |
 | Diagrama | DBML en `modelo-er.dbml`, visible en dbdiagram.io (sección 5). Las tablas se agrupan por módulo y llevan un color por módulo |
 | Origen de cada tabla | **SRS-E**: esquema conceptual del enunciado. **SRS-A**: agregada en SRS 7.1. **ER**: agregada por este modelo (sección 11.1) |
 
@@ -73,25 +85,25 @@ Los tipos que aparecen son **tipos lógicos** equivalentes a los de PostgreSQL.
 | ID | Decisión | Fundamento |
 |---|---|---|
 | DM-01 | El modelo cumple la tercera forma normal. Las excepciones son las de la sección 8.2 | RT-004, DAT-02 |
-| DM-02 | Todas las relaciones tienen clave foránea en la base, incluso entre módulos. El código las trata como referencias por identificador, sin asociaciones JPA entre módulos | AD-07, DAT-01 |
+| DM-02 | Todas las relaciones tienen clave foránea en la base, incluso entre módulos. En el código, Compras e Inventario guardan las referencias a otros módulos como identificadores, sin asociación JPA. Ventas, Contabilidad, Nómina y Seguridad sí usan asociaciones JPA hacia entidades de Gestión Maestra (`Cliente`, `Empleado`, `Producto`, `Almacen`, `Departamento`, `RutaEntrega`) y de Seguridad (`Usuario`) | AD-07, DAT-01 |
 | DM-03 | No hay borrado físico en maestros ni transacciones: se usa `activo` o `estado` | RN-M02 |
-| DM-04 | Los registros inmutables (13 tablas, sección 9) solo admiten inserción; las correcciones se hacen con registros contrarios | RN-I03, RN-F03, RN-V10, RN-S06 |
+| DM-04 | Los registros inmutables (13 tablas, sección 9) solo admiten inserción; las correcciones se hacen con registros contrarios. En el prototipo lo garantiza la aplicación, que no ofrece operaciones de modificación ni borrado sobre ellos. **Pendiente (fuera del alcance actual del prototipo):** reforzarlo con privilegios de base de datos (sección 9) | RN-I03, RN-F03, RN-V10, RN-S06 |
 | DM-05 | Los atributos derivados no se almacenan, salvo las excepciones de la sección 8.2. Los valores derivados se calculan con consultas o vistas | RT-004 |
 | DM-06 | Los movimientos de inventario referencian su documento origen con cuatro claves foráneas, de las que exactamente una es no nula; así conservan integridad referencial | RN-I03, DAT-01 |
 | DM-07 | Solo tres referencias son polimórficas y sin clave foránea: origen de un asiento, entidad de una autorización y registro de la bitácora (DN-08) | RN-F04, RF-044.1, RF-045 |
 | DM-08 | Los historiales por vigencia (`historial_empleado`, `comisiones_vendedor`, `historial_precios_proveedor`) conservan los valores anteriores | RN-M09, RF-002 |
-| DM-09 | Los asientos tienen encabezado y partidas; el balance se verifica con una restricción diferida | RN-F01, DA-26 |
+| DM-09 | Los asientos tienen encabezado y partidas. El balance lo verifica la aplicación antes de guardar el asiento, y un `CHECK` por partida exige que solo uno de debe y haber sea mayor que cero. **Pendiente (fuera del alcance actual del prototipo):** la restricción diferida de balance en la base | RN-F01, DA-26 |
 | DM-10 | Los documentos guardan instantáneas de precios, tasas y costos al momento de la operación | RN-V01 |
-| DM-11 | El salario se guarda cifrado con pgcrypto | RNF-005, RN-M06, AD-20 |
+| DM-11 | El salario se guarda cifrado en una columna `bytea`. Lo cifra la aplicación con AES-GCM (`SalarioCifradoConverter`), con la clave de la variable de entorno `SALARIO_CIFRADO_KEY`; la base no usa pgcrypto | RNF-005, RN-M06, AD-20 |
 | DM-12 | Los consecutivos se obtienen de la tabla `secuencias`, con bloqueo de fila, y se guardan en cada documento como columna `numero` única | RN-C03, RN-F05, AD-14 |
 | DM-13 | Moneda única: no hay columna de moneda ni tipo de cambio | DA-25 |
-| DM-14 | Las autorizaciones se registran en una tabla común, con una restricción que impide que quien solicita sea quien autoriza | RN-S11, DA-28 |
-| DM-15 | El presupuesto de compras de un departamento se compara con la cuenta 1103 Inventarios, porque las compras de mercancía no son un gasto | RF-033, RN-F10, DA-30 |
-| DM-16 | Un empleado tiene como máximo un registro vigente en `historial_empleado` y las vigencias no se traslapan; se garantiza con una restricción de exclusión de PostgreSQL (extensión btree_gist) | RN-M09 |
-| DM-17 | La cantidad pendiente de una línea de orden descuenta las unidades ACEPTADAS o EN_INSPECCION; las RECHAZADAS siguen pendientes | RN-C06 |
-| DM-18 | El bloqueo de asientos en un periodo CERRADO se aplica en la capa de negocio y se refuerza con un disparador en la base | RN-F06 |
+| DM-14 | Las autorizaciones se registran en una tabla común, con una restricción que impide que quien solicita sea quien autoriza. La tabla `autorizaciones` y su `CHECK` existen. En el prototipo, las autorizaciones implementadas no la usan. El ajuste de inventario guarda quién lo autoriza en `ajustes_inventario.autorizado_por_usuario_id`, y la aplicación impide que lo autorice quien lo capturó. La autorización de una recepción con diferencia de precio también impide que la haga quien la registró, pero no guarda quién autorizó. La reapertura de un periodo queda en `auditoria` con su motivo; la segregación se basa en el rol. **Pendiente (fuera del alcance actual del prototipo):** registrar todas las autorizaciones de la tabla 4.8.3 del SRS en `autorizaciones` | RN-S11, DA-28 |
+| DM-15 | El presupuesto de compras de un departamento se compara con la cuenta 1103 Inventarios, porque las compras de mercancía no son un gasto. La tabla `presupuestos` existe. **Pendiente (fuera del alcance actual del prototipo):** el control presupuestario | RF-033, RN-F10, DA-30 |
+| DM-16 | Un empleado tiene como máximo un registro vigente en `historial_empleado` y las vigencias no se traslapan. En la base existe la restricción única (empleado_id, vigente_desde). **Pendiente (fuera del alcance actual del prototipo):** la restricción de exclusión de PostgreSQL (extensión btree_gist) | RN-M09 |
+| DM-17 | La cantidad pendiente de una línea de orden descuenta solo las unidades ACEPTADAS; las RECHAZADAS y las EN_INSPECCION siguen pendientes | RN-C06 |
+| DM-18 | El bloqueo de asientos en un periodo CERRADO se aplica en la capa de negocio. **Pendiente (fuera del alcance actual del prototipo):** el disparador de respaldo en la base | RN-F06 |
 | DM-19 | Las cantidades de producto son enteras (piezas) | RF-014 |
-| DM-20 | Los saldos, los estados derivados y el crédito disponible se exponen mediante vistas de lectura, que no cambian el modelo | RN-V06, RF-025.1 |
+| DM-20 | Los saldos, los estados derivados y el crédito disponible se calculan con consultas en los servicios y repositorios de cada módulo. **Pendiente (fuera del alcance actual del prototipo):** exponerlos mediante vistas de lectura, que no cambian el modelo | RN-V06, RF-025.1 |
 
 ---
 
@@ -138,7 +150,7 @@ Clasificación jerárquica de productos (línea, familia, subfamilia).
 | `id` | bigint | No | PK |  | Identificador |
 | `codigo` | varchar(20) | No | UQ |  | Código de la línea |
 | `nombre` | varchar(100) | No |  |  | Nombre |
-| `nivel` | smallint | No |  | 1 a 3 | 1 línea, 2 familia, 3 subfamilia |
+| `nivel` | int | No |  | 1 a 3 | 1 línea, 2 familia, 3 subfamilia |
 | `prefijo_sku` | varchar(6) | Sí | UQ |  | Prefijo del SKU; solo en el nivel 1 |
 | `linea_padre_id` | bigint | Sí | FK → lineas_producto |  | Nivel superior |
 | `departamento_id` | bigint | Sí | FK → departamentos |  | Departamento al que se imputan las compras (DA-30) |
@@ -188,7 +200,7 @@ Catálogo de proveedores.
 | `telefono` | varchar(30) | Sí |  |  | Teléfono |
 | `correo` | varchar(150) | Sí |  |  | Correo para enviar órdenes de compra |
 | `direccion` | varchar(300) | Sí |  |  | Dirección |
-| `dias_credito` | smallint | No |  | >= 0 | Condiciones de pago, en días (RN-C08) |
+| `dias_credito` | int | No |  | >= 0 | Condiciones de pago, en días (RN-C08) |
 | `activo` | boolean | No |  |  | Baja lógica |
 
 #### `historial_precios_proveedor`
@@ -230,7 +242,7 @@ Catálogo de clientes.
 | `correo` | varchar(150) | Sí |  |  | Correo |
 | `direccion` | varchar(300) | Sí |  |  | Dirección de entrega y facturación |
 | `limite_credito` | numeric(14,2) | No |  | >= 0 | Límite de crédito (RN-M05) |
-| `plazo_credito_dias` | smallint | No |  | >= 0 | Plazo de crédito en días (por defecto, 30) |
+| `plazo_credito_dias` | int | No |  | >= 0 | Plazo de crédito en días (por defecto, 30) |
 | `zona_entrega_id` | bigint | Sí | FK → zonas_entrega |  | Zona de entrega |
 | `ejecutivo_ventas_id` | bigint | Sí | FK → empleados |  | Ejecutivo de ventas asignado |
 | `activo` | boolean | No |  |  | Baja lógica |
@@ -257,6 +269,7 @@ Datos personales de los empleados.
 - **Origen:** Esquema conceptual del enunciado (SRS 7.1)
 - **Requisitos y reglas:** RF-004
 - **Registro inmutable:** no
+- **Uso en el prototipo:** La tabla tiene datos iniciales y otras entidades la referencian (vendedor, usuario, nómina). **Pendiente (fuera del alcance actual del prototipo):** la gestión de empleados (RF-004, CU-04).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -278,6 +291,7 @@ Puesto, departamento, contrato y salario con su vigencia.
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-004, RN-M06, RN-M09
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** no se registran puestos ni salarios; la tabla existe sin datos (RF-004, RN-M09).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -286,14 +300,14 @@ Puesto, departamento, contrato y salario con su vigencia.
 | `puesto` | varchar(100) | No |  |  | Puesto |
 | `departamento_id` | bigint | No | FK → departamentos |  | Departamento |
 | `tipo_contrato` | varchar(30) | No |  |  | Tipo de contrato |
-| `salario_mensual` | bytea | No |  |  | Salario cifrado con pgcrypto (AD-20, RN-M06) |
+| `salario_mensual` | bytea | No |  |  | Salario cifrado por la aplicación con AES-GCM (DM-11, AD-20, RN-M06) |
 | `vigente_desde` | date | No |  |  | Inicio de la vigencia |
 | `vigente_hasta` | date | Sí |  |  | Fin de la vigencia; nulo si es el vigente |
 
 **Restricciones de tabla:**
 - vigente_hasta es nulo o mayor que vigente_desde.
 - Único por (empleado_id, vigente_desde).
-- Un empleado tiene como máximo un registro vigente (vigente_hasta nulo) y las vigencias no se traslapan (DM-16).
+- **Pendiente (fuera del alcance actual del prototipo):** un empleado tiene como máximo un registro vigente (vigente_hasta nulo) y las vigencias no se traslapan (DM-16).
 
 #### `almacenes`
 
@@ -319,6 +333,7 @@ Rutas de entrega.
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-006
 - **Registro inmutable:** no
+- **Uso en el prototipo:** La tabla tiene datos iniciales. **Pendiente (fuera del alcance actual del prototipo):** la gestión de rutas de entrega (RF-006).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -335,6 +350,7 @@ Zonas de entrega atendidas por una ruta.
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-006
 - **Registro inmutable:** no
+- **Uso en el prototipo:** La tabla tiene datos iniciales. **Pendiente (fuera del alcance actual del prototipo):** la gestión de zonas de entrega (RF-006).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -400,7 +416,7 @@ Líneas de una requisición.
 | `requisicion_id` | bigint | Sí | FK → requisiciones |  | Requisición de origen; nulo en órdenes manuales |
 | `departamento_id` | bigint | No | FK → departamentos |  | Departamento al que se imputa (DA-30) |
 | `fecha` | timestamptz | No |  |  | Fecha de creación |
-| `estado` | varchar(24) | No |  | BORRADOR, EMITIDA, PARCIALMENTE_RECIBIDA, RECIBIDA, CANCELADA | Estado (DA-17) |
+| `estado` | varchar(24) | No |  | BORRADOR, EMITIDA, ENVIADA, PARCIAL, PARCIALMENTE_RECIBIDA, RECIBIDA, CANCELADA | Estado (DA-17). El backend usa BORRADOR, EMITIDA, PARCIALMENTE_RECIBIDA, RECIBIDA y CANCELADA; ENVIADA y PARCIAL están definidos en el esquema, sin uso |
 | `total` | numeric(14,2) | No |  | >= 0 | Total con IVA; instantánea (DN-02) |
 | `creada_por_usuario_id` | bigint | No | FK → usuarios |  | Usuario que la crea |
 
@@ -439,7 +455,7 @@ Recepciones de bienes contra una orden de compra.
 | `orden_compra_id` | bigint | No | FK → ordenes_compra |  | Orden contra la que se recibe |
 | `almacen_id` | bigint | No | FK → almacenes |  | Almacén que recibe |
 | `fecha` | timestamptz | No |  |  | Fecha de recepción |
-| `estado` | varchar(24) | No |  | PENDIENTE_AUTORIZACION, CONFIRMADA | Pendiente si hay diferencia de precio (RN-C07) |
+| `estado` | varchar(24) | No |  | EN_REVISION, CONFIRMADA, RECIBIDA, RECHAZADA | EN_REVISION si hay diferencia de precio y espera autorización (RN-C07); CONFIRMADA al aplicarse. RECIBIDA y RECHAZADA están definidos en el esquema, sin uso |
 | `registrada_por_usuario_id` | bigint | No | FK → usuarios |  | Almacenista que la registra |
 
 #### `detalles_recepcion`
@@ -483,7 +499,7 @@ Devoluciones de mercancía al proveedor.
 | `registrada_por_usuario_id` | bigint | No | FK → usuarios |  | Usuario que la registra |
 
 **Restricciones de tabla:**
-- La suma devuelta por detalle_recepcion_id no excede su cantidad.
+- La suma devuelta por detalle_recepcion_id no excede su cantidad (regla de aplicación).
 
 #### `cuentas_por_pagar`
 
@@ -491,19 +507,21 @@ Cuentas por pagar generadas por cada recepción aceptada.
 
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-013, RN-C08
-- **Registro inmutable:** sí
+- **Registro inmutable:** sí, salvo la columna `estado`
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
 | `id` | bigint | No | PK |  | Identificador |
-| `recepcion_id` | bigint | No | FK → recepciones |  | Recepción de origen |
+| `recepcion_id` | bigint | No | FK → recepciones, UQ |  | Recepción de origen |
 | `monto` | numeric(14,2) | No |  | > 0 | Monto total con IVA |
 | `fecha_emision` | date | No |  |  | Fecha de emisión |
 | `fecha_vencimiento` | date | No |  | >= fecha_emision | Vencimiento según los días de crédito del proveedor |
+| `estado` | varchar(10) | No |  | PENDIENTE, PARCIAL, PAGADA | Estado de pago; se crea en PENDIENTE |
 
 **Restricciones de tabla:**
 - Única por recepcion_id: una cuenta por recepción.
-- El proveedor, el saldo y el estado se derivan (tabla 8.3).
+- El proveedor y el saldo se derivan (tabla 8.3); el estado se almacena.
+- **Pendiente (fuera del alcance actual del prototipo):** el cambio de estado a PARCIAL y PAGADA, porque el registro de pagos a proveedor (RF-013.1) no está implementado.
 
 #### `pagos_proveedor`
 
@@ -512,6 +530,7 @@ Pagos a proveedores (prioridad Could).
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-013.1
 - **Registro inmutable:** sí
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** el registro de pagos a proveedor (RF-013.1).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -524,7 +543,7 @@ Pagos a proveedores (prioridad Could).
 | `registrado_por_usuario_id` | bigint | No | FK → usuarios |  | Usuario que lo registra |
 
 **Restricciones de tabla:**
-- La suma de pagos no excede el monto de la cuenta, descontadas las devoluciones (CA-013.1-2).
+- **Pendiente (fuera del alcance actual del prototipo):** la suma de pagos no excede el monto de la cuenta, descontadas las devoluciones (CA-013.1-2). La tabla existe, pero el registro de pagos a proveedor no está implementado.
 
 ### 6.3 Inventario
 
@@ -549,7 +568,7 @@ Existencia por producto y almacén.
 **Restricciones de tabla:**
 - Única por (producto_id, almacen_id).
 - cantidad_reservada <= cantidad_fisica (RN-I04).
-- Se actualiza con bloqueo pesimista de fila (AD-13); resumen mantenido, ver DN-01.
+- Se actualiza con bloqueo pesimista de fila (AD-13) y control de versión (`version`); resumen mantenido, ver DN-01.
 
 #### `movimientos_inventario`
 
@@ -579,7 +598,8 @@ Movimientos de inventario inmutables (kardex).
 - Exactamente una de las cuatro claves de origen es no nula.
 - COMPRA y AJUSTE_POSITIVO son ENTRADA; VENTA, AJUSTE_NEGATIVO y DEVOLUCION_COMPRA son SALIDA.
 - El motivo coincide con el origen: COMPRA con recepción, VENTA con remisión, AJUSTE_* con ajuste y DEVOLUCION_COMPRA con devolución.
-- El saldo acumulado del kardex se calcula con una función de ventana.
+- La coherencia entre tipo, motivo y origen la aplica la capa de negocio.
+- El saldo acumulado del kardex lo calcula la capa de negocio al consultarlo.
 
 #### `conteos`
 
@@ -595,7 +615,7 @@ Conteos cíclicos.
 | `numero` | varchar(20) | No | UQ |  | Número consecutivo |
 | `almacen_id` | bigint | No | FK → almacenes |  | Almacén contado |
 | `fecha` | date | No |  |  | Fecha programada |
-| `clase_abc` | char(1) | Sí |  | A, B, C | Clase de productos que se cuenta |
+| `clase_abc` | varchar(1) | Sí |  | A, B, C | Clase de productos que se cuenta |
 | `estado` | varchar(10) | No |  | PROGRAMADO, CAPTURADO, CERRADO | Estado |
 | `usuario_id` | bigint | No | FK → usuarios |  | Responsable |
 
@@ -639,6 +659,7 @@ Ajustes de inventario pendientes o aplicados.
 | `detalle_conteo_id` | bigint | Sí | FK → detalles_conteo |  | Línea de conteo que lo origina |
 | `fecha` | timestamptz | No |  |  | Fecha de captura |
 | `solicitado_por_usuario_id` | bigint | No | FK → usuarios |  | Usuario que lo captura |
+| `autorizado_por_usuario_id` | bigint | Sí | FK → usuarios |  | Usuario que lo autoriza; la aplicación impide que sea quien lo capturó (RN-S11) |
 
 #### `alertas`
 
@@ -796,7 +817,7 @@ Facturas internas, sin validez fiscal.
 |---|---|---|---|---|---|
 | `id` | bigint | No | PK |  | Identificador |
 | `numero` | varchar(20) | No | UQ |  | Número consecutivo |
-| `remision_id` | bigint | No | FK → remisiones |  | Remisión que se factura |
+| `remision_id` | bigint | No | FK → remisiones, UQ |  | Remisión que se factura |
 | `fecha` | date | No |  |  | Fecha de emisión |
 | `fecha_vencimiento` | date | No |  | >= fecha | Emisión más plazo de crédito (RN-V11) |
 | `monto_base` | numeric(14,2) | No |  | >= 0 | Base sin IVA; instantánea (DN-03) |
@@ -834,6 +855,7 @@ Envíos de pedidos.
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-026, RN-V14
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** el seguimiento de envíos con el transportista simulado (RF-026).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -851,6 +873,7 @@ Fechas de cada cambio de estado de un envío.
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
 - **Requisitos y reglas:** RF-026, CA-026-2
 - **Registro inmutable:** sí
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** el seguimiento de envíos (RF-026, CA-026-2).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -866,6 +889,7 @@ Porcentaje de comisión de cada vendedor (prioridad Could).
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
 - **Requisitos y reglas:** RF-024.1, RN-V12
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** el cálculo de comisiones (RF-024.1).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -895,7 +919,7 @@ Plan de cuentas jerárquico.
 | `nombre` | varchar(150) | No |  |  | Nombre |
 | `tipo` | varchar(10) | No |  | ACTIVO, PASIVO, CAPITAL, INGRESOS, COSTOS, GASTOS | Tipo |
 | `naturaleza` | varchar(9) | No |  | DEUDORA, ACREEDORA | Naturaleza |
-| `nivel` | smallint | No |  | >= 1 | Nivel en la jerarquía |
+| `nivel` | int | No |  | >= 1 | Nivel en la jerarquía |
 | `cuenta_padre_id` | bigint | Sí | FK → cuentas_contables |  | Cuenta superior |
 | `acepta_movimientos` | boolean | No |  |  | Verdadero solo en cuentas de detalle (CA-028-2) |
 | `activa` | boolean | No |  |  | Baja lógica |
@@ -911,8 +935,8 @@ Periodos contables mensuales.
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
 | `id` | bigint | No | PK |  | Identificador |
-| `anio` | smallint | No |  |  | Año |
-| `mes` | smallint | No |  | 1 a 12 | Mes |
+| `anio` | int | No |  |  | Año |
+| `mes` | int | No |  | 1 a 12 | Mes |
 | `estado` | varchar(8) | No |  | ABIERTO, CERRADO | Estado |
 | `cerrado_por_usuario_id` | bigint | Sí | FK → usuarios |  | Usuario que cerró el periodo |
 | `fecha_cierre` | timestamptz | Sí |  |  | Fecha del cierre |
@@ -938,13 +962,13 @@ Encabezado de los asientos contables.
 | `origen_tipo` | varchar(24) | No |  | RECEPCION, DEVOLUCION_PROVEEDOR, PAGO_PROVEEDOR, REMISION, FACTURA, PAGO_CLIENTE, AJUSTE_INVENTARIO, NOMINA_APROBADA, NOMINA_PAGADA, MANUAL | Tipo del documento origen (RN-F04) |
 | `origen_id` | bigint | Sí |  |  | Identificador del documento origen (DN-08) |
 | `origen_numero` | varchar(30) | Sí |  |  | Número del documento origen |
-| `contraasiento_de_id` | bigint | Sí | FK → asientos_contables |  | Asiento que corrige (RN-F03) |
+| `contraasiento_de_id` | bigint | Sí | FK → asientos_contables, UQ |  | Asiento que corrige (RN-F03) |
 | `usuario_id` | bigint | No | FK → usuarios |  | Usuario que lo origina |
 
 **Restricciones de tabla:**
 - origen_id es nulo si y solo si origen_tipo es MANUAL.
 - contraasiento_de_id es único: un asiento se corrige una sola vez.
-- Se rechaza el asiento si su periodo está CERRADO (RN-F06).
+- Se rechaza el asiento si su periodo está CERRADO (RN-F06); lo valida la capa de negocio. **Pendiente (fuera del alcance actual del prototipo):** el disparador de respaldo en la base (DM-18).
 
 #### `partidas_asiento`
 
@@ -958,7 +982,7 @@ Partidas (cargos y abonos) de un asiento.
 |---|---|---|---|---|---|
 | `id` | bigint | No | PK |  | Identificador |
 | `asiento_id` | bigint | No | FK → asientos_contables |  | Asiento |
-| `linea` | smallint | No |  | >= 1 | Número de línea |
+| `linea` | int | No |  | >= 1 | Número de línea |
 | `cuenta_contable_id` | bigint | No | FK → cuentas_contables |  | Cuenta de detalle |
 | `debe` | numeric(14,2) | No |  | >= 0 | Cargo |
 | `haber` | numeric(14,2) | No |  | >= 0 | Abono |
@@ -966,8 +990,8 @@ Partidas (cargos y abonos) de un asiento.
 **Restricciones de tabla:**
 - Único por (asiento_id, linea).
 - Exactamente una de debe y haber es mayor que cero.
-- Por asiento, la suma de debe es igual a la suma de haber: restricción diferida al confirmar (RN-F01).
-- La cuenta debe aceptar movimientos.
+- Por asiento, la suma de debe es igual a la suma de haber (RN-F01); lo valida la capa de negocio antes de guardar. **Pendiente (fuera del alcance actual del prototipo):** la restricción diferida al confirmar (DM-09).
+- La cuenta debe estar activa y aceptar movimientos (regla de aplicación).
 
 #### `presupuestos`
 
@@ -976,14 +1000,15 @@ Presupuesto por departamento, cuenta y mes.
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-033, RN-F10, DA-30
 - **Registro inmutable:** no
+- **Uso en el prototipo:** Existe una consulta del presupuesto del mes por departamento, sin uso en los flujos. **Pendiente (fuera del alcance actual del prototipo):** la captura del presupuesto y el control presupuestario (RF-033).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
 | `id` | bigint | No | PK |  | Identificador |
 | `departamento_id` | bigint | No | FK → departamentos |  | Departamento |
 | `cuenta_contable_id` | bigint | No | FK → cuentas_contables |  | Cuenta presupuestada |
-| `anio` | smallint | No |  |  | Año |
-| `mes` | smallint | No |  | 1 a 12 | Mes |
+| `anio` | int | No |  |  | Año |
+| `mes` | int | No |  | 1 a 12 | Mes |
 | `monto` | numeric(14,2) | No |  | >= 0 | Monto presupuestado |
 
 **Restricciones de tabla:**
@@ -998,6 +1023,7 @@ Periodos de nómina.
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-036, RN-H05, RN-H09
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** el cálculo, la aprobación y el pago de la nómina (RF-036).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -1011,7 +1037,7 @@ Periodos de nómina.
 
 **Restricciones de tabla:**
 - Único por (fecha_inicio, fecha_fin).
-- La aprobación la registra la tabla autorizaciones, con aprobador distinto de quien calculó (RN-S11).
+- **Pendiente (fuera del alcance actual del prototipo):** la aprobación la registra la tabla autorizaciones, con aprobador distinto de quien calculó (RN-S11). Las tablas de nómina existen, pero el cálculo, la aprobación y el pago de la nómina no están implementados.
 
 #### `recibos_nomina`
 
@@ -1020,6 +1046,7 @@ Recibo de nómina por empleado y periodo.
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-036, RF-038, RN-H01 a RN-H04, RN-H08
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** el cálculo de la nómina (RF-036).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -1027,8 +1054,8 @@ Recibo de nómina por empleado y periodo.
 | `periodo_nomina_id` | bigint | No | FK → periodos_nomina |  | Periodo |
 | `empleado_id` | bigint | No | FK → empleados |  | Empleado |
 | `departamento_id` | bigint | No | FK → departamentos |  | Departamento vigente en el periodo (DN-05) |
-| `dias_periodo` | smallint | No |  | > 0 | Días del periodo (15 en el quincenal) |
-| `faltas` | smallint | No |  | >= 0 | Faltas injustificadas |
+| `dias_periodo` | int | No |  | > 0 | Días del periodo (15 en el quincenal) |
+| `faltas` | int | No |  | >= 0 | Faltas injustificadas |
 | `salario_diario` | numeric(14,2) | No |  | >= 0 | Salario mensual entre 30 (DN-05, RN-H01) |
 | `percepciones_brutas` | numeric(14,2) | No |  | >= 0 | Días del periodo por salario diario |
 | `descuento_faltas` | numeric(14,2) | No |  | >= 0 | Faltas por salario diario (RN-H02) |
@@ -1046,6 +1073,7 @@ Registro de asistencias y faltas.
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-037
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** el registro de asistencia (RF-037).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -1065,6 +1093,7 @@ Solicitudes y periodos de vacaciones.
 - **Origen:** Entidad agregada en el SRS 7.1
 - **Requisitos y reglas:** RF-037, RN-H07
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** la gestión de vacaciones (RF-037).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -1072,7 +1101,7 @@ Solicitudes y periodos de vacaciones.
 | `empleado_id` | bigint | No | FK → empleados |  | Empleado |
 | `fecha_inicio` | date | No |  |  | Inicio |
 | `fecha_fin` | date | No |  | >= fecha_inicio | Fin |
-| `dias` | smallint | No |  | > 0 | Días solicitados |
+| `dias` | int | No |  | > 0 | Días solicitados |
 | `estado` | varchar(10) | No |  | SOLICITADA, APROBADA, RECHAZADA | Estado |
 | `motivo` | varchar(300) | Sí |  |  | Motivo o comentario |
 | `registrada_por_usuario_id` | bigint | No | FK → usuarios |  | Usuario de RR. HH. |
@@ -1087,12 +1116,13 @@ Tabla configurable de días de vacaciones por antigüedad.
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
 - **Requisitos y reglas:** RF-037, RN-H07
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** la tabla configurable de vacaciones (RF-037, RN-H07).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
 | `id` | bigint | No | PK |  | Identificador |
-| `anios_antiguedad` | smallint | No | UQ | >= 1 | Años de antigüedad |
-| `dias` | smallint | No |  | > 0 | Días de vacaciones que corresponden |
+| `anios_antiguedad` | int | No | UQ | >= 1 | Años de antigüedad |
+| `dias` | int | No |  | > 0 | Días de vacaciones que corresponden |
 
 ### 6.7 Seguridad
 
@@ -1111,10 +1141,10 @@ Usuarios internos, de portal y del sistema.
 | `correo` | varchar(150) | No | UQ |  | Correo (recuperación de contraseña) |
 | `password_hash` | varchar(100) | No |  |  | Hash BCrypt (RN-S01) |
 | `tipo` | varchar(8) | No |  | INTERNO, CLIENTE, SISTEMA | Tipo de usuario |
-| `empleado_id` | bigint | Sí | FK → empleados |  | Empleado vinculado (usuarios internos) |
+| `empleado_id` | bigint | Sí | FK → empleados, UQ |  | Empleado vinculado (usuarios internos) |
 | `cliente_id` | bigint | Sí | FK → clientes |  | Cliente vinculado (usuarios del portal) |
 | `activo` | boolean | No |  |  | Baja lógica (RN-S09) |
-| `intentos_fallidos` | smallint | No |  | >= 0 | Intentos consecutivos fallidos (RN-S03) |
+| `intentos_fallidos` | int | No |  | >= 0 | Intentos consecutivos fallidos (RN-S03) |
 | `bloqueado_hasta` | timestamptz | Sí |  |  | Fin del bloqueo temporal |
 | `ultimo_acceso` | timestamptz | Sí |  |  | Último inicio de sesión exitoso |
 
@@ -1133,7 +1163,7 @@ Roles de usuario.
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
 | `id` | bigint | No | PK |  | Identificador |
-| `codigo` | varchar(20) | No | UQ |  | ADMIN, DIRECCION, COMPRAS, ALMACEN, VENTAS, FINANZAS, RRHH, AUDITOR, CLIENTE |
+| `codigo` | varchar(20) | No | UQ | ADMIN, DIRECCION, COMPRAS, LOGISTICA, ALMACEN, VENTAS, CONTABILIDAD, FINANZAS, RRHH, AUDITOR, CLIENTE | Código del rol. LOGISTICA y CONTABILIDAD se suman a los roles de la matriz 4.8.1 del SRS |
 | `nombre` | varchar(60) | No |  |  | Nombre del rol |
 | `descripcion` | varchar(200) | Sí |  |  | Descripción |
 
@@ -1203,7 +1233,7 @@ Tokens de renovación de sesión.
 | `emitido_en` | timestamptz | No |  |  | Fecha de emisión |
 | `vence_en` | timestamptz | No |  | > emitido_en | Vencimiento (7 días) |
 | `revocado_en` | timestamptz | Sí |  |  | Fecha de revocación |
-| `reemplazado_por_id` | bigint | Sí | FK → tokens_renovacion |  | Token que lo sustituyó en la rotación |
+| `reemplazado_por_id` | bigint | Sí | FK → tokens_renovacion |  | Token que lo sustituyó en la rotación. **Pendiente (fuera del alcance actual del prototipo):** la entidad no mapea esta columna; al rotar, el token anterior se revoca sin enlazarlo con el nuevo |
 
 #### `tokens_recuperacion`
 
@@ -1212,6 +1242,7 @@ Enlaces temporales de recuperación de contraseña.
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
 - **Requisitos y reglas:** RF-046.2, AD-25
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** la recuperación de contraseña por correo (RF-046.2).
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -1229,6 +1260,7 @@ Registro de solicitudes y autorizaciones de operaciones.
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
 - **Requisitos y reglas:** RF-044.1, RN-S11, SRS 4.8.3
 - **Registro inmutable:** no
+- **Uso en el prototipo:** **Pendiente (fuera del alcance actual del prototipo):** el registro de autorizaciones en esta tabla (DM-14). Las autorizaciones implementadas se guardan en el propio documento o en la bitácora.
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -1340,22 +1372,23 @@ Numeración consecutiva de documentos.
 | RN-M08 Identificador fiscal único | Restricción única sobre valores no nulos | `clientes`, `proveedores` |
 | RN-I02 Sin existencia negativa | `CHECK` | `existencias.cantidad_fisica` |
 | RN-I04 Reservada no excede la física | `CHECK` | `existencias` |
-| RN-I03 Movimientos inmutables | Privilegios de solo inserción | `movimientos_inventario` |
+| RN-I03 Movimientos inmutables | La aplicación solo inserta movimientos. **Pendiente (fuera del alcance actual del prototipo):** privilegios de solo inserción (sección 9) | `movimientos_inventario` |
 | RN-I07 Una alerta activa por producto y tipo | Índice único parcial | `alertas` |
-| RN-I10 Movimientos concurrentes serializados | Bloqueo pesimista de la fila de existencia | `existencias` |
-| RN-C03, RN-F05 Numeración consecutiva | Tabla `secuencias` con bloqueo y restricción única del número | `secuencias` y columnas `numero` |
+| RN-I10 Movimientos concurrentes serializados | Bloqueo pesimista de la fila de existencia y columna `version` (bloqueo optimista) | `existencias` |
+| RN-C03, RN-F05 Numeración consecutiva | Tabla `secuencias` con bloqueo pesimista de fila y restricción única del número | `secuencias` y columnas `numero` |
 | RN-C06 Recepción no excede lo pendiente | Regla de aplicación bajo bloqueo de la orden; la cantidad pendiente se deriva | `detalles_recepcion` |
-| RN-F01 Asiento balanceado | Restricción diferida a nivel de transacción | `partidas_asiento` |
+| RN-F01 Asiento balanceado | Validación de la aplicación antes de guardar y `CHECK` de debe o haber por partida. **Pendiente (fuera del alcance actual del prototipo):** restricción diferida a nivel de transacción (DM-09) | `partidas_asiento` |
 | RN-F03 Corrección con contraasiento | Clave foránea única | `asientos_contables.contraasiento_de_id` |
 | RN-F04 Referencia al documento origen | Tipo e identificador del origen; `origen_tipo` es obligatorio | `asientos_contables` |
-| RN-F06 Periodo cerrado no admite asientos | Regla de aplicación con disparador de respaldo (DM-18) | `periodos_contables` |
+| RN-F06 Periodo cerrado no admite asientos | Regla de aplicación. **Pendiente (fuera del alcance actual del prototipo):** disparador de respaldo (DM-18) | `periodos_contables` |
 | RN-V08 Una factura por remisión | Restricción única | `facturas.remision_id` |
-| RN-V10 Facturas y pagos no se editan | Privilegios de solo inserción | `facturas`, `pagos` |
-| RN-S06 Bitácora de solo escritura | Privilegios de solo inserción | `auditoria` |
+| RN-V10 Facturas y pagos no se editan | La aplicación no ofrece edición ni borrado. **Pendiente (fuera del alcance actual del prototipo):** privilegios de solo inserción (sección 9) | `facturas`, `pagos` |
+| RN-S06 Bitácora de solo escritura | La aplicación solo inserta registros. **Pendiente (fuera del alcance actual del prototipo):** privilegios de solo inserción (sección 9) | `auditoria` |
 | RN-S10 Vínculo del usuario | `CHECK` según el tipo | `usuarios` |
 | RN-S11 Quien captura no autoriza | `CHECK` | `autorizaciones` |
-| RN-M06 Salario protegido | Columna cifrada con pgcrypto | `historial_empleado.salario_mensual` |
-| RN-M09 Historial de puesto y salario | Vigencias sin traslape | `historial_empleado` |
+| RN-M06 Salario protegido | Columna `bytea` cifrada por la aplicación con AES-GCM (DM-11) | `historial_empleado.salario_mensual` |
+| RN-M09 Historial de puesto y salario | Restricción única (empleado_id, vigente_desde). **Pendiente (fuera del alcance actual del prototipo):** vigencias sin traslape con restricción de exclusión (DM-16) | `historial_empleado` |
+| RN-I06, RN-S11 Ajuste autorizado por otro usuario | Columna `autorizado_por_usuario_id`; la aplicación impide que autorice quien capturó | `ajustes_inventario` |
 
 ---
 
@@ -1398,12 +1431,11 @@ Decisiones tomadas para cumplir 3FN:
 | Estado de factura (EMITIDA, PARCIAL, PAGADA, VENCIDA) | Según el saldo y `fecha_vencimiento` | SRS 4.4.1 |
 | Cliente y orden de venta de una factura o un pago | Factura → remisión → orden de venta | RF-021 |
 | Saldo de cuenta por pagar | `monto` menos pagos menos devoluciones valoradas | RF-013, RF-011 |
-| Estado de cuenta por pagar | Según su saldo | RF-013.1 |
 | Proveedor de una cuenta por pagar | Recepción → orden de compra | RF-013 |
-| Cantidad pendiente de una línea de orden | `cantidad` menos las unidades de `detalles_recepcion` ACEPTADAS o EN_INSPECCION (DM-17) | RN-C06 |
+| Cantidad pendiente de una línea de orden | `cantidad` menos las unidades de `detalles_recepcion` ACEPTADAS (DM-17) | RN-C06 |
 | Diferencia de un conteo | `cantidad_contada` menos `cantidad_sistema` | RF-016 |
 | Existencia disponible | `cantidad_fisica` − `cantidad_reservada` | RF-014.2 |
-| Saldo acumulado del kardex | Función de ventana sobre `movimientos_inventario` | RF-014.1 |
+| Saldo acumulado del kardex | Cálculo de la capa de negocio sobre `movimientos_inventario` y `existencias` | RF-014.1 |
 | Margen de un producto | (`precio` − costo promedio) ÷ `precio` | RN-M04 |
 | Crédito disponible de un cliente | `limite_credito` − saldo de facturas − total de órdenes CONFIRMADAS sin facturar | RN-V06 |
 | Neto de un recibo | `percepciones_brutas` − `descuento_faltas` − `retencion` | RN-H04 |
@@ -1413,13 +1445,15 @@ Decisiones tomadas para cumplir 3FN:
 | Saldo de una cuenta contable | Suma de sus partidas | RF-030 |
 | Rotación y clasificación ABC | Cálculos de reporte sobre movimientos y existencias | RF-018 |
 
-Estas consultas se exponen mediante vistas de lectura (DM-20), que no cambian el modelo.
+En el prototipo estos valores se calculan con consultas en los servicios y repositorios. El estado de una cuenta por pagar no se deriva: se almacena en `cuentas_por_pagar.estado`. **Pendiente (fuera del alcance actual del prototipo):** exponer estas consultas mediante vistas de lectura (DM-20), que no cambian el modelo.
 
 ---
 
 ## 9. Seguridad de los datos
 
 ### 9.1 Roles de base de datos
+
+**Pendiente (fuera del alcance actual del prototipo):** las secciones 9.1 y 9.2. En el prototipo, Flyway y el backend usan el mismo usuario de base de datos, configurado por variables de entorno.
 
 | Rol | Uso | Permisos |
 |---|---|---|
@@ -1438,31 +1472,31 @@ Estas consultas se exponen mediante vistas de lectura (DM-20), que no cambian el
 
 | Dato | Protección |
 |---|---|
-| `historial_empleado.salario_mensual` | Cifrado con pgcrypto; la clave se inyecta como secreto (AD-29) |
+| `historial_empleado.salario_mensual` | Cifrado por la aplicación con AES-GCM; la clave se inyecta como secreto en `SALARIO_CIFRADO_KEY` (AD-29) |
 | `usuarios.password_hash` | Hash BCrypt; nunca la contraseña |
-| `tokens_renovacion.token_hash`, `tokens_recuperacion.token_hash` | Solo el hash |
+| `tokens_renovacion.token_hash`, `tokens_recuperacion.token_hash` | Solo el hash (SHA-256 en los tokens de renovación) |
 | `auditoria` | No guarda contraseñas ni tokens (RN-S08) |
 
 ---
 
 ## 10. Índices recomendados
 
-Esto es una guía para las migraciones, no un script.
+Esto es una guía para las migraciones, no un script. La columna "Estado" indica qué existe en la migración V1.
 
-| Tipo | Índices |
-|---|---|
-| Automáticos | Clave primaria y restricciones únicas de cada tabla |
-| Claves foráneas | Un índice por cada clave foránea de las tablas con volumen: `movimientos_inventario`, `partidas_asiento`, `detalles_*`, `pagos`, `auditoria` y las demás |
-| Consulta frecuente | `movimientos_inventario (producto_id, almacen_id, fecha)` para el kardex |
-| | `existencias (producto_id, almacen_id)` (única) |
-| | `ordenes_venta (cliente_id, estado)` y `facturas (fecha_vencimiento)` para crédito y antigüedad de saldos |
-| | `pagos (factura_id)` y `pagos_proveedor (cuenta_por_pagar_id)` para los saldos derivados |
-| | `partidas_asiento (cuenta_contable_id)` y `asientos_contables (periodo_contable_id, fecha)` para mayor y balance |
-| | `auditoria (tabla_origen, registro_id)` y `auditoria (usuario_id, fecha)` para la consulta del auditor |
-| | `productos (linea_producto_id)` y búsqueda por descripción |
-| | `notificaciones (usuario_id, estado)` para los avisos de la aplicación |
-| Parciales | `alertas (producto_id, tipo)` único donde `estado = 'ACTIVA'` |
-| | `historial_empleado (empleado_id)` único donde `vigente_hasta` es nulo |
+| Tipo | Índices | Estado |
+|---|---|---|
+| Automáticos | Clave primaria y restricciones únicas de cada tabla | Implementado |
+| Claves foráneas | Un índice por cada clave foránea de las tablas con volumen: `movimientos_inventario`, `partidas_asiento`, `detalles_*`, `pagos`, `auditoria` y las demás | Pendiente (fuera del alcance actual del prototipo) |
+| Consulta frecuente | `movimientos_inventario (producto_id, almacen_id, fecha)` para el kardex | Pendiente (fuera del alcance actual del prototipo) |
+| | `existencias (producto_id, almacen_id)` (única) | Implementado (restricción única `uk_existencias`) |
+| | `ordenes_venta (cliente_id, estado)` y `facturas (fecha_vencimiento)` para crédito y antigüedad de saldos | Pendiente (fuera del alcance actual del prototipo) |
+| | `pagos (factura_id)` y `pagos_proveedor (cuenta_por_pagar_id)` para los saldos derivados | Pendiente (fuera del alcance actual del prototipo) |
+| | `partidas_asiento (cuenta_contable_id)` y `asientos_contables (periodo_contable_id, fecha)` para mayor y balance | Pendiente (fuera del alcance actual del prototipo) |
+| | `auditoria (tabla_origen, registro_id)` y `auditoria (usuario_id, fecha)` para la consulta del auditor | Pendiente (fuera del alcance actual del prototipo) |
+| | `productos (linea_producto_id)` y búsqueda por descripción | Pendiente (fuera del alcance actual del prototipo) |
+| | `notificaciones (usuario_id, estado)` para los avisos de la aplicación | Pendiente (fuera del alcance actual del prototipo) |
+| Parciales | `alertas (producto_id, tipo)` único donde `estado = 'ACTIVA'` | Implementado (`ux_alertas_parcial`) |
+| | `historial_empleado (empleado_id)` único donde `vigente_hasta` es nulo | Pendiente (fuera del alcance actual del prototipo) |
 
 ---
 
@@ -1491,7 +1525,7 @@ El SRS 7.1 listó las entidades principales. Este modelo agrega nueve tablas par
 | `empleados`: puesto, departamento, salario | Pasan a `historial_empleado` (vigencia) |
 | `facturas`: orden de venta, estado | Se derivan (tabla 8.3) |
 | `pagos`: cliente | Se deriva de la factura |
-| `cuentas_por_pagar`: proveedor, saldo, estado | Se derivan (tabla 8.3) |
+| `cuentas_por_pagar`: proveedor, saldo, estado | El proveedor y el saldo se derivan (tabla 8.3); el estado se almacena |
 | `envios`: fechas de estado | Pasan a `historial_estados_envio` |
 | `recibos_nomina`: percepciones, neto | Se guardan percepciones brutas y descuentos; las percepciones netas y el neto se derivan |
 | `asientos_contables`: cuenta, debe, haber | Pasan a `partidas_asiento` (DA-26) |
@@ -1516,3 +1550,60 @@ Los diagramas de clases (`diagrams/plantuml/clases/`) usan los nombres de la col
 | Núcleo compartido | Notificacion → `notificaciones`; ParametroConfiguracion → `parametros_configuracion`; Secuencia → `secuencias` |
 
 Las tablas intermedias `usuarios_roles` y `roles_permisos` se representan como asociaciones muchos a muchos en el diagrama de clases.
+
+---
+
+## 12. Migraciones y datos iniciales
+
+El esquema lo crea y versiona Flyway al arrancar el backend (`spring.flyway`, ubicación `classpath:db/migration`). Las migraciones están en `backend/src/main/resources/db/migration` y son la referencia de lo implementado.
+
+| Migración | Contenido |
+|---|---|
+| `V1__schema.sql` | Esquema completo: 59 tablas, 413 columnas, 105 claves foráneas, restricciones `CHECK` y `UNIQUE`, e índice único parcial `ux_alertas_parcial` |
+| `V2__seed.sql` | Datos iniciales: departamentos, roles, permisos, usuarios internos de demostración con sus empleados y roles, almacenes, rutas y zonas de entrega, líneas de producto, proveedores, clientes, productos con existencias, ajustes y movimientos de inventario iniciales, catálogo base de cuentas, periodo contable 2026-11, secuencias y parámetros |
+| `V3__roles_demo.sql` | Asigna el rol COMPRAS a un usuario de demostración |
+| `V4__usuarios_demo.sql` | Agrega dos usuarios de demostración con sus empleados, con los roles DIRECCION y RRHH |
+| `V5__parametros_inventario.sql` | Parámetros de inventario para autorización de ajustes, obsolescencia y frecuencia de conteos |
+| `V6__sincroniza_secuencias_inventario.sql` | Ajusta las secuencias AJUSTE y CONTEO al mayor número ya registrado |
+| `V7__contabilidad_base.sql` | Completa el catálogo de cuentas (2103, 2104, 3102, 3103, 5102, 6101) y abre los periodos 2026-12 a 2027-12 |
+| `V8__corrige_nombres_catalogo_contable.sql` | Corrige los nombres de las cuentas 2103, 2104 y 6101 |
+
+### 12.1 Datos de referencia que dependen del modelo
+
+**Roles** (`roles.codigo`): ADMIN, DIRECCION, COMPRAS, LOGISTICA, ALMACEN, VENTAS, CONTABILIDAD, FINANZAS, RRHH, AUDITOR y CLIENTE.
+
+**Secuencias** (`secuencias`, DM-12):
+
+| `tipo_documento` | `prefijo` |
+|---|---|
+| REQUISICION | REQ |
+| ORDEN_COMPRA | OC |
+| RECEPCION | REC |
+| COTIZACION | COT |
+| ORDEN_VENTA | OV |
+| REMISION | REM |
+| FACTURA | FAC |
+| ASIENTO_CONTABLE | AST |
+| CONTEO | CNT |
+| AJUSTE | AJT |
+
+**Catálogo de cuentas** (`cuentas_contables`, nivel 1, todas aceptan movimientos): 1101 Bancos y caja, 1102 Clientes, 1103 Inventarios, 1104 IVA acreditable, 2101 Proveedores, 2102 IVA trasladado, 2103 Sueldos por pagar, 2104 Retenciones por pagar, 3101 Capital Social, 3102 Resultados de ejercicios anteriores, 3103 Resultado del ejercicio, 4101 Ventas, 5101 Costo de ventas, 5102 Mermas y ajustes de inventario, 6101 Sueldos y salarios y 6102 Gastos operativos.
+
+**Periodos contables:** 2026-11 a 2027-12, todos en estado ABIERTO.
+
+**Parámetros** (`parametros_configuracion`):
+
+| Ámbito | Clave | Valor |
+|---|---|---|
+| INVENTARIO | UMBRAL_STOCK_BAJO_GLOBAL | 10 |
+| INVENTARIO | STOCK_MINIMO_DEFAULT | 5 |
+| INVENTARIO | CANTIDAD_REORDEN_DEFAULT | 20 |
+| INVENTARIO | PERMITIR_STOCK_NEGATIVO | false |
+| INVENTARIO | MONTO_AUTORIZACION_AJUSTE | 5000 |
+| INVENTARIO | DIAS_OBSOLESCENCIA | 180 |
+| INVENTARIO | FRECUENCIA_CONTEO_A_DIAS | 30 |
+| INVENTARIO | FRECUENCIA_CONTEO_B_DIAS | 90 |
+| INVENTARIO | FRECUENCIA_CONTEO_C_DIAS | 180 |
+| COMPRAS | TOLERANCIA_RECEPCION | 0 |
+| VENTAS | DIAS_VIGENCIA_COTIZACION | 15 |
+| VENTAS | DESCUENTO_MAX_EJECUTIVO | 5 |
