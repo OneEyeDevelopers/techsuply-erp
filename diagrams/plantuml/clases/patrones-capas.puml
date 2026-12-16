@@ -4,44 +4,74 @@ hide circle
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 left to right direction
+set separator none
 
 package "Capa 2: Servicios REST (compras/rest) — Controlador" {
   class OrdenCompraController <<Controller>> {
+    + listar(...) : ResultadoPaginado<OrdenCompraRespuesta>
     + crear(input : OrdenCompraInputDto) : OrdenCompraRespuesta
+    + obtener(id : Long) : OrdenCompraRespuesta
+    + actualizar(id : Long, input : OrdenCompraInputDto) : OrdenCompraRespuesta
     + emitir(id : Long) : OrdenCompraRespuesta
+    + cancelar(id : Long) : OrdenCompraRespuesta
+    + pdf(id : Long) : byte[]
     + recibir(id : Long, input : RecepcionInputDto) : RecepcionRespuesta
+    + listarRecepciones(id : Long) : List<RecepcionRespuesta>
+  }
+  class RecepcionController <<Controller>> {
+    + autorizar(id : Long) : RecepcionRespuesta
+  }
+}
+package "Contrato público (compras/api) — Fachada y DTO" {
+  interface ComprasApi <<Fachada>> {
+    + crearDesdeRequisicion(requisicionId : Long) : OrdenCompra
+    + emitir(id : Long) : OrdenCompra
+    + consultarRecepcion(recepcionId : Long) : RecepcionContableDto
+    + consultarDevolucion(devolucionId : Long) : DevolucionContableDto
+    + consultarOrden(ordenId : Long) : OrdenContableDto
   }
   class OrdenCompraInputDto <<DTO>>
   class OrdenCompraRespuesta <<DTO>>
   class RecepcionInputDto <<DTO>>
   class RecepcionRespuesta <<DTO>>
-  class OrdenCompraMapper <<Mapper>>
 }
 package "Capa 3: Lógica de negocio (compras/negocio) — Modelo" {
   class OrdenCompraService <<Service>> {
     + crear(input : OrdenCompraInputDto) : OrdenCompraRespuesta
+    + actualizarBorrador(id : Long, input : OrdenCompraInputDto) : OrdenCompraRespuesta
     + crearDesdeRequisicion(requisicionId : Long) : OrdenCompra
     + emitir(id : Long) : OrdenCompra
+    + cancelar(id : Long) : OrdenCompraRespuesta
     + recibir(ordenId : Long, input : RecepcionInputDto) : RecepcionRespuesta
+    + autorizarRecepcion(id : Long) : RecepcionRespuesta
   }
-  class ReglasOrdenCompra
+  class ReglasOrdenCompra <<Component>>
+  class OrdenCompraMapper <<Mapper>>
 }
 package "Capa 4: Acceso a datos (compras/datos) — DAO/Repository" {
   interface OrdenCompraRepository <<Repository>> {
     + findById(id : Long) : Optional<OrdenCompra>
-    + findAll(pageable : Pageable) : Page<OrdenCompra>
+    + findAll(spec : Specification, pageable : Pageable) : Page<OrdenCompra>
   }
+  interface RequisicionRepository <<Repository>>
   interface RecepcionRepository <<Repository>>
   interface CuentaPorPagarRepository <<Repository>>
+  interface DevolucionProveedorRepository <<Repository>>
 }
-class "ProductoRepository\nProveedorRepository\nAlmacenRepository" as RepMaestra <<maestra/datos>>
-class "ExistenciaRepository\nMovimientoInventarioRepository" as RepInventario <<inventario/datos>>
 package "Modelo de dominio (compras/dominio)" {
   class OrdenCompra
   class DetalleOC
 }
-package "Contrato público (compras/api)" {
-  interface ComprasApi <<Fachada>>
+package "Fachadas de otros módulos" {
+  interface GestionMaestraApi <<maestra/api>>
+  interface InventarioApi <<inventario/api>>
+}
+package "Núcleo compartido y componentes" {
+  class GeneradorSecuenciasService <<comun/tipos>>
+  class UsuarioActualService <<comun/seguridad>>
+  class PublicadorEventos <<comun/eventos>>
+  class ServicioNotificaciones <<componentes/notificaciones>>
+  interface GeneradorPdf <<componentes/reporteria>>
 }
 package "Capa 5: Persistencia" {
   class "ordenes_compra\ndetalles_oc" as TablasOC <<tablas>>
@@ -52,20 +82,34 @@ OrdenCompraController --> OrdenCompraRespuesta
 OrdenCompraController --> RecepcionInputDto
 OrdenCompraController --> RecepcionRespuesta
 OrdenCompraController --> OrdenCompraService
+RecepcionController --> OrdenCompraService
+ComprasApi <|.. OrdenCompraService
 OrdenCompraService --> OrdenCompraMapper
+OrdenCompraService --> ReglasOrdenCompra
 OrdenCompraService --> OrdenCompraRepository
+OrdenCompraService --> RequisicionRepository
 OrdenCompraService --> RecepcionRepository
 OrdenCompraService --> CuentaPorPagarRepository
-OrdenCompraService --> RepMaestra
-OrdenCompraService --> RepInventario
-OrdenCompraService --> ReglasOrdenCompra
+OrdenCompraService --> DevolucionProveedorRepository
+OrdenCompraService --> GestionMaestraApi : proveedor, productos,\nhistórico de precios
+OrdenCompraService --> InventarioApi : entrada de existencias
+OrdenCompraService --> GeneradorSecuenciasService : folio OC
+OrdenCompraService --> UsuarioActualService
+OrdenCompraService --> PublicadorEventos
+OrdenCompraService --> ServicioNotificaciones : correo al proveedor
+OrdenCompraService --> GeneradorPdf : PDF de la orden
+OrdenCompraMapper --> GestionMaestraApi
 OrdenCompraRepository ..> OrdenCompra
 OrdenCompra "1" *-- "1..*" DetalleOC
 OrdenCompraRepository ..> TablasOC : JPA / Hibernate
-ComprasApi <|.. OrdenCompraService
 
 note bottom of OrdenCompraController
-  Controlador: valida (@Valid) y delega en el servicio.
-  No accede a repositorios.
+  Controlador: valida (@Valid), autoriza por rol (@PreAuthorize)
+  y delega en el servicio. No accede a repositorios ni a
+  entidades (reglas AR-01 y AR-08 de ArquitecturaTest).
+end note
+note bottom of OrdenCompraService
+  Accede a otros módulos solo por sus fachadas *Api
+  (regla AR-04, verificada para maestra, compras e inventario).
 end note
 @enduml

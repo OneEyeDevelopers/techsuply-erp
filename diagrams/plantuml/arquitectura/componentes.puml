@@ -14,58 +14,68 @@ package "backend/ (Spring Boot — monolito modular)" as BE {
     component "Ventas" as VEN
     package "Contabilidad" as CONG {
       component "Contabilidad\n(núcleo contable)" as CON
-      component "Nómina y RR. HH.\n(submódulo)" as NOM
+      component "Nómina y RR. HH.\n(submódulo, solo dominio)\n<<pendiente>>" as NOM #D9D9D9
     }
     component "Reportería" as REP
     component "Seguridad" as SEG
   }
 
-  package "Componentes reutilizables" as CMP {
+  package "Componentes reutilizables (componentes/)" as CMP {
     component "Autenticación" as AUT
     component "Búsqueda avanzada" as BUS
-    component "Generador de reportes" as GEN
+    component "Generador de reportes\n(puerto GeneradorPdf)" as GEN
     component "Auditoría" as AUD
     component "Notificaciones" as NOT
     component "Validación" as VAL
     component "CRUD" as CRUD
   }
 
-  package "Núcleo compartido" as COMUN {
-    component "Contratos de eventos\nde dominio" as EVT
-    component "Excepciones, configuración\ny tipos comunes" as CFG
+  package "Núcleo compartido (comun/)" as COMUN {
+    component "Eventos de dominio\ny PublicadorEventos" as EVT
+    component "Excepciones, configuración,\nusuario actual, secuencias\ny parámetros" as CFG
   }
 
   package "Integración (integracion/eventos)" as INT {
     component "Escuchas de eventos" as ESC
   }
 
-  package "Puertos y adaptadores" as ADP {
-    component "TransportistaGateway\n<<simulado>>" as TRA
-    component "NotificadorEmail" as NEM
+  package "Adaptadores" as ADP {
+    component "TransportistaGateway\n(ventas/integracion)\n<<simulado>> <<pendiente>>" as TRA #D9D9D9
+    component "NotificadorEmail\n<<simulado>>" as NEM
     component "NotificadorSms\n<<simulado>>" as NSM
     component "NotificadorApp" as NAP
-    component "GeneradorPdf\n(GeneradorPdfHtml en reporteria)" as PDF
+    component "GeneradorPdfHtml\n(reporteria/integracion)" as PDF
   }
 }
 
-database "PostgreSQL\n(database/ — scripts SQL)" as DB
+database "PostgreSQL 16\n(esquema por migraciones Flyway V1 a V8)" as DB
 
-' Dependencias entre módulos (entidades y repositorios)
-COM --> MAE
-COM --> INV : existencias y movimientos
-COM --> SEG
-INV --> MAE
-VEN --> MAE
-VEN --> SEG
-CON --> MAE
-CON --> SEG
-NOM --> MAE
-NOM --> SEG
-SEG --> MAE
+' Dependencias entre módulos: por fachada *Api
+COM --> MAE : api
+COM --> INV : api (entradas y devoluciones)
+INV --> MAE : api
+VEN --> MAE : api y dominio
+VEN --> INV : api (reserva, costo y salida)
+REP --> INV : api
+
+' Dependencias entre módulos: por entidades (dominio)
+VEN --> SEG : dominio
+CON --> MAE : dominio
+CON --> SEG : dominio
+NOM --> MAE : dominio
+NOM --> SEG : dominio
+SEG --> MAE : dominio
 
 ' Eventos
-CON ..> EVT : EventoContable
+COM ..> EVT : publica
+INV ..> EVT : publica
+VEN ..> EVT : publica
+CON ..> EVT : publica
 ESC ..> EVT : escuchan
+ESC --> COM : api y repositorio de requisiciones
+ESC --> INV : api
+ESC --> VEN : api (factura automática)
+ESC --> CON : api (asientos automáticos)
 ESC --> NOT
 
 ' Componentes reutilizables
@@ -73,24 +83,50 @@ MAE --> CRUD
 MAE --> VAL
 MAE --> AUD
 MAE --> BUS
+COM --> AUD
 COM --> BUS
+COM --> NOT
+COM --> GEN : PDF de la orden
+INV --> AUD
+INV --> BUS
+INV --> GEN : etiquetas
+VEN --> AUD
+VEN --> BUS
+VEN --> VAL
+CON --> AUD
+CON --> BUS
+CON --> VAL
+REP --> GEN
+REP --> VAL
 SEG --> AUT : adaptador UsuarioSesionPort
 SEG --> AUD : adaptador RegistroAuditoriaPort
 SEG --> NOT : adaptador NotificacionPort
-REP --> GEN
+SEG --> BUS
 
 ' Adaptadores
-VEN --> TRA
+VEN ..> TRA
+NOT --> NEM
 NOT --> NSM
 NOT --> NAP
-GEN --> PDF
+GEN <|.. PDF
 
 ' Persistencia
 MOD --> DB : JPA / Hibernate
+REP --> DB : SQL nativo sobre tablas\nde otros módulos
 
 note right of MOD
-  Las dependencias entre módulos son acíclicas.
-  Solo ComprasApi tiene implementación; los módulos
-  usan directamente entidades y repositorios ajenos.
+  Las dependencias entre módulos son acíclicas (AR-05).
+  Gestión Maestra, Compras e Inventario cruzan módulos
+  solo por fachadas *Api (AR-04). Ventas, Contabilidad,
+  Nómina y Seguridad usan además entidades de los paquetes
+  dominio de Gestión Maestra y Seguridad.
+  Fachadas implementadas: GestionMaestraApi, ComprasApi,
+  InventarioApi, VentasApi y ContabilidadApi.
 end note
+
+legend right
+  |= Notación |= Significado |
+  | <<simulado>> | Adaptador que simula la integración externa |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
 @enduml

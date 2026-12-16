@@ -8,33 +8,36 @@ skinparam rectangle {
 skinparam defaultTextAlignment center
 
 rectangle "1. Presentación\n(clientes de la API)" as L1 #E8F1FB {
+  rectangle "Aplicación web Angular\n(frontend/, ng serve con proxy /api)" as WEB
   rectangle "Swagger UI\n(springdoc, /swagger-ui.html)" as SWG
+  rectangle "Portal de clientes\n<<pendiente>>" as POR #D9D9D9
 }
 
 rectangle "2. Servicios REST\n(backend/ — rest)" as L2 #EAF6EA {
-  rectangle "Controladores por módulo\n(/api/v1: Gestión Maestra y Compras)" as CTRL
-  rectangle "Seguridad HTTP\n(filtro JWT, autenticación obligatoria)" as SEC
-  rectangle "DTO, mapeadores y validación\nde entrada" as DTO
-  rectangle "Manejo uniforme de errores\ny contrato OpenAPI 3" as ERR
+  rectangle "Controladores por módulo (/api/v1)\nGestión Maestra, Compras, Inventario, Ventas,\nContabilidad, Reportería, Seguridad" as CTRL
+  rectangle "Seguridad HTTP\n(filtro JWT, @PreAuthorize por rol, CORS)" as SEC
+  rectangle "DTO (paquetes api) y\nvalidación de entrada (@Valid)" as DTO
+  rectangle "Manejo uniforme de errores\n(GlobalExceptionHandler) y OpenAPI 3" as ERR
 }
 
 rectangle "3. Lógica de negocio\n(backend/ — negocio)" as L3 #FFF6DD {
-  rectangle "Servicios de módulo\n(Gestión Maestra, Compras)" as SRV
-  rectangle "Reglas, fábricas y estrategias" as REG
-  rectangle "Eventos de dominio\n(publicadores y escuchas)" as EVT
+  rectangle "Servicios de módulo\ny fachadas *Api" as SRV
+  rectangle "Eventos de dominio\n(PublicadorEventos y escuchas\nen integracion/eventos)" as EVT
   rectangle "Componentes reutilizables\n(Autenticación, Búsqueda avanzada,\nGenerador de reportes, Auditoría,\nNotificaciones, Validación, CRUD)" as CMP
-  rectangle "Puertos y adaptadores\n(TransportistaGateway, NotificadorEmail,\nNotificadorSms, NotificadorApp, GeneradorPdf)" as ADP
+  rectangle "Puertos y adaptadores\n(NotificadorEmail, NotificadorSms,\nNotificadorApp, GeneradorPdf,\npuertos de Seguridad)" as ADP
+  rectangle "Fábricas, estrategias y\nTransportistaGateway\n<<pendiente>>" as REG #D9D9D9
 }
 
 rectangle "4. Acceso a datos\n(backend/ — datos)" as L4 #F8E8F3 {
   rectangle "Repositorios Spring Data JPA\n(DAO/Repository)" as REPO
   rectangle "Especificaciones de consulta\ny paginación" as SPEC
-  rectangle "Transacciones y bloqueos\n(@Transactional, bloqueo optimista\n@Version en existencias)" as TX
+  rectangle "Consultas SQL nativas\nde Reportería" as SQL
+  rectangle "Transacciones y bloqueos\n(@Transactional, @Version en existencias,\nbloqueo pesimista en existencias y secuencias)" as TX
 }
 
-rectangle "5. Persistencia\n(database/ — PostgreSQL)" as L5 #EDEDED {
+rectangle "5. Persistencia\n(PostgreSQL 16)" as L5 #EDEDED {
   rectangle "Esquema relacional normalizado (3FN)\nclaves foráneas y restricciones" as ESQ
-  rectangle "Scripts SQL\n(database_creation.sql y seeder.sql)" as MIG
+  rectangle "Migraciones Flyway V1 a V8\n(backend/src/main/resources/db/migration)\nHibernate valida el esquema" as MIG
 }
 
 L1 -down-> L2 : HTTP · JSON · JWT
@@ -47,4 +50,9 @@ note right of L3
   api, rest, negocio, datos y dominio
   (corte vertical).
 end note
+
+legend right
+  |= Notación |= Significado |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
 @enduml
