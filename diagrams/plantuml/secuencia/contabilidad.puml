@@ -1,105 +1,111 @@
 @startuml contabilidad
-title Vista de procesos — Contabilidad: asientos automáticos, periodos y nómina
+title Diagrama de secuencia — Contabilidad: asientos automáticos y manuales, consultas y periodos
 skinparam shadowing false
 skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
 autonumber
 
-actor "Finanzas" as FI
-actor "Dirección" as DI
-actor "RR. HH." as RH
-participant "Angular\n(Presentación)" as UI
-participant "Módulo operativo\n(Compras, Inventario o Ventas)" as OP
-participant "Contabilidad\n(Servicios REST)" as CR
-participant "Contabilidad\n(Lógica de negocio)" as CN
-participant "FabricaAsientos\ny ReglaContable" as FAB
-participant "Nómina y RR. HH.\n(submódulo)" as NOM
-participant "Auditoría" as AUD
+actor "Finanzas\n(ADMIN o FINANZAS)" as FI
+actor "Dirección\n(ADMIN o DIRECCION)" as DI
+participant ":Servicio operativo\n(Compras, Inventario o Ventas)" as OP
+participant ":PublicadorEventos" as PUB
+participant ":EscuchaContabilidad" as ECON
+participant ":AsientoController\n:PeriodoController\n:ContabilidadConsultaController" as CR
+participant ":AsientoService\n(ContabilidadApi)" as AS
+participant ":PeriodoService" as PS
+participant ":GeneradorSecuenciasService" as SEC
+participant ":ServicioAuditoria" as AUD
 database "PostgreSQL" as DB
 
+note over FI, CR
+  Las validaciones de AsientoService y PeriodoService usan ValidadorNegocio
+  (ExcepcionValidacion), que no tiene manejador propio y hoy responde 500;
+  la operación completa se revierte.
+end note
+
 == 1. Asiento automático desde un evento operativo (RF-029) ==
-OP -> CN : <<evento síncrono>> evento operativo\n(por ejemplo FacturaEmitida)
-CN -> FAB : crear(evento)
-FAB -> FAB : elegir la ReglaContable del evento (tabla 4.5.2)
-FAB --> CN : asiento con sus partidas
-CN -> DB : consultar el periodo de la fecha
-alt periodo CERRADO (RN-F06)
-  CN --> OP : error: se revierte toda la operación origen
-else periodo ABIERTO
-  CN -> CN : verificar suma de debe = suma de haber (RN-F01)
-  alt asiento desbalanceado
-    CN --> OP : error: se revierte toda la operación origen
-  else asiento balanceado
-    CN -> DB : numerar con la tabla de secuencias (bloqueo, RN-F05)
-    CN -> DB : INSERT asiento y partidas con la referencia al origen (RN-F04)
-    AUD -> DB : registrar en la bitácora (misma transacción)
-    CN --> OP : asiento registrado (RN-F02)
+OP -> PUB : publicar(evento)\n(RecepcionConfirmada, DevolucionRegistrada, AjusteAutorizado,\nRemisionEmitida, FacturaEmitida o PagoRegistrado)
+PUB -> ECON : contabilizar...(evento)  [misma transacción]
+ECON -> OP : consultar el documento por su fachada *Api\n(base, IVA, total o costo)
+ECON -> ECON : armar las partidas según el evento
+note right of ECON
+  Recepción: 1103 y 1104 / 2101    Devolución: 2101 / 1103 y 1104
+  Remisión: 5101 / 1103            Factura: 1102 / 4101 y 2102
+  Pago: 1101 / 1102                Ajuste: 1103 ↔ 5102 según el signo
+end note
+ECON -> AS : registrarAsiento(origenTipo, origenId, origenNumero,\nfecha, descripción, usuario, partidas)
+alt ya existe un asiento para ese origen
+  AS --> ECON : el asiento existente (idempotente)
+else
+  AS -> DB : SELECT periodo del mes de la fecha
+  alt sin periodo, periodo CERRADO, cuenta inactiva o no de detalle,\nmenos de dos partidas o debe ≠ haber
+    AS --> ECON : ExcepcionValidacion
+    ECON --> OP : se revierte toda la operación origen (RN-F02)
+  else válido
+    AS -> SEC : generarFolio("ASIENTO_CONTABLE", "AST")
+    SEC --> AS : AST-000001
+    AS -> DB : INSERT asiento y partidas con la referencia al origen (RN-F04)
+    AS -> AUD : registrar(asiento, CREAR)
+    AS --> ECON : AsientoDto
   end
 end
 
-== 2. Asiento manual (RF-029.1) ==
-FI -> UI : capturar asiento manual
-UI -> CR : POST /api/v1/asientos-manuales
-CR -> CN : registrar(asiento, usuario)
-CN -> CN : validar rol de Finanzas (RN-F13),\ndescripción obligatoria, balance y periodo abierto
-alt validación correcta
-  CN -> DB : INSERT asiento (origen MANUAL) y partidas
-  CR --> UI : 201
-else validación fallida
-  CR --> UI : 422 con detalle por campo
+== 2. Asiento manual y contraasiento (ADMIN o FINANZAS, RF-029.1) ==
+FI -> CR : POST /api/v1/contabilidad/asientos\n(fecha, descripción, partidas)
+CR -> AS : registrarAsientoManual(input, usuarioId)
+AS -> AS : registrarAsiento("MANUAL", sin origen, ...)\nmismas validaciones que el punto 1
+CR --> FI : 201 Created
+FI -> CR : POST /api/v1/contabilidad/asientos/{id}/contraasiento (motivo)
+CR -> AS : generarContraasiento(id, motivo, usuarioId)
+alt el asiento no es un contraasiento, no tiene uno ya\ny su periodo está abierto
+  AS -> DB : INSERT asiento con cargos y abonos invertidos
+  AS -> AUD : registrar(contraasiento, CREAR)
+  CR --> FI : 201 Created
+else
+  CR --> FI : 500 (ExcepcionValidacion)
 end
 
-== 3. Consulta de mayor, balance y estados (RF-030 a RF-032, RF-034) ==
-FI -> UI : consultar mayor, balance de prueba o estados financieros
-UI -> CR : GET /api/v1/contabilidad/balance-prueba?periodo=
-CR -> CN : consultar(periodo)
-CN -> DB : agregar partidas por cuenta (SQL)
-DB --> CN : saldos
-CN --> CR : balance de prueba (debe = haber)
-CR --> UI : 200 y exportación a PDF o CSV
-FI -> UI : seguir un asiento hasta su documento origen
-UI -> CR : GET /api/v1/asientos/{id}
-CR --> UI : asiento con tipo, número e identificador del origen
+== 3. Consultas (ADMIN, CONTABILIDAD, FINANZAS, DIRECCION o AUDITOR) ==
+FI -> CR : GET /api/v1/contabilidad/asientos (filtros, paginado)\nGET /asientos/{id} · GET /asientos/por-origen?origenTipo&origenId
+CR --> FI : 200 asientos con el documento origen
+FI -> CR : GET /mayor-general?cuentaId · /balance-prueba\n/estado-resultados · /balance-general · /flujo-caja
+CR -> DB : ConsultaContableService y EstadosFinancierosService:\nsaldos agregados por cuenta
+CR --> FI : 200 OK
+note right of CR
+  La exportación a PDF o CSV se hace desde Reportería:
+  GET /api/v1/reportes/{clave}/exportar?formato=
+end note
 
 == 4. Cierre y reapertura de periodo (RF-029.2) ==
-FI -> UI : cerrar periodo
-UI -> CR : POST /api/v1/periodos/{id}/cierre
-CR -> CN : cerrar(periodo, usuario)
-CN -> DB : UPDATE periodo (CERRADO)
-CN -> AUD : <<evento síncrono>> CIERRE_PERIODO
-CR --> UI : 200
-FI -> UI : solicitar reapertura con motivo
-UI -> CR : POST /api/v1/periodos/{id}/reapertura
-CR -> CN : solicitarReapertura(periodo, motivo)
-CN -> DB : INSERT autorización PENDIENTE
-DI -> UI : autorizar la reapertura
-UI -> CR : POST /api/v1/autorizaciones/{id}/resolucion
-alt autoriza un usuario distinto de quien solicitó (RN-S11)
-  CN -> DB : UPDATE periodo (ABIERTO)
-  CN -> AUD : <<evento síncrono>> REAPERTURA_PERIODO con motivo
-  CR --> UI : 200
-else el mismo usuario intenta autorizar
-  CR --> UI : 403
+FI -> CR : POST /api/v1/contabilidad/periodos/{id}/cerrar
+CR -> PS : cerrar(id)
+alt periodo ABIERTO
+  PS -> DB : UPDATE periodo (CERRADO, cerrado por)
+  PS -> AUD : registrar(periodo, CIERRE_PERIODO)
+  PS -> PUB : publicar(PeriodoCerrado)
+  note right of PUB : sin observadores en el prototipo
+  CR --> FI : 200 OK
+else otro estado
+  CR --> FI : 500 (ExcepcionValidacion)
+end
+DI -> CR : POST /api/v1/contabilidad/periodos/{id}/reabrir (motivo)
+CR -> PS : reabrir(id, motivo)
+alt periodo CERRADO y motivo informado
+  PS -> DB : UPDATE periodo (ABIERTO)
+  PS -> AUD : registrar(periodo, REAPERTURA_PERIODO,\nmotivo y usuario que reabre)
+  CR --> DI : 200 OK
+else
+  CR --> DI : 500 (ExcepcionValidacion)
 end
 
-== 5. Nómina a contabilidad (RF-036) ==
-RH -> UI : calcular nómina del periodo
-UI -> NOM : POST /api/v1/nomina/periodos/{id}/calculo
-NOM -> DB : INSERT recibos; periodo BORRADOR
-FI -> UI : aprobar nómina
-UI -> NOM : POST /api/v1/nomina/periodos/{id}/aprobacion
-alt el aprobador calculó la nómina (RN-H09)
-  NOM --> UI : 403
-else aprobador distinto
-  NOM -> DB : UPDATE periodo (APROBADA)
-  NOM -> CN : <<evento síncrono>> NominaAprobada
-  CN -> FAB : crear(evento)
-  CN -> DB : asiento: cargo Sueldos y salarios,\nabono Sueldos por pagar y Retenciones por pagar
-  NOM --> UI : 200
+group #D9D9D9 Pendiente (fuera del alcance actual del prototipo)
+  note over FI, DB #D9D9D9
+    · Reapertura en dos pasos: Finanzas la solicita y otro usuario de Dirección la autoriza
+      (POST /api/v1/autorizaciones/{id}/resolucion, RN-S11). Hoy Dirección reabre directamente.
+    · Nómina a contabilidad (RF-036): cálculo por RR. HH., aprobación por un usuario distinto (RN-H09)
+      y pago; los eventos NominaAprobada y NominaPagada generarían los asientos de sueldos.
+      Solo existen las entidades del submódulo; EscuchaContabilidad recibe esos eventos sin asentar nada.
+    · FabricaAsientos y ReglaContable: las clases existen, pero las partidas las arma EscuchaContabilidad.
+  end note
 end
-FI -> UI : registrar pago de la nómina
-UI -> NOM : POST /api/v1/nomina/periodos/{id}/pago
-NOM -> DB : UPDATE periodo (PAGADA)
-NOM -> CN : <<evento síncrono>> NominaPagada
-CN -> DB : asiento: cargo Sueldos por pagar,\nabono Bancos y caja
-NOM --> UI : 200
 @enduml

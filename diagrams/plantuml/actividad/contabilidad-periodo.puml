@@ -4,20 +4,28 @@ skinparam shadowing false
 skinparam ActivityBackgroundColor #FFFFFF
 
 |Finanzas|
+|Dirección|
+|Sistema|
+|Finanzas|
 start
-:Registrar los asientos manuales necesarios\n(opcional);
+:Registrar los asientos manuales necesarios
+(opcional);
 repeat
-  :Consultar el mayor y el balance de prueba;
-  if (¿La suma de saldos deudores es igual\na la de acreedores?) then (sí)
+  :Consultar el mayor general y el balance de prueba;
+  if (¿La suma de saldos deudores es igual
+  a la de acreedores?) then (sí)
   else (no)
-    :Investigar siguiendo el asiento\nhasta su documento origen;
+    :Rastrear el asiento hasta su documento origen;
     :Corregir con un contraasiento;
   endif
 repeat while (¿Quedan diferencias?) is (sí) not (no)
 
-:Generar el Estado de Resultados,\nel Balance General y el Flujo de Caja;
-:Revisar el presupuesto contra lo real\ny lo comprometido;
-:Emitir los reportes internos de IVA y retenciones;
+:Generar el Estado de Resultados,
+el Balance General y el Flujo de Caja
+(consulta o exportación PDF/CSV en Reportería);
+:Revisar el presupuesto contra lo real
+y lo comprometido; <<#D9D9D9>>
+:Emitir los reportes internos de IVA y retenciones; <<#D9D9D9>>
 if (¿Se cierra el periodo?) then (no)
   stop
 else (sí)
@@ -25,29 +33,47 @@ endif
 :Cerrar el periodo;
 
 |Sistema|
-:Bloquear nuevos asientos en el periodo;
-:Registrar el cierre en la bitácora;
+if (¿El periodo está ABIERTO?) then (no)
+  :Rechazar el cierre;
+  stop
+else (sí)
+endif
+:Periodo CERRADO: no admite nuevos asientos;
+:Registrar el cierre en la bitácora
+y publicar PeriodoCerrado;
 
 |Finanzas|
 if (¿Hace falta corregir el periodo cerrado?) then (no)
   stop
 else (sí)
-  :Solicitar la reapertura con motivo;
+  :Solicitar la reapertura con motivo; <<#D9D9D9>>
 endif
 
 |Dirección|
-:Revisar la solicitud;
-if (¿Autoriza?) then (no)
+:Reabrir el periodo indicando el motivo;
+note right
+  En el prototipo Dirección (o ADMIN) reabre
+  directamente. La solicitud previa y la
+  autorización por otro usuario están pendientes.
+end note
+
+|Sistema|
+if (¿El periodo está CERRADO y hay motivo?) then (no)
+  :Rechazar la reapertura;
   stop
 else (sí)
 endif
-
-|Sistema|
-:Reabrir el periodo;
-:Registrar la reapertura y su motivo;
+:Periodo ABIERTO;
+:Registrar la reapertura, su motivo
+y el usuario en la bitácora;
 
 |Finanzas|
 :Corregir con un contraasiento;
 :Cerrar el periodo de nuevo;
 stop
+
+legend right
+  |= Notación |= Significado |
+  |<#D9D9D9> acción gris | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
 @enduml

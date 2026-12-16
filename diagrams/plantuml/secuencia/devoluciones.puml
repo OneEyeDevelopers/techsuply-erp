@@ -1,0 +1,47 @@
+@startuml devoluciones
+title Diagrama de secuencia — Compras: devolución a proveedor
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Usuario\n(ADMIN, COMPRAS o ALMACEN)" as U
+participant ":DevolucionController" as DC
+participant ":DevolucionService" as DS
+participant ":GeneradorSecuenciasService" as SEC
+participant ":InventarioApi" as INV
+participant ":PublicadorEventos" as PUB
+participant ":EscuchaContabilidad" as ECON
+participant ":ComprasApi" as CAPI
+database "PostgreSQL" as DB
+
+note over U, DC
+  Una sola transacción. Errores por GlobalExceptionHandler:
+  400 sin motivo, 404 recepción o línea inexistente, 409 regla incumplida.
+end note
+
+U -> DC : POST /api/v1/devoluciones\n(recepcionId, detalleRecepcionId, cantidad, motivo)
+DC -> DS : crear(input)
+DS -> DB : SELECT recepción y su línea
+alt recepción CONFIRMADA, línea ACEPTADA y cantidad ≤ recibido − ya devuelto
+  DS -> SEC : generarFolio("DEVOLUCION_PROVEEDOR", "DEV")
+  DS -> DB : INSERT devolución DEV-n
+  DS -> INV : registrarDevolucionProveedor(producto, almacén,\ncantidad, precio recibido, devoluciónId, usuarioId)
+  INV -> DB : SELECT existencia FOR UPDATE;\nUPDATE existencia; INSERT movimiento SALIDA / DEVOLUCION_COMPRA
+  INV -> INV : evaluarAlertaStockBajo(producto)
+  DS -> PUB : publicar(DevolucionRegistrada)
+  PUB -> ECON : contabilizarDevolucion(evento)
+  ECON -> CAPI : consultarDevolucion(id)
+  CAPI --> ECON : base, IVA y total al precio recibido
+  ECON -> DB : ContabilidadApi.registrarAsiento:\ncargo 2101 Proveedores,\nabono 1103 Inventarios y 1104 IVA acreditable
+  DS -> DS : ServicioNotificaciones.notificar("COMPRAS", ...)\nServicioAuditoria.registrar(CREAR)
+  DC --> U : 200 OK (DevolucionRespuesta)
+else recepción no confirmada, línea no aceptada o cantidad excedida
+  DC --> U : 409 Conflict
+end
+
+note over DS
+  La devolución no modifica la cuenta por pagar de la recepción;
+  el ajuste con el proveedor queda en el asiento contable.
+end note
+@enduml

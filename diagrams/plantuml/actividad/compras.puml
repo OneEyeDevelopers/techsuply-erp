@@ -1,55 +1,105 @@
 @startuml compras
-title Diagrama de actividad — Compras: orden de compra y recepción
+title Diagrama de actividad — Compras: de la requisición a la recepción
 skinparam shadowing false
 skinparam ActivityBackgroundColor #FFFFFF
 
-|Usuario|
-start
-:Capturar la orden de compra\n(proveedor y líneas con cantidad y precio);
-
+|Almacén|
+|Compras|
 |Sistema|
-if (¿Existen el proveedor y los productos?) then (no)
-  :Rechazar la petición;
+|Almacén|
+start
+if (¿Origen de la necesidad?) then (captura manual)
+  :Capturar requisición
+  (productos y cantidades);
+  note left: también puede hacerlo Compras
+  |Sistema|
+  :Registrar requisición REQ-n PENDIENTE;
+else (stock bajo detectado)
+  |Sistema|
+  :Generar requisición automática REQ-n
+  con la cantidad de reorden
+  (si no hay otra abierta del producto);
+endif
+:Notificar a Compras;
+
+|Compras|
+if (¿Se aprueba la requisición?) then (no)
+  :Rechazar con motivo;
+  |Sistema|
+  :Requisición RECHAZADA;
   stop
 else (sí)
+  |Sistema|
+  :Requisición APROBADA;
 endif
-:Crear la orden con número "OC-" + UUID,\nIVA de cada producto y total calculado;
-:Guardar la orden en estado ENVIADA;
 
-|Usuario|
-:Solicitar la emisión de una orden;
-
+|Compras|
+:Convertir la requisición en orden de compra;
 |Sistema|
-if (¿La orden está en BORRADOR y tiene líneas?) then (sí)
+if (¿Todos los productos tienen el mismo
+proveedor principal?) then (no)
+  :Rechazar la conversión;
+  note right: separar la requisición por proveedor
+  stop
+else (sí)
+  :Crear orden OC-n en BORRADOR
+  con precio vigente e IVA de cada producto;
+  :Requisición CONVERTIDA;
+endif
+note right
+  Una orden también puede capturarse
+  directamente, sin requisición.
+end note
+
+|Compras|
+:Revisar y, si hace falta, editar el borrador;
+if (¿Emitir o cancelar?) then (cancelar)
+  |Sistema|
+  :Orden CANCELADA;
+  stop
+else (emitir)
+  |Sistema|
   :Orden EMITIDA;
-else (no)
-  :Rechazar la emisión;
+  :Registrar el histórico de precios
+  y enviar la orden al proveedor por correo;
 endif
 
 repeat
-  |Usuario|
-  :Registrar la recepción contra la orden\n(almacén, línea y cantidad recibida);
+  |Almacén|
+  :Registrar la recepción
+  (almacén, cantidad, precio recibido y calidad por línea);
   |Sistema|
-  if (¿La orden está CANCELADA o RECIBIDA?) then (sí)
-    :Rechazar la recepción;
-    stop
-  else (no)
-  endif
-  if (¿Cada línea pertenece a la orden, no se repite\ny no excede lo pendiente?) then (no)
+  if (¿Datos válidos? (líneas de la orden, sin exceder
+  lo pendiente, rechazadas con motivo)) then (no)
     :Rechazar la recepción;
     stop
   else (sí)
   endif
-  :Registrar en una sola transacción;
-  note right
-    Recepción RECIBIDA con líneas ACEPTADA al precio de la orden,
-    entrada de inventario con costo promedio y movimiento COMPRA,
-    cuenta por pagar con vencimiento según los días de crédito.
-  end note
-  :Actualizar la orden a PARCIALMENTE_RECIBIDA o RECIBIDA;
+  :Registrar recepción REC-n EN_REVISION;
+  if (¿Algún precio difiere del de la orden?) then (sí)
+    |Compras|
+    :Autorizar la recepción
+    (otro usuario distinto del que la registró);
+  else (no)
+  endif
+  |Sistema|
+  :Recepción CONFIRMADA;
+  :Entrada de inventario de las líneas aceptadas
+  (costo promedio ponderado);
+  :Cuenta por pagar con vencimiento
+  según los días de crédito del proveedor;
+  :Asiento contable de la compra;
+  :Orden PARCIALMENTE_RECIBIDA o RECIBIDA;
 repeat while (¿Quedan unidades pendientes?) is (sí) not (no)
 
-|Usuario|
-:Consultar las recepciones de la orden;
+|Almacén|
+if (¿Hay mercancía que devolver?) then (sí)
+  :Registrar devolución a proveedor
+  sobre una línea aceptada;
+  |Sistema|
+  :Devolución DEV-n: salida de inventario
+  y asiento contable de la devolución;
+else (no)
+endif
 stop
 @enduml

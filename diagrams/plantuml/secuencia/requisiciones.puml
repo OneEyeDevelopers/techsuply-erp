@@ -1,0 +1,88 @@
+@startuml requisiciones
+title Diagrama de secuencia — Compras: requisiciones y conversión en orden de compra
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Usuario\n(ADMIN, COMPRAS o ALMACEN)" as U
+participant ":RequisicionController" as RC
+participant ":RequisicionService" as RS
+participant ":OrdenCompraService" as OCS
+participant ":InventarioService" as INV
+participant ":EscuchaCompras" as EC
+participant ":GestionMaestraApi" as MAE
+participant ":ServicioNotificaciones" as NOT
+database "PostgreSQL" as DB
+
+note over U, RC
+  Errores por GlobalExceptionHandler: 400 datos inválidos,
+  404 no existe, 409 estado no válido.
+end note
+
+== 1a. Requisición manual (ADMIN, COMPRAS o ALMACEN) ==
+U -> RC : POST /api/v1/requisiciones\n(detalles: productoId, cantidad)
+RC -> RS : crear(input)
+loop por cada detalle
+  RS -> MAE : consultarProducto(productoId)
+end
+RS -> DB : INSERT requisición REQ-n (PENDIENTE) y detalles
+RS -> RS : ServicioAuditoria.registrar(CREAR)
+RS -> NOT : notificar("COMPRAS", "Nueva requisición ...")
+RC --> U : 200 OK (RequisicionRespuesta)
+
+== 1b. Requisición automática por stock bajo ==
+note over INV
+  Tras cada movimiento de existencias y en el
+  barrido programado de las 06:00.
+end note
+INV -> EC : StockBajoDetectado(productoId)\n(vía PublicadorEventos, misma transacción)
+EC -> DB : ¿requisición PENDIENTE o APROBADA del producto?
+alt ya existe una abierta (RN-C02)
+  EC -> EC : no hace nada
+else el producto no tiene cantidad de reorden
+  EC -> EC : no hace nada (CA-001.2-2)
+else
+  EC -> MAE : consultarProducto(productoId)
+  EC -> DB : INSERT requisición REQ-n (PENDIENTE)\ncon la cantidad de reorden
+  EC -> NOT : notificar("COMPRAS", "Stock bajo: requisición ...")
+end
+
+== 2. Revisar la requisición (ADMIN o COMPRAS) ==
+alt aprobar
+  U -> RC : POST /api/v1/requisiciones/{id}/aprobar
+  RC -> RS : aprobar(id)
+  RS -> RS : requisicion.aprobar(usuarioId)
+  RS -> DB : UPDATE requisición (APROBADA)
+else rechazar
+  U -> RC : POST /api/v1/requisiciones/{id}/rechazar (motivo)
+  RC -> RS : rechazar(id, motivo)
+  RS -> RS : requisicion.rechazar(usuarioId, motivo)
+  RS -> DB : UPDATE requisición (RECHAZADA, motivo)
+end
+note right of RS
+  Solo desde PENDIENTE; si no, 409.
+  Se audita con la acción AUTORIZAR.
+end note
+RC --> U : 200 OK
+
+== 3. Convertir en orden de compra (ADMIN o COMPRAS) ==
+U -> RC : POST /api/v1/requisiciones/{id}/orden
+RC -> OCS : crearDesdeRequisicion(id)
+OCS -> DB : SELECT requisición
+alt requisición APROBADA y todos sus productos con el mismo proveedor principal
+  loop por cada detalle
+    OCS -> MAE : consultarProducto(productoId)
+    note right of MAE : precio vigente y tasa de IVA
+  end
+  OCS -> DB : INSERT orden OC-n (BORRADOR)
+  OCS -> DB : UPDATE requisición (CONVERTIDA)
+  RC --> U : 201 Created (OrdenCompraRespuesta)
+else no aprobada, sin proveedor principal o con proveedores distintos
+  RC --> U : 409 Conflict
+end
+note over U, RC
+  La orden sigue el flujo de emisión y recepción
+  del diagrama de secuencia de Compras.
+end note
+@enduml
