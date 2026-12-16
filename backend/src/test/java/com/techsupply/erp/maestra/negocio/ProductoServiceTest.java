@@ -94,7 +94,7 @@ class ProductoServiceTest {
     }
 
     @Test
-    @DisplayName("Crear con descripción en blanco lanza IllegalArgumentException")
+    @DisplayName("CA-001-3: Crear con descripción en blanco lanza IllegalArgumentException")
     void crearConDescripcionEnBlancoLanza() {
         when(lineaProductoRepository.findById(1L)).thenReturn(Optional.of(lineaRaiz()));
         when(secuencias.generarFolio("SKU-CMP", "CMP")).thenReturn("CMP-000001");
@@ -121,7 +121,7 @@ class ProductoServiceTest {
     }
 
     @Test
-    @DisplayName("RN-M01: actualizar valida línea y proveedor y nunca cambia el SKU")
+    @DisplayName("CA-001-2 / RN-M01: actualizar valida línea y proveedor y nunca cambia el SKU")
     void actualizarConservaSkuYValidaDependencias() {
         LineaProducto linea = lineaRaiz();
         Producto existente = producto(linea);
@@ -148,7 +148,7 @@ class ProductoServiceTest {
     }
 
     @Test
-    @DisplayName("Dar de baja desactiva el producto y registra auditoría")
+    @DisplayName("CA-001.1-1: Dar de baja desactiva el producto y registra auditoría")
     void darDeBajaDesactivaProducto() {
         Producto existente = producto(lineaRaiz());
         when(repositorio.findById(10L)).thenReturn(Optional.of(existente));
@@ -178,6 +178,30 @@ class ProductoServiceTest {
 
         assertEquals(1, resultado.contenido().size());
         assertEquals("CMP-000001", resultado.contenido().get(0).sku());
+    }
+
+    @Test
+    @DisplayName("CA-001-3: Crear con precio negativo lanza IllegalArgumentException")
+    void crearConPrecioNegativoLanza() {
+        when(lineaProductoRepository.findById(1L)).thenReturn(Optional.of(lineaRaiz()));
+
+        ProductoInputDto dto = new ProductoInputDto("X-123", "Procesador", "pieza",
+                new BigDecimal("-1.00"), new BigDecimal("16.00"), 1L, 3L, 10, 50, 5, null);
+
+        assertThrows(IllegalArgumentException.class, () -> servicio.crear(dto));
+        verify(repositorio, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CA-001.2-1: Crear con umbral mínimo negativo lanza IllegalArgumentException")
+    void crearConUmbralNegativoLanza() {
+        when(lineaProductoRepository.findById(1L)).thenReturn(Optional.of(lineaRaiz()));
+
+        ProductoInputDto dto = new ProductoInputDto("X-123", "Procesador", "pieza",
+                new BigDecimal("3500.00"), new BigDecimal("16.00"), 1L, 3L, -1, 50, 5, null);
+
+        assertThrows(IllegalArgumentException.class, () -> servicio.crear(dto));
+        verify(repositorio, never()).save(any());
     }
 
     private static ProductoInputDto input(String sku, String descripcion, Long lineaId) {

@@ -115,7 +115,7 @@ class GestionMaestraFacadeTest {
     }
 
     @Test
-    @DisplayName("Registrar precio guarda el historial del proveedor con la orden de compra")
+    @DisplayName("CA-002-2: Registrar precio guarda el historial del proveedor con la orden de compra")
     void registrarPrecioGuardaHistorial() {
         when(proveedorRepository.findById(3L)).thenReturn(Optional.of(proveedor()));
         when(productoRepository.findById(5L)).thenReturn(Optional.of(producto()));

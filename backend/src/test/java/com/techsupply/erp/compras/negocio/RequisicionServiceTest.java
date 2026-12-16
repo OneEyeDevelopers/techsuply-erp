@@ -111,7 +111,7 @@ class RequisicionServiceTest {
     }
 
     @Test
-    @DisplayName("Aprobar busca la requisición, la aprueba y registra auditoría AUTORIZAR")
+    @DisplayName("CA-008.1-1: Aprobar busca la requisición, la aprueba y registra auditoría AUTORIZAR")
     void aprobarApruebaYAudita() {
         Requisicion requisicion = requisicionPendiente("REQ-000003");
         when(repositorio.findById(9L)).thenReturn(Optional.of(requisicion));
@@ -125,7 +125,7 @@ class RequisicionServiceTest {
     }
 
     @Test
-    @DisplayName("Rechazar con motivo nulo o en blanco lanza error")
+    @DisplayName("CA-008.1-2: Rechazar con motivo nulo o en blanco lanza error")
     void rechazarSinMotivoLanza() {
         Requisicion requisicion = requisicionPendiente("REQ-000004");
         when(repositorio.findById(9L)).thenReturn(Optional.of(requisicion));

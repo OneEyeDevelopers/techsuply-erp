@@ -55,7 +55,7 @@ class EscuchaComprasTest {
     }
 
     @Test
-    @DisplayName("Genera requisición PENDIENTE con la cantidad de reorden y notifica")
+    @DisplayName("CA-008-1 / CA-008-3: Genera requisición PENDIENTE con la cantidad de reorden y notifica")
     void generaRequisicionConCantidadDeReorden() {
         StockBajoDetectado evento = evento(13L);
         when(repositorio.findFirstByDetalles_ProductoIdAndEstadoIn(13L,
@@ -80,7 +80,7 @@ class EscuchaComprasTest {
     }
 
     @Test
-    @DisplayName("No duplica si ya existe una requisición abierta para el producto (RN-C02)")
+    @DisplayName("CA-008-2: No duplica si ya existe una requisición abierta para el producto (RN-C02)")
     void noDuplicaRequisicionAbierta() {
         when(repositorio.findFirstByDetalles_ProductoIdAndEstadoIn(13L,
                 List.of(EstadoRequisicion.PENDIENTE, EstadoRequisicion.APROBADA)))

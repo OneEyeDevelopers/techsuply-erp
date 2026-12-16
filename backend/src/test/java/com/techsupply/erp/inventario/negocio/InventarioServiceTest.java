@@ -129,7 +129,7 @@ class InventarioServiceTest {
     }
 
     @Test
-    @DisplayName("Salida por venta libera la reserva y descuenta la existencia física")
+    @DisplayName("CA-014-1: Salida por venta libera la reserva y descuenta la existencia física")
     void salidaVentaLiberaReserva() {
         Existencia existencia = existencia(1L, 1L, 10, "100.00");
         existencia.reservar(4);
@@ -166,7 +166,7 @@ class InventarioServiceTest {
     }
 
     @Test
-    @DisplayName("Un ajuste que supera el monto de autorización queda pendiente")
+    @DisplayName("CA-015-3: Un ajuste que supera el monto de autorización queda pendiente")
     void ajusteAltoMontoQuedaPendiente() {
         Existencia existencia = existencia(1L, 1L, 10, "1000.00");
         when(existencias.bloquearPorProductoYAlmacen(1L, 1L)).thenReturn(Optional.of(existencia));
@@ -289,7 +289,7 @@ class InventarioServiceTest {
     }
 
     @Test
-    @DisplayName("El conteo toma la existencia actual como cantidad del sistema")
+    @DisplayName("CA-016-1: El conteo de clase A incluye los productos con la existencia del sistema")
     void conteoTomaSnapshotDelSistema() {
         when(existencias.findAllByAlmacenId(1L)).thenReturn(List.of(
                 existencia(1L, 1L, 12, "100.00"),
@@ -400,7 +400,7 @@ class InventarioServiceTest {
     }
 
     @Test
-    @DisplayName("El kardex calcula el saldo cronológico por almacén")
+    @DisplayName("CA-014.1-1: El kardex calcula el saldo cronológico por almacén")
     void kardexCalculaSaldoCronologico() {
         MovimientoInventario entrada = movimiento(1L, TipoMovimiento.ENTRADA,
                 MotivoMovimiento.COMPRA, 10, "100.00", 1L);
@@ -509,7 +509,7 @@ class InventarioServiceTest {
     }
 
     @Test
-    @DisplayName("La etiqueta se genera con el código de barras y la plantilla")
+    @DisplayName("CA-019-2: La etiqueta se genera con el código de barras y la plantilla")
     void etiquetaUsaPlantillaPdf() {
         when(maestra.consultarProducto(1L)).thenReturn(producto(1L, null));
         when(generadorPdf.generar(eq("etiqueta-producto"), any())).thenReturn(new byte[] {1, 2, 3});
@@ -676,6 +676,16 @@ class InventarioServiceTest {
         assertEquals(TipoAjuste.NEGATIVO, dto.tipo());
         assertEquals(3, dto.cantidad());
         assertEquals(new BigDecimal("300.00"), dto.monto());
+    }
+
+    @Test
+    @DisplayName("CA-015-1: Un ajuste sin motivo se rechaza")
+    void ajusteSinMotivoSeRechaza() {
+        assertThrows(IllegalArgumentException.class,
+                () -> servicio.crearAjuste(new AjusteInputDto(1L, 1L,
+                        TipoAjuste.POSITIVO, 1, "   ")));
+        verify(ajustes, never()).saveAndFlush(any());
+        verify(movimientos, never()).save(any());
     }
 
     private static Existencia existencia(Long productoId, Long almacenId, int cantidad,

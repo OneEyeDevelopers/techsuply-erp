@@ -80,8 +80,8 @@ CA-041-1,AUTO,AnalisisFinancieroServiceTest#reutilizaAnalisisAbcDeInventario,GET
 CA-042-1,AUTO,AnalisisFinancieroServiceTest#calculaRentabilidadPorCliente,GET /api/v1/reporteria/analisis/rentabilidad-clientes,,
 CA-043-1,AUTO,AnalisisFinancieroServiceTest#calculaMargenOperativoQuincePorCiento,GET /api/v1/reporteria/analisis/margen-operativo,,
 RF-011,,EscuchaContabilidadTest#contabilizaDevolucionProveedor,EscuchaContabilidad (DevolucionRegistrada),,Asiento de devolución a proveedor; no corresponde a CA-029-x
-RF-015,,EscuchaContabilidadTest#contabilizaAjustesPositivoYNegativo,EscuchaContabilidad (AjusteAutorizado),,Asiento de ajustes de inventario; la otra mitad de CA-015-2 es de Inventario (Vero)
-CA-015-2,PENDIENTE,,,,El asiento lo cubre EscuchaContabilidadTest#contabilizaAjustesPositivoYNegativo; falta la mitad de inventario (salida AJUSTE_NEGATIVO). Vero: etiquetar su prueba
+RF-015,,,EscuchaContabilidad (AjusteAutorizado),,Asiento de ajustes de inventario (cubierto por EscuchaContabilidadTest)
+CA-015-2,,EscuchaContabilidadTest#contabilizaAjustesPositivoYNegativo,EscuchaContabilidad (AjusteAutorizado),,Asiento contable de ajustes de inventario
 CA-001-1,AUTO,ProductoServiceTest#crearGeneraSkuAutomaticoConPrefijoDeLineaRaiz,,,Generación automática de SKU con prefijo de línea
 CA-001-2,,,,,
 CA-001-3,,,,,

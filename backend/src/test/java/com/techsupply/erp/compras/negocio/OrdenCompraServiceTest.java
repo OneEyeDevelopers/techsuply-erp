@@ -121,7 +121,7 @@ class OrdenCompraServiceTest {
     }
 
     @Test
-    @DisplayName("Crear genera folio, valida proveedor y producto y queda en borrador")
+    @DisplayName("CA-009.1-1: Crear genera folio, valida proveedor y producto y queda en borrador")
     void crearGeneraFolioYQuedaEnBorrador() {
         when(secuencias.generarFolio("ORDEN_COMPRA", "OC")).thenReturn("OC-000001");
 
@@ -163,7 +163,7 @@ class OrdenCompraServiceTest {
     }
 
     @Test
-    @DisplayName("RN-C05: solo se puede modificar una orden en borrador")
+    @DisplayName("CA-009-3 / RN-C05: solo se puede modificar una orden en borrador")
     void actualizarBorradorOrdenEmitidaLanza() {
         OrdenCompra orden = ordenConDetalle("OC-000003", 3L);
         orden.emitir();
@@ -198,7 +198,7 @@ class OrdenCompraServiceTest {
     }
 
     @Test
-    @DisplayName("Emitir orden válida la deja EMITIDA, registra precio y publica el evento")
+    @DisplayName("CA-009-2: Emitir orden válida la deja EMITIDA, registra precio y publica el evento")
     void emitirOrdenValidaRegistraPrecioYPublicaEvento() {
         OrdenCompra orden = ordenConDetalle("OC-000005", 5L);
         asignarId(orden, 22L);
@@ -320,7 +320,7 @@ class OrdenCompraServiceTest {
     }
 
     @Test
-    @DisplayName("Recibir con cantidad mayor a la pendiente lanza IllegalArgumentException")
+    @DisplayName("CA-010-2: Recibir con cantidad mayor a la pendiente lanza IllegalArgumentException")
     void recibirCantidadMayorAPendienteLanza() {
         OrdenCompra orden = ordenConDetalle("OC-000011", 5L);
         orden.emitir();
@@ -368,7 +368,7 @@ class OrdenCompraServiceTest {
     }
 
     @Test
-    @DisplayName("Recibir válida confirma, aplica inventario, crea cuenta por pagar y publica evento")
+    @DisplayName("CA-010-1 / CA-010-5: Recibir válida confirma, aplica inventario, crea cuenta por pagar y publica evento")
     void recibirValidaConfirmaYAplica() {
         OrdenCompra orden = ordenConDetalle("OC-000014", 5L);
         orden.emitir();
@@ -397,7 +397,7 @@ class OrdenCompraServiceTest {
     }
 
     @Test
-    @DisplayName("RN-C07: recibir con diferencia de precio queda EN_REVISION sin aplicar")
+    @DisplayName("CA-010-3 / RN-C07: recibir con diferencia de precio queda EN_REVISION sin aplicar")
     void recibirConDiferenciaDePrecioQuedaEnRevision() {
         OrdenCompra orden = ordenConDetalle("OC-000015", 5L);
         orden.emitir();
@@ -456,7 +456,7 @@ class OrdenCompraServiceTest {
     }
 
     @Test
-    @DisplayName("Autorizar recepción válida la confirma y aplica inventario y cuenta por pagar")
+    @DisplayName("CA-013-1: Autorizar recepción válida la confirma y aplica inventario y cuenta por pagar")
     void autorizarRecepcionValidaConfirmaYAplica() {
         OrdenCompra orden = ordenConDetalle("OC-000018", 5L);
         orden.emitir();
@@ -541,7 +541,7 @@ class OrdenCompraServiceTest {
     }
 
     @Test
-    @DisplayName("Crear desde requisición aprobada genera la orden y la marca convertida")
+    @DisplayName("CA-009-1: Crear desde requisición aprobada genera la orden y la marca convertida")
     void crearDesdeRequisicionAprobadaGeneraOrden() {
         Requisicion requisicion = requisicionAprobada();
         when(requisicionRepository.findById(60L)).thenReturn(Optional.of(requisicion));
@@ -621,6 +621,33 @@ class OrdenCompraServiceTest {
         assertEquals(new BigDecimal("300.00"), dto.base());
         assertEquals(new BigDecimal("48.00"), dto.iva());
         assertEquals(new BigDecimal("348.00"), dto.total());
+    }
+
+    @Test
+    @DisplayName("CA-010-4: Una línea rechazada no genera entrada de inventario ni cuenta por pagar")
+    void recibirLineaRechazadaNoGeneraEntrada() {
+        OrdenCompra orden = ordenConDetalle("OC-000018", 5L);
+        orden.emitir();
+        asignarId(orden, 40L);
+        asignarId(orden.getDetalles().get(0), 500L);
+        when(ordenCompraRepository.findById(40L)).thenReturn(Optional.of(orden));
+        when(secuencias.generarFolio("RECEPCION", "REC")).thenReturn("REC-000010");
+        when(recepcionRepository.saveAndFlush(any())).thenAnswer(invocacion -> {
+            Recepcion recepcion = invocacion.getArgument(0);
+            asignarId(recepcion, 72L);
+            return recepcion;
+        });
+        when(recepcionRepository.save(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        var resultado = servicio.recibir(40L, new RecepcionInputDto(2L,
+                List.of(new RecepcionDetalleInputDto(500L, 10, null,
+                        EstadoCalidad.RECHAZADA, "Producto dañado en maniobra"))));
+
+        assertEquals(EstadoRecepcion.CONFIRMADA, resultado.estado());
+        verify(inventario, never()).registrarEntradaCompra(anyLong(), anyLong(), anyInt(),
+                any(), any(), any());
+        verify(cuentaPorPagarRepository, never()).save(any());
+        verify(eventos).publicar(any(RecepcionConfirmada.class));
     }
 
     private static Requisicion requisicionAprobada() {
