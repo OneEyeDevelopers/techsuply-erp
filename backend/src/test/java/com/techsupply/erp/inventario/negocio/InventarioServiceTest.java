@@ -219,7 +219,7 @@ class InventarioServiceTest {
     }
 
     @Test
-    @DisplayName("CA-017: la primera salida bajo el umbral genera una sola alerta")
+    @DisplayName("CA-017-1: la primera salida bajo el umbral genera una sola alerta")
     void alertaStockBajoSeGeneraUnaVez() {
         Existencia existencia = existencia(1L, 1L, 10, "100.00");
         when(existencias.bloquearPorProductoYAlmacen(1L, 1L)).thenReturn(Optional.of(existencia));
@@ -254,7 +254,7 @@ class InventarioServiceTest {
     }
 
     @Test
-    @DisplayName("CA-018: el análisis ABC clasifica 80/15/5")
+    @DisplayName("CA-018-1: el análisis ABC clasifica 80/15/5")
     void analisisAbcClasificaPorConsumo() {
         when(movimientos.findAllByFechaAfter(any())).thenReturn(List.of(
                 movimiento(1L, TipoMovimiento.SALIDA, MotivoMovimiento.VENTA, 8, "10000.00", 1L),
@@ -274,7 +274,7 @@ class InventarioServiceTest {
     }
 
     @Test
-    @DisplayName("CA-018: rotación 120000/30000 = 4 y 91.25 días")
+    @DisplayName("CA-018-2: rotación 120000/30000 = 4 y 91.25 días")
     void rotacionCalculaVecesYDias() {
         when(movimientos.findAllByFechaAfter(any())).thenReturn(List.of(
                 movimiento(1L, TipoMovimiento.SALIDA, MotivoMovimiento.VENTA, 4,

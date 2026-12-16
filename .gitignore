@@ -1,3 +1,6 @@
 backend/target/
 backend/.mvn/
 *.class
+# Python
+__pycache__/
+*.pyc
