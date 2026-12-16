@@ -4,30 +4,49 @@ skinparam shadowing false
 skinparam defaultTextAlignment center
 
 node "Estación de trabajo del usuario" as WS {
-  artifact "Cliente HTTP\n(navegador con Swagger UI)" as BR
+  artifact "Navegador\n(aplicación Angular y Swagger UI)" as BR
+  node "Servidor de desarrollo Angular\n(ng serve, puerto 4200)" as NG {
+    artifact "frontend/\n(proxy /api → backend)" as SPA
+  }
 }
 
-node "Servidor" as HOST {
+node "Servidor (Docker Compose)" as HOST {
 
-  node "backend (contenedor Docker,\neclipse-temurin:25-jre)" as CB {
-    artifact "TechSupply ERP\n(Spring Boot, monolito modular)\napp.jar" as APPJAR
+  node "backend (contenedor Docker,\nmaven:3.9-eclipse-temurin-21 →\neclipse-temurin:21-jre-alpine)" as CB {
+    artifact "TechSupply ERP\n(Spring Boot, monolito modular,\nperfil postgres)\napp.jar" as APPJAR
     component "Swagger UI y OpenAPI 3" as SWG
-    component "TransportistaGateway\n(adaptador simulado)" as TRA <<simulado>>
-    component "NotificadorSms\n(adaptador simulado)" as SMS <<simulado>>
+    component "Migraciones Flyway\nV1 a V8" as FLY
+    component "NotificadorEmail y NotificadorSms\n(adaptadores simulados)" as SIM <<simulado>>
   }
 
-  node "PostgreSQL" as CD {
-    database "techsupply_erp\n(database_creation.sql y seeder.sql)" as PG
+  node "db (contenedor postgres:16-alpine)" as CD {
+    database "techsupply_erp\n(volumen techsupply-postgres)" as PG
   }
+
+  node "mailpit (contenedor\naxllent/mailpit)" as MP {
+    component "SMTP 1025 · interfaz web 8025" as SMTP
+  }
+
+  node "frontend (Nginx con TLS)\n<<pendiente>>" as NGX #D9D9D9
 }
 
-BR --> APPJAR : HTTP 8080 /api/v1 (Bearer JWT)
+BR --> SPA : HTTP 4200
+SPA --> APPJAR : HTTP 8080 /api/v1 (Bearer JWT)
+BR --> SWG : HTTP 8080 /swagger-ui.html
 APPJAR --> PG : JDBC 5432 (DB_URL, DB_USERNAME, DB_PASSWORD)
-APPJAR ..> TRA
-APPJAR ..> SMS
-APPJAR ..> SWG
+APPJAR ..> FLY : al arrancar
+APPJAR ..> SIM
+APPJAR ..> SMTP : configurado (SPRING_MAIL_HOST);\nsin envíos en el prototipo
+
+note bottom of NGX
+  Pendiente (fuera del alcance actual del prototipo):
+  servir la aplicación compilada con Nginx, terminar
+  TLS y publicar el portal de clientes.
+end note
 
 legend right
-  <<simulado>> = adaptador que simula la integración externa.
+  |= Notación |= Significado |
+  | <<simulado>> | Adaptador que simula la integración externa |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

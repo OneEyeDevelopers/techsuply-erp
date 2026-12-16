@@ -4,23 +4,32 @@ hide circle
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 left to right direction
+set separator none
 
 package "Observer: eventos de dominio (comun.eventos)" {
   interface EventoDominio
-  class StockBajoDetectado
+  class OrdenCompraEmitida
   class RecepcionConfirmada
+  class DevolucionRegistrada
+  class AjusteAutorizado
+  class StockBajoDetectado
   class OrdenConfirmada
   class RemisionEmitida
   class FacturaEmitida
   class PagoRegistrado
-  class NominaAprobada
-  class NominaPagada
-  EventoDominio <|.. StockBajoDetectado
+  class PeriodoCerrado
+  class NominaAprobada <<pendiente>> #D9D9D9 ##[dashed]666666
+  class NominaPagada <<pendiente>> #D9D9D9 ##[dashed]666666
+  EventoDominio <|.. OrdenCompraEmitida
   EventoDominio <|.. RecepcionConfirmada
+  EventoDominio <|.. DevolucionRegistrada
+  EventoDominio <|.. AjusteAutorizado
+  EventoDominio <|.. StockBajoDetectado
   EventoDominio <|.. OrdenConfirmada
   EventoDominio <|.. RemisionEmitida
   EventoDominio <|.. FacturaEmitida
   EventoDominio <|.. PagoRegistrado
+  EventoDominio <|.. PeriodoCerrado
   EventoDominio <|.. NominaAprobada
   EventoDominio <|.. NominaPagada
   class PublicadorEventos {
@@ -28,41 +37,82 @@ package "Observer: eventos de dominio (comun.eventos)" {
   }
 }
 
-package "Escuchas síncronas (@EventListener)" {
-  class EscuchaInventario <<síncrono>>
-  class EscuchaContabilidad <<síncrono>>
-  class EscuchaCompras <<síncrono>>
+package "Escuchas síncronas (integracion/eventos, @EventListener)" {
+  class EscuchaCompras <<síncrono>> {
+    + crearRequisicion(evento : StockBajoDetectado)
+  }
+  class EscuchaContabilidad <<síncrono>> {
+    + contabilizarRecepcion(evento : RecepcionConfirmada)
+    + contabilizarDevolucion(evento : DevolucionRegistrada)
+    + contabilizarRemision(evento : RemisionEmitida)
+    + contabilizarFactura(evento : FacturaEmitida)
+    + contabilizarPago(evento : PagoRegistrado)
+    + contabilizarAjuste(evento : AjusteAutorizado)
+    + contabilizarNominaAprobada(evento : NominaAprobada)
+    + contabilizarNominaPagada(evento : NominaPagada)
+  }
+  class EscuchaVentas <<síncrono>> {
+    + facturarAlEmitirRemision(evento : RemisionEmitida)
+  }
+  class EscuchaInventario <<síncrono>> {
+    + recibir(evento : RecepcionConfirmada)
+    + reservar(evento : OrdenConfirmada)
+    + despachar(evento : RemisionEmitida)
+  }
 }
 package "Escuchas tras el commit (AFTER_COMMIT)" {
-  class EscuchaNotificaciones <<tras commit>>
-  class ServicioNotificacionesAsync <<@Async>>
+  class EscuchaNotificaciones <<tras commit>> {
+    + alertarStockBajo(evento : StockBajoDetectado)
+    + avisarRecepcion(evento : RecepcionConfirmada)
+  }
+  class ServicioNotificacionesAsync <<@Async>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+    + procesar(evento : EventoNotificacion)
+  }
 }
+
+interface ComprasApi <<compras/api>>
+interface ContabilidadApi <<contabilidad/api>>
+interface VentasApi <<ventas/api>>
+interface InventarioApi <<inventario/api>>
+interface GestionMaestraApi <<maestra/api>>
+interface RequisicionRepository <<compras/datos>>
 
 PublicadorEventos ..> EventoDominio : publica
 EscuchaCompras ..> StockBajoDetectado
-EscuchaInventario ..> RecepcionConfirmada
-EscuchaInventario ..> OrdenConfirmada
-EscuchaInventario ..> RemisionEmitida
 EscuchaContabilidad ..> RecepcionConfirmada
+EscuchaContabilidad ..> DevolucionRegistrada
 EscuchaContabilidad ..> RemisionEmitida
 EscuchaContabilidad ..> FacturaEmitida
 EscuchaContabilidad ..> PagoRegistrado
+EscuchaContabilidad ..> AjusteAutorizado
 EscuchaContabilidad ..> NominaAprobada
 EscuchaContabilidad ..> NominaPagada
+EscuchaVentas ..> RemisionEmitida
+EscuchaInventario ..> RecepcionConfirmada
+EscuchaInventario ..> OrdenConfirmada
+EscuchaInventario ..> RemisionEmitida
 EscuchaNotificaciones ..> StockBajoDetectado : alerta
 EscuchaNotificaciones ..> RecepcionConfirmada : aviso
+EscuchaContabilidad --> ContabilidadApi : registrarAsiento(...)
+EscuchaContabilidad --> ComprasApi : consulta documentos
+EscuchaContabilidad --> VentasApi : consulta documentos
+EscuchaContabilidad --> InventarioApi : consulta ajustes
+EscuchaVentas --> VentasApi : emitirFacturaDesdeRemision(...)
+EscuchaCompras --> RequisicionRepository : requisición automática
+EscuchaCompras --> GestionMaestraApi
+EscuchaCompras --> ServicioNotificaciones
 
 package "Adapter: puertos y adaptadores" {
-  interface TransportistaGateway <<puerto>> {
+  interface TransportistaGateway <<puerto, ventas/integracion>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
     + crearEnvio(orden : OrdenVenta, ruta : RutaEntrega) : String
     + consultarEstado(referencia : String) : EstadoEnvio
     + cancelarEnvio(referencia : String)
   }
-  class TransportistaGatewaySimulado <<simulado>>
+  class TransportistaGatewaySimulado <<simulado>> <<pendiente>> #D9D9D9 ##[dashed]666666
   interface NotificadorEmail <<puerto>> {
     + enviar(destinatario : String, asunto : String, cuerpo : String)
   }
-  class NotificadorEmailSmtp
+  class NotificadorEmailSmtp <<simulado>>
   interface NotificadorSms <<puerto>> {
     + enviar(telefono : String, texto : String)
   }
@@ -71,30 +121,80 @@ package "Adapter: puertos y adaptadores" {
     + publicar(destino : String, texto : String)
   }
   class NotificadorAppInterno
-  interface GeneradorPdf <<puerto>> {
+  interface GeneradorPdf <<puerto, componentes/reporteria>> {
     + generar(plantilla : String, modelo : Object) : byte[]
   }
-  class GeneradorPdfHtml
+  class GeneradorPdfHtml <<reporteria/integracion>>
+  interface NotificacionPort <<puerto>> {
+    + guardar(evento : EventoNotificacion)
+  }
+  class NotificacionAdapter <<seguridad/datos>>
+  interface RegistroAuditoriaPort <<puerto>>
+  class RegistroAuditoriaAdapter <<seguridad/datos>>
+  interface UsuarioSesionPort <<puerto>>
+  class UsuarioSesionAdapter <<seguridad/datos>>
   TransportistaGateway <|.. TransportistaGatewaySimulado
   NotificadorEmail <|.. NotificadorEmailSmtp
   NotificadorSms <|.. NotificadorSmsSimulado
   NotificadorApp <|.. NotificadorAppInterno
   GeneradorPdf <|.. GeneradorPdfHtml
+  NotificacionPort <|.. NotificacionAdapter
+  RegistroAuditoriaPort <|.. RegistroAuditoriaAdapter
+  UsuarioSesionPort <|.. UsuarioSesionAdapter
 }
 
-class ServicioEnvios <<servicio de Ventas>>
+class ServicioEnvios <<servicio de Ventas>> <<pendiente>> #D9D9D9 ##[dashed]666666
 class ServicioNotificaciones <<componente Notificaciones>>
-class GeneradorDocumentos <<servicio de Reportería>>
+class ServicioAuditoria <<componente Auditoría>>
+class ServicioSesiones <<componente Autenticación>>
+class "OrdenCompraService\nInventarioService\nExportadorPdf" as UsuariosPdf <<usan el PDF>>
+class GeneradorDocumentos <<servicio de Reportería>> <<pendiente>> #D9D9D9 ##[dashed]666666
 ServicioEnvios --> TransportistaGateway
+ServicioNotificaciones --> NotificadorEmail
 ServicioNotificaciones --> NotificadorSms
 ServicioNotificaciones --> NotificadorApp
+ServicioNotificaciones --> NotificacionPort
+NotificadorSmsSimulado --> NotificacionPort
+NotificadorAppInterno --> NotificacionPort
+ServicioAuditoria --> RegistroAuditoriaPort
+ServicioSesiones --> UsuarioSesionPort
+UsuariosPdf --> GeneradorPdf
 GeneradorDocumentos --> GeneradorPdf
 EscuchaNotificaciones --> ServicioNotificaciones
 ServicioNotificacionesAsync --> NotificadorSms
 ServicioNotificacionesAsync --> NotificadorApp
 
+note bottom of EscuchaInventario
+  Solo valida el evento. Las existencias se actualizan con
+  llamadas síncronas a InventarioApi desde Compras y Ventas
+  (entrada, devolución, reserva y salida).
+end note
+note bottom of EscuchaContabilidad
+  Arma las partidas y registra el asiento por ContabilidadApi.
+  Pendiente (fuera del alcance actual del prototipo): los
+  asientos de nómina; NominaAprobada y NominaPagada no se
+  publican y sus manejadores solo validan el evento.
+end note
+note bottom of PeriodoCerrado
+  OrdenCompraEmitida y PeriodoCerrado se publican
+  sin escuchas que los consuman.
+end note
+note bottom of ServicioNotificacionesAsync
+  Pendiente (fuera del alcance actual del prototipo):
+  envío asíncrono. EventoNotificacion se guarda por
+  NotificacionPort, pero no se publica como evento.
+end note
+note bottom of NotificadorEmailSmtp
+  El correo es simulado: se registra en el log y en la
+  tabla de notificaciones; no se conecta a SMTP.
+end note
 note bottom of TransportistaGatewaySimulado
   Elementos simulados establecidos por el SRS (DA-08).
-  Se reemplazan implementando el puerto con otro adaptador.
+  Pendiente (fuera del alcance actual del prototipo):
+  ningún flujo usa ServicioEnvios ni el transportista.
 end note
+legend right
+  |= Notación |= Significado |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
 @enduml
