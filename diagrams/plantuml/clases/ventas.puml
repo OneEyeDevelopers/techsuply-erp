@@ -1,5 +1,5 @@
 @startuml ventas
-title Diagrama de clases — Ventas (incluye el canal del portal)
+title Diagrama de clases — Ventas
 hide circle
 skinparam shadowing false
 skinparam classAttributeIconSize 0
@@ -12,14 +12,23 @@ class Cotizacion {
   - estado : EstadoCotizacion
   - total : BigDecimal
   --
-  + convertirEnOrden() : OrdenVenta
+  + agregarDetalle(detalle : DetalleCotizacion)
+  + calcularTotal() : BigDecimal
+  + hacerVigente()
+  + cancelar()
+  + marcarVencida()
   + estaVencida() : Boolean
+  + convertirEnOrden() : OrdenVenta
+  + convertirEnOrden(numeroOrden : String, almacen : Almacen, creadaPor : Usuario, canal : CanalVenta) : OrdenVenta
 }
 class DetalleCotizacion {
   - cantidad : Integer
   - precioUnitario : BigDecimal
   - descuentoPct : BigDecimal
   - tasaIva : BigDecimal
+  --
+  + subtotal() : BigDecimal
+  + importeIva() : BigDecimal
 }
 class OrdenVenta {
   - numero : String
@@ -28,7 +37,11 @@ class OrdenVenta {
   - estado : EstadoOrdenVenta
   - total : BigDecimal
   --
+  + asignarAlmacen(almacen : Almacen)
+  + agregarDetalle(detalle : DetalleOV)
   + confirmar()
+  + marcarRemitida()
+  + marcarFacturada()
   + cancelar()
   + calcularTotal() : BigDecimal
 }
@@ -44,6 +57,9 @@ class DetalleOV {
 class Remision {
   - numero : String
   - fecha : Instant
+  - emitidaPorUsuarioId : Long
+  --
+  + agregarDetalle(detalle : DetalleRemision)
 }
 class DetalleRemision {
   - cantidad : Integer
@@ -59,34 +75,39 @@ class Factura {
   + total() : BigDecimal
   + saldo() : BigDecimal
   + estado() : EstadoFactura
+  + registrarPago(pago : Pago)
 }
 class Pago {
   - monto : BigDecimal
   - fecha : LocalDate
   - medio : MedioPago
   - referencia : String
+  - registradoPorUsuarioId : Long
 }
-class Envio {
+class Envio <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - estado : EstadoEnvio
   - referenciaTransportista : String
   - fechaCreacion : Instant
   --
   + avanzarEstado(nuevo : EstadoEnvio)
 }
-class HistorialEstadoEnvio {
+class HistorialEstadoEnvio <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - estado : EstadoEnvio
   - fecha : Instant
 }
-class ComisionVendedor {
+class ComisionVendedor <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - porcentaje : BigDecimal
   - vigenteDesde : LocalDate
   - vigenteHasta : LocalDate
+  --
+  + estaVigente(fecha : LocalDate) : Boolean
 }
 class Cliente <<Gestión Maestra>>
 class Producto <<Gestión Maestra>>
 class Almacen <<Gestión Maestra>>
 class Empleado <<Gestión Maestra>>
 class RutaEntrega <<Gestión Maestra>>
+class Usuario <<Seguridad>>
 enum EstadoCotizacion {
   BORRADOR
   VIGENTE
@@ -123,26 +144,29 @@ enum MedioPago {
   CHEQUE
   TARJETA
 }
-Cotizacion "*" ..> "1" Cliente : ref. por id
-Cotizacion "*" ..> "1" Empleado : vendedor
+Cotizacion "*" --> "1" Cliente
+Cotizacion "*" --> "1" Empleado : vendedor
 Cotizacion "1" *-- "1..*" DetalleCotizacion
-DetalleCotizacion "*" ..> "1" Producto
-OrdenVenta "*" ..> "1" Cliente : ref. por id
-OrdenVenta "*" ..> "0..1" Empleado : vendedor
+DetalleCotizacion "*" --> "1" Producto
+OrdenVenta "*" --> "1" Cliente
+OrdenVenta "*" --> "0..1" Empleado : vendedor
+OrdenVenta "*" --> "1" Usuario : creada por
 OrdenVenta "*" --> "0..1" Cotizacion : origen
-OrdenVenta "*" ..> "0..1" Almacen : despacho
+OrdenVenta "*" --> "0..1" Almacen : despacho
 OrdenVenta "1" *-- "1..*" DetalleOV
-DetalleOV "*" ..> "1" Producto
+DetalleOV "*" --> "1" Producto
 Remision "*" --> "1" OrdenVenta
-Remision "*" ..> "1" Almacen
+Remision "*" --> "1" Almacen
+Remision "*" ..> "1" Usuario : emitida por (ref. por id)
 Remision "1" *-- "1..*" DetalleRemision
 DetalleRemision "*" --> "1" DetalleOV
 Factura "0..1" --> "1" Remision
 Pago "*" --> "1" Factura
+Pago "*" ..> "1" Usuario : registrado por (ref. por id)
 Envio "*" --> "1" OrdenVenta
-Envio "*" ..> "0..1" RutaEntrega
+Envio "*" --> "0..1" RutaEntrega
 Envio "1" *-- "1..*" HistorialEstadoEnvio
-ComisionVendedor "*" ..> "1" Empleado
+ComisionVendedor "*" --> "1" Empleado
 Cotizacion --> EstadoCotizacion
 OrdenVenta --> CanalVenta
 OrdenVenta --> EstadoOrdenVenta
@@ -154,6 +178,20 @@ note bottom of Factura
   Documento interno sin validez fiscal (RN-V09).
 end note
 note bottom of OrdenVenta
-  canal = PORTAL cuando el pedido llega por el portal de clientes.
+  Se crea al convertir una cotización vigente; el canal llega en la
+  petición (INTERNO por omisión). cancelar() no se usa en ningún flujo.
+  Pendiente (fuera del alcance actual del prototipo): el portal
+  de clientes, que crearía las órdenes con canal PORTAL.
 end note
+note bottom of Envio
+  Pendiente (fuera del alcance actual del prototipo): envíos,
+  su historial y las comisiones (RF-024.1, RF-026). Las clases
+  existen sin repositorio, servicio ni endpoint.
+end note
+legend right
+  |= Notación |= Significado |
+  | línea continua | Asociación JPA entre entidades |
+  | línea discontinua, «ref. por id» | Referencia por identificador, sin asociación JPA |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
 @enduml

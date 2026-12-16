@@ -5,18 +5,19 @@ skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 left to right direction
-class PeriodoNomina {
+class PeriodoNomina <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - fechaInicio : LocalDate
   - fechaFin : LocalDate
   - estado : EstadoNomina
   - fechaAprobacion : Instant
   - fechaPago : Instant
   --
+  + agregarRecibo(recibo : ReciboNomina)
   + calcular()
   + aprobar(usuario : Usuario)
   + registrarPago()
 }
-class ReciboNomina {
+class ReciboNomina <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - diasPeriodo : Integer
   - faltas : Integer
   - salarioDiario : BigDecimal
@@ -26,11 +27,11 @@ class ReciboNomina {
   --
   + neto() : BigDecimal
 }
-class Asistencia {
+class Asistencia <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - fecha : LocalDate
   - tipo : TipoAsistencia
 }
-class Vacaciones {
+class Vacaciones <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - fechaInicio : LocalDate
   - fechaFin : LocalDate
   - dias : Integer
@@ -39,12 +40,13 @@ class Vacaciones {
   --
   + aprobar()
 }
-class DiasVacacionesAntiguedad {
+class DiasVacacionesAntiguedad <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - aniosAntiguedad : Integer
   - dias : Integer
 }
 class Empleado <<Gestión Maestra>>
 class Departamento <<Gestión Maestra>>
+class Usuario <<Seguridad>>
 class Asiento <<Contabilidad>>
 enum EstadoNomina {
   BORRADOR
@@ -62,10 +64,13 @@ enum EstadoVacaciones {
   RECHAZADA
 }
 PeriodoNomina "1" *-- "*" ReciboNomina
-ReciboNomina "*" ..> "1" Empleado : ref. por id
-ReciboNomina "*" ..> "1" Departamento : instantánea
-Asistencia "*" ..> "1" Empleado
-Vacaciones "*" ..> "1" Empleado
+PeriodoNomina "*" --> "1" Usuario : calculado por
+ReciboNomina "*" --> "1" Empleado
+ReciboNomina "*" --> "1" Departamento : instantánea
+Asistencia "*" --> "1" Empleado
+Asistencia "*" --> "1" Usuario : registrada por
+Vacaciones "*" --> "1" Empleado
+Vacaciones "*" --> "1" Usuario : registrada por
 Vacaciones ..> DiasVacacionesAntiguedad : consulta
 Asiento ..> PeriodoNomina : generado por eventos
 PeriodoNomina --> EstadoNomina
@@ -75,4 +80,16 @@ note bottom of ReciboNomina
   neto = percepcionesBrutas - descuentoFaltas - retencion (RN-H04).
   Quien calcula la nómina no la aprueba (RN-H09).
 end note
+note bottom of PeriodoNomina
+  Pendiente (fuera del alcance actual del prototipo): el cálculo,
+  la aprobación y el pago de la nómina, la asistencia y las
+  vacaciones (RF-036, RF-037). Las clases existen sin repositorio,
+  servicio ni endpoint, y los eventos NominaAprobada y NominaPagada
+  no generan asientos.
+end note
+legend right
+  |= Notación |= Significado |
+  | línea continua | Asociación JPA entre entidades |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
 @enduml

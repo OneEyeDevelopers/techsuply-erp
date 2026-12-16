@@ -5,6 +5,8 @@ skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 left to right direction
+set separator none
+package "seguridad.dominio" {
 class Usuario {
   - username : String
   - correo : String
@@ -18,6 +20,11 @@ class Usuario {
   + registrarIntentoFallido()
   + bloquear()
   + reiniciarIntentos()
+  + registrarAcceso(acceso : Instant)
+  + estaBloqueado(ahora : Instant) : Boolean
+  + asignarRol(rol : Rol)
+  + vincularEmpleado(empleado : Empleado)
+  + vincularCliente(cliente : Cliente)
 }
 class Rol {
   - codigo : String
@@ -37,14 +44,18 @@ class TokenRenovacion {
   --
   + rotar() : TokenRenovacion
   + revocar()
+  + esValido(ahora : Instant) : Boolean
 }
-class TokenRecuperacion {
+class TokenRecuperacion <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - tokenHash : String
   - emitidoEn : Instant
   - venceEn : Instant
   - usadoEn : Instant
+  --
+  + esValido(ahora : Instant) : Boolean
+  + marcarUsado()
 }
-class Autorizacion {
+class Autorizacion <<pendiente>> #D9D9D9 ##[dashed]666666 {
   - accion : AccionAutorizable
   - entidadTipo : String
   - entidadId : Long
@@ -78,21 +89,6 @@ class Notificacion {
   + marcarEnviada()
   + marcarLeida()
 }
-class ParametroConfiguracion {
-  - ambito : String
-  - clave : String
-  - valor : String
-  - descripcion : String
-}
-class Secuencia {
-  - tipoDocumento : String
-  - prefijo : String
-  - ultimoNumero : Long
-  --
-  + siguiente() : Long
-}
-class Empleado <<Gestión Maestra>>
-class Cliente <<Gestión Maestra>>
 enum TipoUsuario {
   INTERNO
   CLIENTE
@@ -121,6 +117,8 @@ enum AccionAutorizable {
   APROBAR_NOMINA
   CAMBIO_SALARIO
 }
+}
+package "componentes.auditoria" {
 enum AccionAuditoria {
   CREAR
   MODIFICAR
@@ -132,6 +130,8 @@ enum AccionAuditoria {
   CIERRE_PERIODO
   REAPERTURA_PERIODO
 }
+}
+package "componentes.notificaciones" {
 enum CanalNotificacion {
   EMAIL
   SMS
@@ -143,12 +143,30 @@ enum EstadoNotificacion {
   FALLIDA
   LEIDA
 }
+}
+package "comun.tipos" {
+class ParametroConfiguracion {
+  - ambito : String
+  - clave : String
+  - valor : String
+  - descripcion : String
+}
+class Secuencia {
+  - tipoDocumento : String
+  - prefijo : String
+  - ultimoNumero : Long
+  --
+  + siguiente() : Long
+}
+}
+class Empleado <<Gestión Maestra>>
+class Cliente <<Gestión Maestra>>
 Usuario "*" -- "*" Rol : usuarios_roles
 Rol "*" -- "*" Permiso : roles_permisos
 Usuario "1" *-- "*" TokenRenovacion
 Usuario "1" *-- "*" TokenRecuperacion
-Usuario "*" ..> "0..1" Empleado : usuario interno
-Usuario "*" ..> "0..1" Cliente : usuario del portal
+Usuario "*" --> "0..1" Empleado : usuario interno
+Usuario "*" --> "0..1" Cliente : usuario del portal
 Autorizacion "*" --> "1" Usuario : solicitada por
 Autorizacion "*" --> "0..1" Usuario : autorizada por
 RegistroAuditoria "*" --> "0..1" Usuario
@@ -163,8 +181,33 @@ Notificacion --> CanalNotificacion
 Notificacion --> EstadoNotificacion
 note bottom of Autorizacion
   El autorizador es distinto del solicitante (RN-S11).
+  Pendiente (fuera del alcance actual del prototipo): registrar
+  las autorizaciones en esta clase. Solo la usa el menú de
+  terminal (perfil cli), en memoria. Las autorizaciones
+  implementadas quedan en el documento (ajuste) o en la
+  bitácora (reapertura de periodo).
 end note
 note bottom of RegistroAuditoria
-  Solo escritura para la cuenta de la aplicación (RN-S06).
+  La aplicación solo inserta registros (RN-S06).
+  Pendiente (fuera del alcance actual del prototipo):
+  privilegios de solo inserción en la base de datos.
 end note
+note bottom of TokenRenovacion
+  Se guarda el hash SHA-256 del token. Al renovar, el servicio
+  de sesiones revoca el token usado y emite uno nuevo; rotar()
+  no se invoca. La columna reemplazado_por_id no está mapeada.
+end note
+note bottom of TokenRecuperacion
+  Pendiente (fuera del alcance actual del prototipo):
+  la recuperación de contraseña por correo (RF-046.2).
+end note
+note bottom of Secuencia
+  Genera los folios de documento (prefijo-000001: OC, OV, AST…)
+  con bloqueo pesimista sobre la fila.
+end note
+legend right
+  |= Notación |= Significado |
+  | línea continua | Asociación JPA entre entidades |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
 @enduml
