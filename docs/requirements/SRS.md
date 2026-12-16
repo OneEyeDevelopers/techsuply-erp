@@ -3,7 +3,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.3 |
+| Versión | 1.4 |
 | Fecha | 15 de diciembre de 2026 |
 | Entrega | Fase 1, 8 de octubre de 2026 |
 | Materia | Diseño de Software |
@@ -20,6 +20,7 @@
 | 1.1 | 2026-10-05 | Alejandro Serrano | Alineación con el SAD y el modelo ER: sección 7.4 y referencias a los diagramas |
 | 1.2 | 2026-10-06 | Alejandro Serrano | Versión de entrega de la Fase 1: entrevistas formales (Anexo A), decisiones de alcance (DA) formalizadas en la sección 2.6, y matriz de trazabilidad con los criterios de aceptación como verificación |
 | 1.3 | 2026-12-15 | Alejandro Serrano | Alineación con el sistema implementado: se eliminan los requisitos, casos de uso, reglas y criterios no implementados, y se corrigen los que divergen del backend (roles, permisos, eventos, cuentas, reportes e indicadores) |
+| 1.4 | 2026-12-15 | Alejandro Serrano | Estrategia de verificación alineada con las pruebas del proyecto: unitarias, de arquitectura, de extremo a extremo contra el sistema desplegado y de carga |
 
 **Convención de este documento.** Cada requisito o decisión indica su origen:
 - **[Enunciado]**: aparece de forma explícita en el documento de la actividad.
@@ -1015,7 +1016,7 @@ Los RNF-001 a RNF-011 provienen del enunciado. Los RNF-013 a RNF-015 los añade 
 | RNF-001 | Disponibilidad | SLO de 99.5 % mensual (hasta 3.6 h de caída), con mantenimiento planificado de hasta 1 h incluido (DA-13) | Endpoint de salud del backend (`/actuator/health`) y verificación de salud de la base en Docker Compose | [Enunciado] |
 | RNF-002 | Tiempo de respuesta de consultas | p95 < 2 s con 200 usuarios simultáneos | Prueba de carga con k6 | [Enunciado] |
 | RNF-003 | Tiempo de respuesta de reportes | p95 < 5 s con 200 usuarios simultáneos | Prueba de carga con k6 | [Enunciado] |
-| RNF-004 | Autenticación robusta | Cumple RN-S01 a RN-S03 | Pruebas de integración de CA-046.1 | [Enunciado] |
+| RNF-004 | Autenticación robusta | Cumple RN-S01 a RN-S03 | Pruebas de CA-046.1 | [Enunciado] |
 | RNF-005 | Cifrado de datos sensibles | El salario se cifra en la aplicación con AES-GCM antes de guardarse; la clave se recibe por la variable de entorno `SALARIO_CIFRADO_KEY`. Las contraseñas se guardan como hash BCrypt y los tokens de renovación como hash | Revisión de configuración y prueba de que el campo sensible no es legible en la base | [Enunciado] |
 | RNF-006 | Cumplimiento de regulaciones fiscales | Dentro del alcance (DA-09): registros inmutables y cálculo de IVA por línea; sin timbrado ni validez fiscal | Revisión de reglas RN-V04 y RN-V10 | [Enunciado], alcance del equipo |
 | RNF-007 | Escalabilidad en usuarios | 200 usuarios simultáneos con tasa de errores < 1 % | Prueba de carga con k6 | [Enunciado] |
@@ -1303,13 +1304,12 @@ Fechas basadas en el cierre de la actividad (17 de diciembre de 2026).
 
 | Nivel | Qué verifica | Herramientas | Responsable |
 |---|---|---|---|
-| Unitarias | Reglas de negocio en servicios y componentes; casos positivos y negativos | JUnit, Mockito | Autor de cada módulo |
-| Integración | Repositorios, transacciones, API y seguridad contra una base PostgreSQL real (servicio de PostgreSQL en CI) | Spring Boot Test | Autor de cada módulo |
+| Unitarias | Servicios, reglas, escuchas de eventos, componentes y controladores con dependencias simuladas; casos positivos y negativos | JUnit 5, Mockito | Autor de cada módulo |
 | Arquitectura | Separación de las cinco capas y dependencias entre módulos | ArchUnit | Equipo |
-| Extremo a extremo | Los flujos A y B de la sección 3.6 | Script `scripts/e2e-flujos.sh` y guion de demostración | Equipo |
+| Extremo a extremo | Los flujos A y B de la sección 3.6 contra el sistema desplegado con Docker Compose (API y base PostgreSQL) | Script `scripts/e2e-flujos.sh` y guion de demostración | Equipo |
 | Carga y rendimiento | RNF-002, RNF-003 y RNF-007 | k6 | Equipo |
-| Seguridad | Permisos por rol (CA-044) y sesiones (CA-046.1) | Pruebas de integración | Autor del módulo de seguridad |
-| Frontend | Validaciones y flujos principales de la interfaz | Pruebas de componentes de Angular | Autor de cada módulo |
+| Seguridad | Permisos por rol (CA-044) y sesiones (CA-046.1) | Pruebas unitarias de las anotaciones de autorización y del componente de autenticación | Autor del módulo de seguridad |
+| Frontend | Servicios HTTP de la interfaz | Pruebas unitarias de Angular | Autor de cada módulo |
 | Calidad estática | Cobertura | JaCoCo en CI | CI |
 
 Cada criterio de aceptación (CA) de la sección 4 debe tener al menos una prueba automatizada, identificada con el ID del criterio en su nombre o etiqueta, para alimentar la matriz de la sección 11.

@@ -30,7 +30,7 @@ p.figura, .figura { text-align: center; font-style: italic; }
 
 ## 1. Introducción
 
-Este documento reúne los 31 diagramas de TechSupply ERP, organizados según las vistas del modelo 4+1 y en el mismo orden que el anexo del Documento de Arquitectura de Software (`SAD.md`). Cada diagrama incluye una breve descripción y su figura numerada.
+Este documento reúne los 32 diagramas de TechSupply ERP, organizados según las vistas del modelo 4+1 y en el mismo orden que el anexo del Documento de Arquitectura de Software (`SAD.md`). Cada diagrama incluye una breve descripción y su figura numerada.
 
 Cómo leerlo: la vista de casos de uso presenta el sistema desde la perspectiva de los actores; la vista lógica describe las clases y los patrones; la vista de procesos muestra el comportamiento en el tiempo; la vista de desarrollo muestra la organización del software; y la vista física muestra los nodos de ejecución. Los identificadores (CU, RF, RN) remiten al SRS.
 
@@ -38,11 +38,11 @@ Cómo leerlo: la vista de casos de uso presenta el sistema desde la perspectiva 
 
 ## 2. Vista de casos de uso
 
-Muestra qué hace cada actor con cada módulo del sistema. Hay un diagrama por módulo; cuando un caso de uso depende de otro módulo, este aparece en un recuadro de referencia.
+Muestra qué hace cada actor con cada módulo del sistema. Hay un diagrama por módulo; los actores corresponden a los roles del sistema y, cuando un caso de uso depende de otro módulo, este aparece en un recuadro de referencia.
 
 ### 2.1 Casos de uso de Gestión Maestra
 
-Cubre la administración de los catálogos: productos y su clasificación, proveedores, clientes, empleados, almacenes y rutas de entrega (CU-01 a CU-05).
+Cubre la administración de los catálogos: productos y su clasificación, proveedores, clientes y almacenes (CU-01, CU-02, CU-03 y CU-05).
 
 <img src="../../diagrams/rendered/casos-uso/gestion-maestra.svg" alt="Casos de uso de Gestión Maestra">
 
@@ -52,7 +52,7 @@ Cubre la administración de los catálogos: productos y su clasificación, prove
 
 ### 2.2 Casos de uso de Compras
 
-Cubre la revisión de requisiciones, las órdenes de compra, la recepción de mercancía, las devoluciones al proveedor, la evaluación de proveedores y las cuentas por pagar (CU-06 a CU-11). Referencia los casos de Inventario y Contabilidad.
+Cubre la revisión de requisiciones, las órdenes de compra, la recepción de mercancía, las devoluciones al proveedor y la consulta de cuentas por pagar (CU-06 a CU-09 y CU-11). Referencia los casos de Inventario y Contabilidad.
 
 <img src="../../diagrams/rendered/casos-uso/compras.svg" alt="Casos de uso de Compras">
 
@@ -62,7 +62,7 @@ Cubre la revisión de requisiciones, las órdenes de compra, la recepción de me
 
 ### 2.3 Casos de uso de Inventario
 
-Cubre la consulta de existencias y kardex, los movimientos, ajustes, conteos cíclicos, alertas, rotación y clasificación ABC, y la captura con código de barras (CU-12 a CU-18).
+Cubre la consulta de existencias y kardex, los movimientos, ajustes, conteos cíclicos, alertas, rotación y clasificación ABC, y la captura con código de barras e impresión de etiquetas (CU-12 a CU-18).
 
 <img src="../../diagrams/rendered/casos-uso/inventario.svg" alt="Casos de uso de Inventario">
 
@@ -70,19 +70,19 @@ Cubre la consulta de existencias y kardex, los movimientos, ajustes, conteos cí
 
 <div style="page-break-after: always;"></div>
 
-### 2.4 Casos de uso de Ventas y portal de clientes
+### 2.4 Casos de uso de Ventas
 
-Cubre cotizaciones, órdenes de venta, remisión y factura, crédito, pagos, comisiones y seguimiento de envíos, además de las capacidades del portal de clientes como canal externo (CU-19 a CU-28).
+Cubre cotizaciones, órdenes de venta, remisión y factura, control de crédito y pagos de clientes (CU-19 a CU-23).
 
-<img src="../../diagrams/rendered/casos-uso/ventas.svg" alt="Casos de uso de Ventas y portal de clientes">
+<img src="../../diagrams/rendered/casos-uso/ventas.svg" alt="Casos de uso de Ventas">
 
-<p class="figura">Figura 4. Casos de uso de Ventas y portal de clientes.</p>
+<p class="figura">Figura 4. Casos de uso de Ventas.</p>
 
 <div style="page-break-after: always;"></div>
 
 ### 2.5 Casos de uso de Contabilidad
 
-Cubre el plan de cuentas y los periodos, la contabilización de operaciones, los asientos manuales, el mayor y balance de prueba, los estados financieros, el presupuesto y los reportes fiscales internos (CU-29 a CU-35).
+Cubre el plan de cuentas y los periodos, la contabilización de operaciones, los asientos manuales, el mayor y balance de prueba, y los estados financieros (CU-29 a CU-33).
 
 <img src="../../diagrams/rendered/casos-uso/contabilidad.svg" alt="Casos de uso de Contabilidad">
 
@@ -92,7 +92,7 @@ Cubre el plan de cuentas y los periodos, la contabilización de operaciones, los
 
 ### 2.6 Casos de uso de Reportería
 
-Cubre la consulta de dashboards por rol y la generación de reportes parametrizables exportables (CU-39 y CU-40). Ambos casos son comunes a los usuarios internos.
+Cubre la consulta de dashboards por rol y la generación de reportes exportables (CU-39 y CU-40). Ambos casos son comunes a los usuarios internos.
 
 <img src="../../diagrams/rendered/casos-uso/reporteria.svg" alt="Casos de uso de Reportería">
 
@@ -102,7 +102,7 @@ Cubre la consulta de dashboards por rol y la generación de reportes parametriza
 
 ### 2.7 Casos de uso de Seguridad
 
-Cubre la administración de usuarios y roles, la autorización de operaciones, el inicio de sesión con gestión de contraseña y la consulta de auditoría (CU-41 a CU-44).
+Cubre la autorización de operaciones, el inicio de sesión y la consulta de auditoría (CU-42 a CU-44).
 
 <img src="../../diagrams/rendered/casos-uso/seguridad.svg" alt="Casos de uso de Seguridad">
 
@@ -180,7 +180,7 @@ Muestra el periodo y los recibos de nómina, la asistencia, las vacaciones y la 
 
 <img src="../../diagrams/rendered/clases/nomina.svg" alt="Clases de Nómina y RR. HH.">
 
-<p class="figura">Figura 14. Clases de Nómina y RR. HH..</p>
+<p class="figura">Figura 14. Clases de Nómina y RR. HH.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -196,7 +196,7 @@ Muestra usuario, rol, permiso, tokens de sesión y recuperación, autorización,
 
 ### 3.9 Patrones Factory y Strategy
 
-Muestra las fábricas de documentos de venta y de asientos, y las estrategias de descuento, impuestos, comisión, reglas contables, cálculo de nómina y exportación de reportes.
+Muestra las fábricas de documentos de venta y de asientos; las estrategias de descuento, impuestos, comisión, reglas contables, cálculo de nómina y exportación de reportes; y la numeración consecutiva con la tabla de secuencias.
 
 <img src="../../diagrams/rendered/clases/patrones-negocio.svg" alt="Patrones Factory y Strategy">
 
@@ -204,27 +204,37 @@ Muestra las fábricas de documentos de venta y de asientos, y las estrategias de
 
 <div style="page-break-after: always;"></div>
 
-### 3.10 Patrones Observer y Adapter
+### 3.10 Patrón Observer
 
-Muestra los eventos de dominio con sus escuchas, y los puertos con sus adaptadores para transportista, notificaciones y generación de PDF.
+Muestra el publicador de eventos, los eventos de dominio y sus escuchas: los síncronos, que se ejecutan en la misma transacción, y los que se ejecutan tras el commit.
 
-<img src="../../diagrams/rendered/clases/patrones-integracion.svg" alt="Patrones Observer y Adapter">
+<img src="../../diagrams/rendered/clases/patrones-integracion.svg" alt="Patrón Observer">
 
-<p class="figura">Figura 17. Patrones Observer y Adapter.</p>
+<p class="figura">Figura 17. Patrón Observer.</p>
 
 <div style="page-break-after: always;"></div>
 
-### 3.11 Patrones MVC, DAO/Repository, Fachada y DTO
+### 3.11 Patrón Adapter
+
+Muestra los puertos y sus adaptadores: notificaciones por correo, SMS y en la aplicación; auditoría y sesiones; generación de PDF; y transportista.
+
+<img src="../../diagrams/rendered/clases/patrones-adaptadores.svg" alt="Patrón Adapter">
+
+<p class="figura">Figura 18. Patrón Adapter.</p>
+
+<div style="page-break-after: always;"></div>
+
+### 3.12 Patrones MVC, DAO/Repository, Fachada y DTO
 
 Ilustra con el módulo de Compras la separación entre controlador, servicio, repositorio y modelo de dominio, y el contrato público del módulo.
 
 <img src="../../diagrams/rendered/clases/patrones-capas.svg" alt="Patrones MVC, DAO/Repository, Fachada y DTO">
 
-<p class="figura">Figura 18. Patrones MVC, DAO/Repository, Fachada y DTO.</p>
+<p class="figura">Figura 19. Patrones MVC, DAO/Repository, Fachada y DTO.</p>
 
 <div style="page-break-after: always;"></div>
 
-### 3.12 Modelo entidad-relación
+### 3.13 Modelo entidad-relación
 
 El modelo de datos se documenta aparte: diccionario de datos en [`modelo-er.md`](../database/modelo-er.md), código DBML en [`modelo-er.dbml`](../database/modelo-er.dbml) y diagrama publicado en [dbdiagram.io](https://dbdiagram.io/d/modelo-er-6ac68d5da5ab280419137958).
 
@@ -234,85 +244,103 @@ El modelo de datos se documenta aparte: diccionario de datos en [`modelo-er.md`]
 
 Describe cómo colaboran módulos y capas en tiempo de ejecución (secuencia) y cómo fluye el trabajo entre responsables (actividad).
 
-### 4.1 Secuencia de Compras
+### 4.1 Secuencia de requisiciones
 
-Muestra la colaboración entre la capa de servicios, la lógica de negocio y los datos al crear y emitir una orden de compra, y al registrar y consultar sus recepciones.
+Muestra la requisición manual y la automática por stock bajo, su aprobación o rechazo y su conversión en orden de compra.
+
+<img src="../../diagrams/rendered/secuencia/requisiciones.svg" alt="Secuencia de requisiciones">
+
+<p class="figura">Figura 20. Secuencia de requisiciones.</p>
+
+<div style="page-break-after: always;"></div>
+
+### 4.2 Secuencia de Compras
+
+Muestra la creación y emisión de una orden de compra, el registro de la recepción, la autorización de una diferencia de precio y la consulta de recepciones.
 
 <img src="../../diagrams/rendered/secuencia/compras.svg" alt="Secuencia de Compras">
 
-<p class="figura">Figura 19. Secuencia de Compras.</p>
+<p class="figura">Figura 21. Secuencia de Compras.</p>
 
 <div style="page-break-after: always;"></div>
 
-### 4.2 Secuencia de Ventas (Flujo B)
+### 4.3 Secuencia de devoluciones
 
-Muestra el recorrido de un pedido desde el portal: validación de disponibilidad y crédito, confirmación y reserva, remisión y factura, envío y pago.
+Muestra la devolución a proveedor de mercancía de una recepción confirmada: validaciones, salida de inventario y asiento contable.
+
+<img src="../../diagrams/rendered/secuencia/devoluciones.svg" alt="Secuencia de devoluciones">
+
+<p class="figura">Figura 22. Secuencia de devoluciones.</p>
+
+<div style="page-break-after: always;"></div>
+
+### 4.4 Secuencia de Ventas (Flujo B)
+
+Muestra el recorrido de la cotización al cobro: conversión en orden de venta, confirmación con validación de crédito y reserva, remisión con factura automática y registro del pago.
 
 <img src="../../diagrams/rendered/secuencia/ventas.svg" alt="Secuencia de Ventas (Flujo B)">
 
-<p class="figura">Figura 20. Secuencia de Ventas (Flujo B).</p>
+<p class="figura">Figura 23. Secuencia de Ventas (Flujo B).</p>
 
 <div style="page-break-after: always;"></div>
 
-### 4.3 Secuencia de Contabilidad y nómina
+### 4.5 Secuencia de Contabilidad
 
-Muestra la generación de asientos automáticos y manuales, las consultas contables, el cierre y reapertura de periodos, y el paso de la nómina a contabilidad.
+Muestra la generación de asientos automáticos desde los eventos, los asientos manuales y contraasientos, las consultas contables, y el cierre y la reapertura de periodos.
 
-<img src="../../diagrams/rendered/secuencia/contabilidad.svg" alt="Secuencia de Contabilidad y nómina">
+<img src="../../diagrams/rendered/secuencia/contabilidad.svg" alt="Secuencia de Contabilidad">
 
-<p class="figura">Figura 21. Secuencia de Contabilidad y nómina.</p>
+<p class="figura">Figura 24. Secuencia de Contabilidad.</p>
 
 <div style="page-break-after: always;"></div>
 
-### 4.4 Secuencia de autenticación y autorización
+### 4.6 Secuencia de autenticación y autorización
 
 Muestra el inicio de sesión, la validación del token en cada petición, la renovación con rotación y el cierre de sesión.
 
 <img src="../../diagrams/rendered/secuencia/autenticacion.svg" alt="Secuencia de autenticación y autorización">
 
-<p class="figura">Figura 22. Secuencia de autenticación y autorización.</p>
+<p class="figura">Figura 25. Secuencia de autenticación y autorización.</p>
 
 <div style="page-break-after: always;"></div>
 
-### 4.5 Actividad de Compras
+### 4.7 Actividad de Compras
 
-Muestra el flujo de trabajo de la orden de compra y su recepción entre el usuario y el sistema, con sus validaciones.
+Muestra el flujo de trabajo de la requisición a la recepción entre Almacén, Compras y el sistema, con sus validaciones.
 
 <img src="../../diagrams/rendered/actividad/compras.svg" alt="Actividad de Compras">
 
-<p class="figura">Figura 23. Actividad de Compras.</p>
+<p class="figura">Figura 26. Actividad de Compras.</p>
 
 <div style="page-break-after: always;"></div>
 
-### 4.6 Actividad de Ventas (Flujo B)
+### 4.8 Actividad de Ventas (Flujo B)
 
-Muestra el flujo del pedido al cobro entre cliente o ejecutivo, sistema, almacenista y finanzas, incluidas las autorizaciones por descuento y crédito.
+Muestra el flujo de la cotización al cobro entre Ventas, Almacén, Finanzas y el sistema, con las validaciones de crédito y disponibilidad.
 
 <img src="../../diagrams/rendered/actividad/ventas.svg" alt="Actividad de Ventas (Flujo B)">
 
-<p class="figura">Figura 24. Actividad de Ventas (Flujo B).</p>
+<p class="figura">Figura 27. Actividad de Ventas (Flujo B).</p>
 
 <div style="page-break-after: always;"></div>
 
-### 4.7 Actividad del asiento contable automático
+### 4.9 Actividad del asiento contable automático
 
-Muestra cómo un evento operativo produce un asiento: elección de regla, validación de balance y periodo, numeración y registro.
+Muestra cómo un evento operativo produce un asiento: consulta del documento origen, validación de periodo, cuentas y balance, numeración y registro.
 
 <img src="../../diagrams/rendered/actividad/contabilidad-automatica.svg" alt="Actividad del asiento contable automático">
 
-<p class="figura">Figura 25. Actividad del asiento contable automático.</p>
+<p class="figura">Figura 28. Actividad del asiento contable automático.</p>
 
 <div style="page-break-after: always;"></div>
 
-### 4.8 Actividad del ciclo del periodo contable
+### 4.10 Actividad del ciclo del periodo contable
 
-Muestra la consulta y revisión de saldos, la emisión de estados e informes, el cierre del periodo y su eventual reapertura con autorización.
+Muestra la revisión de saldos, la emisión de los estados financieros, el cierre del periodo y su reapertura por Dirección con motivo.
 
 <img src="../../diagrams/rendered/actividad/contabilidad-periodo.svg" alt="Actividad del ciclo del periodo contable">
 
-<p class="figura">Figura 26. Actividad del ciclo del periodo contable.</p>
-
-<div style="page-break-after: always;"></div>
+<p class="figura">Figura 29. Actividad del ciclo del periodo contable.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -322,11 +350,11 @@ Describe la organización del software en módulos, componentes y capas.
 
 ### 5.1 Componentes del monolito modular
 
-Muestra los módulos de negocio, los componentes reutilizables, el núcleo compartido, los puertos y adaptadores, y sus dependencias.
+Muestra los módulos de negocio con sus fachadas, los componentes reutilizables, el núcleo compartido, los escuchas de integración y sus dependencias.
 
 <img src="../../diagrams/rendered/arquitectura/componentes.svg" alt="Componentes del monolito modular">
 
-<p class="figura">Figura 27. Componentes del monolito modular.</p>
+<p class="figura">Figura 30. Componentes del monolito modular.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -336,7 +364,7 @@ Muestra las cinco capas (presentación, servicios REST, lógica de negocio, acce
 
 <img src="../../diagrams/rendered/arquitectura/capas.svg" alt="Arquitectura de cinco capas">
 
-<p class="figura">Figura 28. Arquitectura de cinco capas.</p>
+<p class="figura">Figura 31. Arquitectura de cinco capas.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -350,6 +378,6 @@ Muestra los nodos de ejecución, sus conexiones y los adaptadores simulados.
 
 <img src="../../diagrams/rendered/arquitectura/despliegue.svg" alt="Despliegue">
 
-<p class="figura">Figura 29. Despliegue.</p>
+<p class="figura">Figura 32. Despliegue.</p>
 
 <div style="page-break-after: always;"></div>
