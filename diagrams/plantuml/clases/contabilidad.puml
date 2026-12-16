@@ -113,8 +113,7 @@ note bottom of Asiento
   por la aplicación. El documento origen se guarda como
   origenTipo, origenId y origenNumero, sin clave foránea.
   Pendiente (fuera del alcance actual del prototipo): los
-  asientos PAGO_PROVEEDOR, NOMINA_APROBADA y NOMINA_PAGADA,
-  definidos sin uso.
+  asientos PAGO_PROVEEDOR, NOMINA_APROBADA y NOMINA_PAGADA.
 end note
 note bottom of PeriodoContable
   La reapertura exige motivo y queda en la bitácora
@@ -122,8 +121,7 @@ note bottom of PeriodoContable
 end note
 note bottom of Presupuesto
   Pendiente (fuera del alcance actual del prototipo): la captura
-  del presupuesto y el control presupuestario (RF-033). Existe una
-  consulta por mes y departamento sin uso en los flujos.
+  del presupuesto y el control presupuestario (RF-033).
 end note
 legend right
   |= Notación |= Significado |

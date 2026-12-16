@@ -83,9 +83,7 @@ end note
 note bottom of PeriodoNomina
   Pendiente (fuera del alcance actual del prototipo): el cálculo,
   la aprobación y el pago de la nómina, la asistencia y las
-  vacaciones (RF-036, RF-037). Las clases existen sin repositorio,
-  servicio ni endpoint, y los eventos NominaAprobada y NominaPagada
-  no generan asientos.
+  vacaciones (RF-036, RF-037), con sus asientos contables.
 end note
 legend right
   |= Notación |= Significado |

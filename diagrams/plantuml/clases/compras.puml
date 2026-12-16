@@ -162,14 +162,16 @@ DetalleRecepcion --> EstadoCalidad
 PagoProveedor --> MedioPago
 CuentaPorPagar --> EstadoCuentaPorPagar
 note bottom of OrdenCompra
-  El backend usa BORRADOR, EMITIDA, PARCIALMENTE_RECIBIDA,
-  RECIBIDA y CANCELADA. ENVIADA y PARCIAL están definidos
-  sin uso; enviar() no se invoca en ningún flujo.
+  Ciclo: BORRADOR → EMITIDA → PARCIALMENTE_RECIBIDA → RECIBIDA;
+  CANCELADA antes de recibirse por completo.
+  Pendiente (fuera del alcance actual del prototipo):
+  los estados ENVIADA y PARCIAL.
 end note
 note bottom of Recepcion
   EN_REVISION si el precio recibido difiere del de la orden:
-  otro usuario la autoriza (RN-C07, RN-S11). RECIBIDA y
-  RECHAZADA están definidos sin uso.
+  otro usuario la autoriza (RN-C07, RN-S11).
+  Pendiente (fuera del alcance actual del prototipo):
+  los estados RECIBIDA y RECHAZADA.
 end note
 note bottom of CuentaPorPagar
   El estado se guarda (inicia en PENDIENTE);
@@ -177,8 +179,7 @@ note bottom of CuentaPorPagar
 end note
 note bottom of PagoProveedor
   Pendiente (fuera del alcance actual del prototipo):
-  el registro de pagos a proveedor (RF-013.1). La clase
-  existe sin servicio ni endpoint; registrarPago() no se usa.
+  el registro de pagos a proveedor (RF-013.1).
 end note
 legend right
   |= Notación |= Significado |

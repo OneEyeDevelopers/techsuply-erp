@@ -27,7 +27,7 @@ SS -> PORT : buscar(username)
 PORT -> DB : SELECT usuario, roles y permisos
 alt el usuario no existe
   SS --> AC : IllegalArgumentException
-  AC --> UI : 401 (sin auditoría)
+  AC --> UI : 401
 else usuario inactivo o bloqueado (RN-S03, RN-S09)
   SS --> AC : IllegalStateException
   AC --> UI : 401 (sin revelar el motivo)
@@ -37,11 +37,6 @@ else contraseña incorrecta (BCrypt, RN-S01)
   SS -> AUD : registrar(usuarios, LOGIN_FALLIDO)
   SS --> AC : IllegalArgumentException
   AC --> UI : 401
-  note right of SS
-    autenticar() es @Transactional y lanza la excepción
-    después de registrar el fallo: según el código, el
-    contador y la auditoría se revierten con ella.
-  end note
 else credenciales válidas
   SS -> PORT : registrarAcceso(usuario, ahora)
   PORT -> DB : reiniciar intentos; último acceso
@@ -92,8 +87,7 @@ note right of UI : el cliente descarta el token de acceso
 group #D9D9D9 Pendiente (fuera del alcance actual del prototipo)
   note over U, DB #D9D9D9
     · Recuperación y cambio de contraseña por correo (TokenRecuperacion), con política de contraseñas.
-    · Token de renovación en cookie HttpOnly: el prototipo lo envía y recibe en el cuerpo JSON.
-    · Auditoría del intento de inicio de sesión con un usuario inexistente.
+    · Token de renovación en cookie HttpOnly.
   end note
 end
 @enduml

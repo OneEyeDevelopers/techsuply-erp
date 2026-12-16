@@ -144,8 +144,7 @@ note bottom of Empleado
   su gestión (RF-004, RF-006).
 end note
 note bottom of HistorialPrecioProveedor
-  Se registra al emitir una orden de compra;
-  recepcionId no se asigna en el prototipo.
+  Se registra al emitir una orden de compra.
 end note
 legend right
   |= Notación |= Significado |

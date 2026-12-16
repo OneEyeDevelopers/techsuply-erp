@@ -43,9 +43,9 @@ CB -- CD : JDBC :5432
 CB -- MP : SMTP :1025
 
 note as N1
-  mailpit: configurado (SPRING_MAIL_HOST), pero el
-  prototipo no envía correos: NotificadorEmail
-  es un adaptador simulado.
+  mailpit: servidor SMTP de pruebas (SPRING_MAIL_HOST).
+  En el alcance actual, NotificadorEmail es un
+  adaptador simulado.
 end note
 note as N2
   frontend (Nginx con TLS) — Pendiente (fuera del

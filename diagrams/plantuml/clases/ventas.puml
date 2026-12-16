@@ -179,14 +179,13 @@ note bottom of Factura
 end note
 note bottom of OrdenVenta
   Se crea al convertir una cotización vigente; el canal llega en la
-  petición (INTERNO por omisión). cancelar() no se usa en ningún flujo.
-  Pendiente (fuera del alcance actual del prototipo): el portal
-  de clientes, que crearía las órdenes con canal PORTAL.
+  petición (INTERNO por omisión).
+  Pendiente (fuera del alcance actual del prototipo): la cancelación
+  y el portal de clientes, que crearía las órdenes con canal PORTAL.
 end note
 note bottom of Envio
   Pendiente (fuera del alcance actual del prototipo): envíos,
-  su historial y las comisiones (RF-024.1, RF-026). Las clases
-  existen sin repositorio, servicio ni endpoint.
+  su historial y las comisiones (RF-024.1, RF-026).
 end note
 legend right
   |= Notación |= Significado |

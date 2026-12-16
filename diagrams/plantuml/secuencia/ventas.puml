@@ -20,9 +20,8 @@ participant ":EscuchaContabilidad" as ECON
 database "PostgreSQL" as DB
 
 note over VE, VR
-  Errores: 400 datos inválidos (IllegalArgumentException), 404 no existe,
-  409 transición de estado no válida. Las reglas que usan ValidadorNegocio
-  (ExcepcionValidacion) no tienen manejador propio y hoy responden 500.
+  Respuestas de error: 400 datos inválidos, 404 no existe,
+  409 transición de estado no válida.
 end note
 
 == 1. Cotización (ADMIN o VENTAS) ==
@@ -58,8 +57,8 @@ note right of CRE
   − saldo pendiente de facturas; el cliente debe estar activo.
 end note
 alt crédito insuficiente o cliente inactivo
-  CRE --> OVS : ExcepcionValidacion
-  VR --> VE : 500 (sin manejador; ver nota)
+  CRE --> OVS : rechazo por validación
+  VR --> VE : rechazo por crédito
 else crédito suficiente
   loop por cada línea
     OVS -> INV : reservar(producto, almacén, cantidad)
@@ -71,7 +70,6 @@ else crédito suficiente
   else reserva correcta
     OVS -> DB : UPDATE orden (CONFIRMADA)
     OVS -> PUB : publicar(OrdenConfirmada)
-    note right of PUB : EscuchaInventario solo valida el evento
     VR --> VE : 200 OK
   end
 end
@@ -79,7 +77,7 @@ end
 == 4. Remitir; la factura se genera sola (una transacción) ==
 AL -> VR : POST /api/v1/ordenes-venta/{id}/remitir
 VR -> REM : emitirDesdeOrden(id)
-note right of REM : la orden debe estar CONFIRMADA (si no, ExcepcionValidacion: 500)
+note right of REM : la orden debe estar CONFIRMADA
 REM -> DB : INSERT remisión REM-n
 loop por cada línea
   REM -> INV : consultarCostoPromedio(producto, almacén)
@@ -117,7 +115,7 @@ alt monto > 0 y ≤ saldo de la factura
     EMITIDA, VENCIDA, PARCIAL o PAGADA.
   end note
 else monto inválido o mayor al saldo
-  VR --> FI : 500 (ExcepcionValidacion; ver nota)
+  VR --> FI : rechazo por validación
 end
 
 group #D9D9D9 Pendiente (fuera del alcance actual del prototipo): pedido desde el portal, autorizaciones, cancelación y envío
@@ -128,7 +126,7 @@ group #D9D9D9 Pendiente (fuera del alcance actual del prototipo): pedido desde e
       y del exceso de crédito por Finanzas; bloqueo por facturas vencidas (RN-V07).
     · Cancelación de la orden de venta con liberación de la reserva.
     · Alta y seguimiento del envío con TransportistaGateway (simulado) y aviso al cliente (RF-026).
-    · Vencimiento automático de cotizaciones (vencerExpiradas no está programado).
+    · Vencimiento automático de cotizaciones al pasar su fecha de vigencia.
   end note
 end
 @enduml

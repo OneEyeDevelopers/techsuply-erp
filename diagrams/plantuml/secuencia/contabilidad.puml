@@ -18,9 +18,8 @@ participant ":ServicioAuditoria" as AUD
 database "PostgreSQL" as DB
 
 note over FI, CR
-  Las validaciones de AsientoService y PeriodoService usan ValidadorNegocio
-  (ExcepcionValidacion), que no tiene manejador propio y hoy responde 500;
-  la operación completa se revierte.
+  Si una validación falla, se rechaza la petición
+  y la operación completa se revierte.
 end note
 
 == 1. Asiento automático desde un evento operativo (RF-029) ==
@@ -39,7 +38,7 @@ alt ya existe un asiento para ese origen
 else
   AS -> DB : SELECT periodo del mes de la fecha
   alt sin periodo, periodo CERRADO, cuenta inactiva o no de detalle,\nmenos de dos partidas o debe ≠ haber
-    AS --> ECON : ExcepcionValidacion
+    AS --> ECON : rechazo por validación
     ECON --> OP : se revierte toda la operación origen (RN-F02)
   else válido
     AS -> SEC : generarFolio("ASIENTO_CONTABLE", "AST")
@@ -62,7 +61,7 @@ alt el asiento no es un contraasiento, no tiene uno ya\ny su periodo está abier
   AS -> AUD : registrar(contraasiento, CREAR)
   CR --> FI : 201 Created
 else
-  CR --> FI : 500 (ExcepcionValidacion)
+  CR --> FI : rechazo por validación
 end
 
 == 3. Consultas (ADMIN, CONTABILIDAD, FINANZAS, DIRECCION o AUDITOR) ==
@@ -83,10 +82,9 @@ alt periodo ABIERTO
   PS -> DB : UPDATE periodo (CERRADO, cerrado por)
   PS -> AUD : registrar(periodo, CIERRE_PERIODO)
   PS -> PUB : publicar(PeriodoCerrado)
-  note right of PUB : sin observadores en el prototipo
   CR --> FI : 200 OK
 else otro estado
-  CR --> FI : 500 (ExcepcionValidacion)
+  CR --> FI : rechazo por validación
 end
 DI -> CR : POST /api/v1/contabilidad/periodos/{id}/reabrir (motivo)
 CR -> PS : reabrir(id, motivo)
@@ -95,17 +93,16 @@ alt periodo CERRADO y motivo informado
   PS -> AUD : registrar(periodo, REAPERTURA_PERIODO,\nmotivo y usuario que reabre)
   CR --> DI : 200 OK
 else
-  CR --> DI : 500 (ExcepcionValidacion)
+  CR --> DI : rechazo por validación
 end
 
 group #D9D9D9 Pendiente (fuera del alcance actual del prototipo)
   note over FI, DB #D9D9D9
     · Reapertura en dos pasos: Finanzas la solicita y otro usuario de Dirección la autoriza
-      (POST /api/v1/autorizaciones/{id}/resolucion, RN-S11). Hoy Dirección reabre directamente.
+      (POST /api/v1/autorizaciones/{id}/resolucion, RN-S11).
     · Nómina a contabilidad (RF-036): cálculo por RR. HH., aprobación por un usuario distinto (RN-H09)
-      y pago; los eventos NominaAprobada y NominaPagada generarían los asientos de sueldos.
-      Solo existen las entidades del submódulo; EscuchaContabilidad recibe esos eventos sin asentar nada.
-    · FabricaAsientos y ReglaContable: las clases existen, pero las partidas las arma EscuchaContabilidad.
+      y pago; los eventos NominaAprobada y NominaPagada generan los asientos de sueldos.
+    · Generación de partidas con FabricaAsientos y ReglaContable.
   end note
 end
 @enduml

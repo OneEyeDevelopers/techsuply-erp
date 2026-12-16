@@ -46,11 +46,7 @@ por departamento; <<#D9D9D9>>
 stop
 note right
   Pendiente (fuera del alcance actual del prototipo):
-  el submódulo de nómina solo tiene sus entidades
-  (PeriodoNomina, ReciboNomina, Asistencia);
-  no hay servicio ni API para calcular, aprobar o pagar.
-  EscuchaContabilidad recibe NominaAprobada y NominaPagada
-  sin generar asiento, y ningún servicio los publica.
+  todo el flujo de nómina y RR. HH. (RF-036, RF-037).
 end note
 
 legend right

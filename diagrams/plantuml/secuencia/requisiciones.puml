@@ -39,9 +39,9 @@ end note
 INV -> EC : StockBajoDetectado(productoId)\n(vía PublicadorEventos, misma transacción)
 EC -> DB : ¿requisición PENDIENTE o APROBADA del producto?
 alt ya existe una abierta (RN-C02)
-  EC -> EC : no hace nada
+  EC -> EC : no genera otra requisición
 else el producto no tiene cantidad de reorden
-  EC -> EC : no hace nada (CA-001.2-2)
+  EC -> EC : no genera requisición (CA-001.2-2)
 else
   EC -> MAE : consultarProducto(productoId)
   EC -> DB : INSERT requisición REQ-n (PENDIENTE)\ncon la cantidad de reorden

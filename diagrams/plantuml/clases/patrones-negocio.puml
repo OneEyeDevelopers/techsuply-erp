@@ -99,11 +99,10 @@ GeneradorSecuenciasService ..> Secuencia : <<use>>\nbloqueo pesimista
 note bottom of FabricaAsientos
   Pendiente (fuera del alcance actual del prototipo):
   las fábricas y estrategias de ventas, contabilidad y nómina.
-  Las clases existen, pero no son beans de Spring y ningún
-  flujo las usa. En el prototipo, RemisionService y
-  FacturaService crean los documentos, EscuchaContabilidad
-  arma las partidas y AsientoService numera el asiento
-  como AST-000001 con GeneradorSecuenciasService.
+  En el alcance actual, RemisionService y FacturaService
+  crean los documentos, EscuchaContabilidad arma las partidas
+  y AsientoService numera el asiento como AST-000001
+  con GeneradorSecuenciasService.
 end note
 note bottom of ExportadorPdf
   Implementado: ReportesExportablesService exporta los

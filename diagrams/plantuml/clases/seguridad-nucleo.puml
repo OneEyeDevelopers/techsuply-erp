@@ -194,8 +194,7 @@ note bottom of RegistroAuditoria
 end note
 note bottom of TokenRenovacion
   Se guarda el hash SHA-256 del token. Al renovar, el servicio
-  de sesiones revoca el token usado y emite uno nuevo; rotar()
-  no se invoca. La columna reemplazado_por_id no está mapeada.
+  de sesiones revoca el token usado y emite uno nuevo.
 end note
 note bottom of TokenRecuperacion
   Pendiente (fuera del alcance actual del prototipo):

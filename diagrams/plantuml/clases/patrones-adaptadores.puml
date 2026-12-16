@@ -100,9 +100,9 @@ NotificadorSmsSimulado --> NotificacionPort
 NotificadorAppInterno --> NotificacionPort
 
 note right of NotificadorEmailSmtp
-  Simulado: registra el correo en el log;
+  Adaptador simulado: registra el correo en el log;
   ServicioNotificaciones lo guarda en la tabla
-  de notificaciones. No se conecta a SMTP.
+  de notificaciones.
 end note
 note bottom of GeneradorPdfHtml
   Plantillas Thymeleaf (templates/) convertidas
@@ -111,7 +111,7 @@ end note
 note bottom of TransportistaGatewaySimulado
   Simulado por decisión del SRS (DA-08).
   Pendiente (fuera del alcance actual del prototipo):
-  ningún flujo usa ServicioEnvios ni el transportista.
+  alta y seguimiento de envíos con el transportista.
 end note
 
 legend right

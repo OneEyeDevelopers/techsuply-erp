@@ -51,12 +51,11 @@ CN -> CN : ReglasOrdenCompra.validarEmision(orden)\norden.emitir()
 alt orden en BORRADOR y con detalles
   CN -> DB : UPDATE orden (EMITIDA)
   CN -> PUB : publicar(OrdenCompraEmitida)
-  note right of PUB : sin observadores en el prototipo
   loop por cada detalle
     CN -> MAE : registrarPrecio(proveedor, producto, precio, ordenId)
   end
   opt el proveedor tiene correo
-    CN -> CN : ServicioNotificaciones.enviarEmail(...)\n(simulado: log y tabla de notificaciones)
+    CN -> CN : ServicioNotificaciones.enviarEmail(...)\n(adaptador de correo simulado)
   end
   CR --> U : 200 OK
 else otro estado

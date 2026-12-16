@@ -51,11 +51,6 @@ endif
 
 |Dirección|
 :Reabrir el periodo indicando el motivo;
-note right
-  En el prototipo Dirección (o ADMIN) reabre
-  directamente. La solicitud previa y la
-  autorización por otro usuario están pendientes.
-end note
 
 |Sistema|
 if (¿El periodo está CERRADO y hay motivo?) then (no)
