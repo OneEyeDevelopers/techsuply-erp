@@ -1,6 +1,6 @@
 @startuml reporteria
 title Vista de casos de uso — Reportería
-left to right direction
+top to bottom direction
 skinparam shadowing false
 skinparam packageStyle rectangle
 skinparam usecase {
@@ -36,7 +36,7 @@ rectangle "Reportería" {
   usecase "CU-40 Generar reportes" as CU40
 }
 
-UI -- CU39
-UI -- CU40
+CU39 -- UI
+CU40 -- UI
 
 @enduml

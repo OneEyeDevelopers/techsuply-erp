@@ -1,6 +1,6 @@
 @startuml seguridad
 title Vista de casos de uso — Seguridad
-left to right direction
+top to bottom direction
 skinparam shadowing false
 skinparam packageStyle rectangle
 skinparam usecase {
@@ -37,11 +37,11 @@ rectangle "Seguridad" {
   usecase "CU-44 Consultar auditoría" as CU44
 }
 
-GC -- CU42
-FI -- CU42
-DI -- CU42
-UI -- CU43
-AU -- CU44
-AD -- CU44
+CU42 -- GC
+CU42 -- FI
+CU42 -- DI
+CU43 -- UI
+CU44 -- AU
+CU44 -- AD
 
 @enduml
