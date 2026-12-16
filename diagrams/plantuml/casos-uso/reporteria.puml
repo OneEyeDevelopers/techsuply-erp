@@ -12,6 +12,8 @@ actor "Usuario interno" as UI
 
 actor "Gerente de compras" as GC
 actor "Almacenista" as AL
+actor "Logística" as LO
+actor "Contabilidad" as CO
 actor "Ejecutivo de ventas" as EV
 actor "Finanzas" as FI
 actor "Dirección" as DI
@@ -20,6 +22,8 @@ actor "Administrador" as AD
 actor "Auditor" as AU
 UI <|-- GC
 UI <|-- AL
+UI <|-- LO
+UI <|-- CO
 UI <|-- EV
 UI <|-- FI
 UI <|-- DI

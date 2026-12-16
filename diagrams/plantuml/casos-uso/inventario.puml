@@ -9,11 +9,11 @@ skinparam usecase {
 }
 
 actor "Almacenista" as AL
+actor "Logística" as LO
 actor "Gerente de compras" as GC
 actor "Ejecutivo de ventas" as EV
 actor "Sistema\n(eventos y tareas programadas)" as SIS <<sistema>>
 actor "Finanzas" as FI
-actor "Servidor de correo\n(SMTP)" as SMTP <<sistema externo>>
 actor "Dirección" as DI
 
 rectangle "Inventario" {
@@ -33,17 +33,23 @@ rectangle "Otros módulos (referencia)" #F2F2F2 {
 AL -- CU12
 GC -- CU12
 EV -- CU12
+LO -- CU12
 AL -- CU13
 SIS -- CU13
 AL -- CU14
 FI -- CU14
+LO -- CU14
+DI -- CU14
 AL -- CU15
+LO -- CU15
 AL -- CU16
 GC -- CU16
-SMTP -- CU16
+LO -- CU16
 DI -- CU17
 GC -- CU17
+FI -- CU17
 AL -- CU18
+LO -- CU18
 
 CU14 ..> CU30 : <<include>>
 @enduml

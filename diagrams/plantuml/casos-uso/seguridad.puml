@@ -16,10 +16,14 @@ actor "Usuario interno" as UI
 actor "Auditor" as AU
 
 actor "Almacenista" as AL
+actor "Logística" as LO
+actor "Contabilidad" as CO
 actor "Ejecutivo de ventas" as EV
 actor "RR. HH." as RH
 UI <|-- GC
 UI <|-- AL
+UI <|-- LO
+UI <|-- CO
 UI <|-- EV
 UI <|-- FI
 UI <|-- DI
@@ -38,5 +42,6 @@ FI -- CU42
 DI -- CU42
 UI -- CU43
 AU -- CU44
+AD -- CU44
 
 @enduml
