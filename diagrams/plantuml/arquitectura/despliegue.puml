@@ -1,52 +1,70 @@
 @startuml despliegue
-title Vista de despliegue — TechSupply ERP
+title Vista de despliegue — TechSupply ERP (entorno del prototipo)
 skinparam shadowing false
 skinparam defaultTextAlignment center
+skinparam node {
+  BackgroundColor<<pendiente>> #D9D9D9
+  BorderStyle<<pendiente>> dashed
+}
 
-node "Estación de trabajo del usuario" as WS {
-  artifact "Navegador\n(aplicación Angular y Swagger UI)" as BR
-  node "Servidor de desarrollo Angular\n(ng serve, puerto 4200)" as NG {
-    artifact "frontend/\n(proxy /api → backend)" as SPA
+node "Estación de trabajo del usuario" <<device>> as WS {
+  node "Navegador web" <<executionEnvironment>> as BR {
+    artifact "Aplicación Angular\n(bundle JavaScript)" as SPAJS
+    artifact "Swagger UI" as SWGUI
+  }
+  node "Node.js — servidor de desarrollo Angular\n(ng serve, puerto 4200)" <<executionEnvironment>> as NG {
+    artifact "frontend/\n(proxy.conf.json: /api → :8080)" as FRONT
   }
 }
 
-node "Servidor (Docker Compose)" as HOST {
-
-  node "backend (contenedor Docker,\nmaven:3.9-eclipse-temurin-21 →\neclipse-temurin:21-jre-alpine)" as CB {
-    artifact "TechSupply ERP\n(Spring Boot, monolito modular,\nperfil postgres)\napp.jar" as APPJAR
-    component "Swagger UI y OpenAPI 3" as SWG
-    component "Migraciones Flyway\nV1 a V8" as FLY
-    component "NotificadorEmail y NotificadorSms\n(adaptadores simulados)" as SIM <<simulado>>
+node "Servidor" <<device>> as HOST {
+  node "Docker Engine (docker-compose.yml)" <<executionEnvironment>> as DOCKER {
+    node "backend" <<container>> as CB {
+      node "JRE 21\n(eclipse-temurin:21-jre-alpine)" <<executionEnvironment>> as JRE {
+        artifact "app.jar\n(Spring Boot, perfil postgres;\nincluye migraciones Flyway V1 a V8)" as APPJAR
+      }
+    }
+    node "db" <<container>> as CD {
+      node "PostgreSQL 16\n(postgres:16-alpine)" <<executionEnvironment>> as PGSRV {
+        artifact "techsupply_erp\n(volumen techsupply-postgres)" <<database>> as PG
+      }
+    }
+    node "mailpit" <<container>> as MP {
+      artifact "axllent/mailpit\n(SMTP 1025 · web 8025)" as MPA
+    }
+    node "frontend\n(Nginx con TLS)" <<container>> <<pendiente>> as NGX
   }
-
-  node "db (contenedor postgres:16-alpine)" as CD {
-    database "techsupply_erp\n(volumen techsupply-postgres)" as PG
-  }
-
-  node "mailpit (contenedor\naxllent/mailpit)" as MP {
-    component "SMTP 1025 · interfaz web 8025" as SMTP
-  }
-
-  node "frontend (Nginx con TLS)\n<<pendiente>>" as NGX #D9D9D9
 }
 
-BR --> SPA : HTTP 4200
-SPA --> APPJAR : HTTP 8080 /api/v1 (Bearer JWT)
-BR --> SWG : HTTP 8080 /swagger-ui.html
-APPJAR --> PG : JDBC 5432 (DB_URL, DB_USERNAME, DB_PASSWORD)
-APPJAR ..> FLY : al arrancar
-APPJAR ..> SIM
-APPJAR ..> SMTP : configurado (SPRING_MAIL_HOST);\nsin envíos en el prototipo
+BR -- NG : HTTP :4200
+NG -- CB : HTTP :8080\n/api/v1 (Bearer JWT)
+BR -- CB : HTTP :8080\n/swagger-ui.html
+CB -- CD : JDBC :5432
+CB -- MP : SMTP :1025
 
-note bottom of NGX
-  Pendiente (fuera del alcance actual del prototipo):
+note as N1
+  mailpit: configurado (SPRING_MAIL_HOST), pero el
+  prototipo no envía correos: NotificadorEmail
+  es un adaptador simulado.
+end note
+note as N2
+  frontend (Nginx con TLS) — Pendiente (fuera del
+  alcance actual del prototipo):
   servir la aplicación compilada con Nginx, terminar
   TLS y publicar el portal de clientes.
 end note
+note as N3
+  backend: imagen construida en dos etapas:
+  maven:3.9-eclipse-temurin-21 compila
+  y eclipse-temurin:21-jre-alpine ejecuta.
+end note
 
 legend right
-  |= Notación |= Significado |
-  | <<simulado>> | Adaptador que simula la integración externa |
+  |= Notación UML |= Significado |
+  | nodo «device» | Equipo físico |
+  | nodo «executionEnvironment» / «container» | Entorno de ejecución |
+  | artefacto | Elemento desplegado |
+  | línea continua | Ruta de comunicación (protocolo y puerto) |
   |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

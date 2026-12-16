@@ -74,13 +74,14 @@ package "Núcleo compartido y componentes" {
   interface GeneradorPdf <<componentes/reporteria>>
 }
 package "Capa 5: Persistencia" {
-  class "ordenes_compra\ndetalles_oc" as TablasOC <<tablas>>
+  class ordenes_compra <<table>>
+  class detalles_oc <<table>>
 }
 
-OrdenCompraController --> OrdenCompraInputDto
-OrdenCompraController --> OrdenCompraRespuesta
-OrdenCompraController --> RecepcionInputDto
-OrdenCompraController --> RecepcionRespuesta
+OrdenCompraController ..> OrdenCompraInputDto : <<use>>
+OrdenCompraController ..> OrdenCompraRespuesta : <<use>>
+OrdenCompraController ..> RecepcionInputDto : <<use>>
+OrdenCompraController ..> RecepcionRespuesta : <<use>>
 OrdenCompraController --> OrdenCompraService
 RecepcionController --> OrdenCompraService
 ComprasApi <|.. OrdenCompraService
@@ -99,9 +100,11 @@ OrdenCompraService --> PublicadorEventos
 OrdenCompraService --> ServicioNotificaciones : correo al proveedor
 OrdenCompraService --> GeneradorPdf : PDF de la orden
 OrdenCompraMapper --> GestionMaestraApi
-OrdenCompraRepository ..> OrdenCompra
+OrdenCompraRepository ..> OrdenCompra : <<use>>
 OrdenCompra "1" *-- "1..*" DetalleOC
-OrdenCompraRepository ..> TablasOC : JPA / Hibernate
+OrdenCompra ..> ordenes_compra : <<use>>\nmapeo JPA
+DetalleOC ..> detalles_oc : <<use>>\nmapeo JPA
+ordenes_compra "1" -- "*" detalles_oc : FK
 
 note bottom of OrdenCompraController
   Controlador: valida (@Valid), autoriza por rol (@PreAuthorize)
@@ -112,4 +115,11 @@ note bottom of OrdenCompraService
   Accede a otros módulos solo por sus fachadas *Api
   (regla AR-04, verificada para maestra, compras e inventario).
 end note
+legend right
+  |= Notación UML |= Significado |
+  | flecha continua | Asociación: dependencia inyectada como atributo |
+  | flecha discontinua «use» | Dependencia de uso (parámetros, tipos de retorno o mapeo) |
+  | triángulo hueco y línea discontinua | Realización de la interfaz |
+  | rombo relleno | Composición |
+endlegend
 @enduml

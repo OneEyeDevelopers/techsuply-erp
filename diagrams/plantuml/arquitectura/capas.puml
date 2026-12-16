@@ -1,58 +1,64 @@
 @startuml capas
 title Arquitectura de cinco capas — TechSupply ERP (monolito modular)
 skinparam shadowing false
-skinparam rectangle {
-  RoundCorner 8
-  BorderColor #444444
-}
+skinparam componentStyle rectangle
+skinparam packageStyle folder
 skinparam defaultTextAlignment center
-
-rectangle "1. Presentación\n(clientes de la API)" as L1 #E8F1FB {
-  rectangle "Aplicación web Angular\n(frontend/, ng serve con proxy /api)" as WEB
-  rectangle "Swagger UI\n(springdoc, /swagger-ui.html)" as SWG
-  rectangle "Portal de clientes\n<<pendiente>>" as POR #D9D9D9
+skinparam component {
+  BackgroundColor<<pendiente>> #D9D9D9
+  BorderStyle<<pendiente>> dashed
 }
 
-rectangle "2. Servicios REST\n(backend/ — rest)" as L2 #EAF6EA {
-  rectangle "Controladores por módulo (/api/v1)\nGestión Maestra, Compras, Inventario, Ventas,\nContabilidad, Reportería, Seguridad" as CTRL
-  rectangle "Seguridad HTTP\n(filtro JWT, @PreAuthorize por rol, CORS)" as SEC
-  rectangle "DTO (paquetes api) y\nvalidación de entrada (@Valid)" as DTO
-  rectangle "Manejo uniforme de errores\n(GlobalExceptionHandler) y OpenAPI 3" as ERR
+package "1. Presentación" <<layer>> as L1 {
+  component "Aplicación web Angular\n(frontend/, ng serve con proxy /api)" as WEB
+  component "Swagger UI\n(springdoc, /swagger-ui.html)" as SWG
+  component "Portal de clientes" as POR <<pendiente>>
 }
 
-rectangle "3. Lógica de negocio\n(backend/ — negocio)" as L3 #FFF6DD {
-  rectangle "Servicios de módulo\ny fachadas *Api" as SRV
-  rectangle "Eventos de dominio\n(PublicadorEventos y escuchas\nen integracion/eventos)" as EVT
-  rectangle "Componentes reutilizables\n(Autenticación, Búsqueda avanzada,\nGenerador de reportes, Auditoría,\nNotificaciones, Validación, CRUD)" as CMP
-  rectangle "Puertos y adaptadores\n(NotificadorEmail, NotificadorSms,\nNotificadorApp, GeneradorPdf,\npuertos de Seguridad)" as ADP
-  rectangle "Fábricas, estrategias y\nTransportistaGateway\n<<pendiente>>" as REG #D9D9D9
+package "2. Servicios REST (paquetes rest)" <<layer>> as L2 {
+  component "Controladores por módulo (/api/v1):\nGestión Maestra, Compras, Inventario, Ventas,\nContabilidad, Reportería y Seguridad" as CTRL
+  component "Seguridad HTTP\n(filtro JWT, @PreAuthorize por rol, CORS)" as SEC
+  component "DTO (paquetes api) y\nvalidación de entrada (@Valid)" as DTO
+  component "Manejo uniforme de errores\n(GlobalExceptionHandler) y OpenAPI 3" as ERR
 }
 
-rectangle "4. Acceso a datos\n(backend/ — datos)" as L4 #F8E8F3 {
-  rectangle "Repositorios Spring Data JPA\n(DAO/Repository)" as REPO
-  rectangle "Especificaciones de consulta\ny paginación" as SPEC
-  rectangle "Consultas SQL nativas\nde Reportería" as SQL
-  rectangle "Transacciones y bloqueos\n(@Transactional, @Version en existencias,\nbloqueo pesimista en existencias y secuencias)" as TX
+package "3. Lógica de negocio (paquetes negocio)" <<layer>> as L3 {
+  component "Servicios de módulo\ny fachadas *Api" as SRV
+  component "Eventos de dominio\n(PublicadorEventos y escuchas\nde integracion/eventos)" as EVT
+  component "Componentes reutilizables\n(Autenticación, Búsqueda avanzada,\nGenerador de reportes, Auditoría,\nNotificaciones, Validación, CRUD)" as CMP
+  component "Puertos y adaptadores\n(notificaciones, PDF y\npuertos de Seguridad)" as ADP
+  component "Fábricas, estrategias\ny TransportistaGateway" as REG <<pendiente>>
 }
 
-rectangle "5. Persistencia\n(PostgreSQL 16)" as L5 #EDEDED {
-  rectangle "Esquema relacional normalizado (3FN)\nclaves foráneas y restricciones" as ESQ
-  rectangle "Migraciones Flyway V1 a V8\n(backend/src/main/resources/db/migration)\nHibernate valida el esquema" as MIG
+package "4. Acceso a datos (paquetes datos)" <<layer>> as L4 {
+  component "Repositorios Spring Data JPA\n(DAO/Repository)" as REPO
+  component "Especificaciones de consulta\ny paginación" as SPEC
+  component "Consultas SQL nativas\nde Reportería" as SQL
+  component "Transacciones y bloqueos\n(@Transactional, @Version en existencias,\nbloqueo pesimista en existencias y secuencias)" as TX
 }
 
-L1 -down-> L2 : HTTP · JSON · JWT
-L2 -down-> L3 : invoca servicios
-L3 -down-> L4 : usa repositorios
-L4 -down-> L5 : JPA / Hibernate · JDBC
+package "5. Persistencia (PostgreSQL 16)" <<layer>> as L5 {
+  component "Esquema relacional normalizado (3FN),\nclaves foráneas y restricciones" as ESQ
+  component "Migraciones Flyway V1 a V8\n(backend/src/main/resources/db/migration);\nHibernate valida el esquema" as MIG
+}
+
+L1 ..> L2 : <<use>>\nHTTP · JSON · JWT
+L2 ..> L3 : <<use>>
+L3 ..> L4 : <<use>>
+L4 ..> L5 : <<use>>\nJPA / Hibernate · JDBC
 
 note right of L3
   Cada módulo se organiza en los paquetes
-  api, rest, negocio, datos y dominio
-  (corte vertical).
+  api, rest, negocio, datos y dominio (corte vertical).
+  rest no accede a datos ni a dominio, y las capas
+  inferiores no dependen de las superiores
+  (reglas AR-01 a AR-03 de ArquitecturaTest).
 end note
 
 legend right
-  |= Notación |= Significado |
+  |= Notación UML |= Significado |
+  | paquete «layer» | Capa de la arquitectura |
+  | flecha discontinua «use» | Dependencia de uso entre capas |
   |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

@@ -1,0 +1,123 @@
+@startuml patrones-adaptadores
+title Patrón Adapter — puertos y adaptadores
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+set separator none
+
+package "Notificaciones (componentes.notificaciones)" {
+  class ServicioNotificaciones {
+    + notificar(destinoApp : String, mensaje : String)
+    + enviarEmail(destinatario : String, asunto : String, cuerpo : String)
+    + enviarSms(telefono : String, texto : String)
+  }
+  interface NotificadorEmail <<puerto>> {
+    + enviar(destinatario : String, asunto : String, cuerpo : String)
+  }
+  interface NotificadorSms <<puerto>> {
+    + enviar(telefono : String, texto : String)
+  }
+  interface NotificadorApp <<puerto>> {
+    + publicar(destino : String, texto : String)
+  }
+  interface NotificacionPort <<puerto>> {
+    + guardar(evento : EventoNotificacion)
+  }
+  class NotificadorEmailSmtp <<adaptador simulado>>
+  class NotificadorSmsSimulado <<adaptador simulado>>
+  class NotificadorAppInterno <<adaptador>>
+}
+
+package "Auditoría y autenticación (componentes)" {
+  class ServicioAuditoria
+  interface RegistroAuditoriaPort <<puerto>> {
+    + guardar(tabla : String, registroId : Long, accion : AccionAuditoria, ...)
+  }
+  class ServicioSesiones
+  interface UsuarioSesionPort <<puerto>> {
+    + buscar(username : String) : Optional<UsuarioSesion>
+    + registrarFallo(usuario : UsuarioSesion)
+    + registrarAcceso(usuario : UsuarioSesion, instante : Instant)
+    + guardarRefreshToken(username : String, refreshToken : String)
+    + buscarPorRefreshToken(refreshToken : String) : Optional<UsuarioSesion>
+    + revocarRefreshToken(refreshToken : String)
+  }
+}
+
+package "Adaptadores de persistencia (seguridad.datos)" {
+  class NotificacionAdapter <<adaptador>>
+  class RegistroAuditoriaAdapter <<adaptador>>
+  class UsuarioSesionAdapter <<adaptador>>
+}
+
+package "Documentos PDF" {
+  class OrdenCompraService <<compras>>
+  class InventarioService <<inventario>>
+  class ExportadorPdf <<reporteria>>
+  interface GeneradorPdf <<puerto, componentes.reporteria>> {
+    + generar(plantilla : String, modelo : Object) : byte[]
+  }
+  class GeneradorPdfHtml <<adaptador, reporteria.integracion>>
+  class GeneradorDocumentos <<reporteria>> <<pendiente>> #D9D9D9 ##[dashed]666666
+}
+
+package "Transportista (ventas.integracion)" {
+  class ServicioEnvios <<ventas>> <<pendiente>> #D9D9D9 ##[dashed]666666
+  interface TransportistaGateway <<puerto>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+    + crearEnvio(orden : OrdenVenta, ruta : RutaEntrega) : String
+    + consultarEstado(referencia : String) : EstadoEnvio
+    + cancelarEnvio(referencia : String)
+  }
+  class TransportistaGatewaySimulado <<adaptador simulado>> <<pendiente>> #D9D9D9 ##[dashed]666666
+}
+
+' Clientes que dependen del puerto (asociación por inyección)
+ServicioNotificaciones --> NotificadorEmail
+ServicioNotificaciones --> NotificadorSms
+ServicioNotificaciones --> NotificadorApp
+ServicioNotificaciones --> NotificacionPort
+ServicioAuditoria --> RegistroAuditoriaPort
+ServicioSesiones --> UsuarioSesionPort
+OrdenCompraService --> GeneradorPdf : PDF de la orden
+InventarioService --> GeneradorPdf : etiqueta de producto
+ExportadorPdf --> GeneradorPdf : reportes
+GeneradorDocumentos --> GeneradorPdf
+ServicioEnvios --> TransportistaGateway
+
+' Adaptadores que realizan el puerto
+NotificadorEmail <|.. NotificadorEmailSmtp
+NotificadorSms <|.. NotificadorSmsSimulado
+NotificadorApp <|.. NotificadorAppInterno
+NotificacionPort <|.. NotificacionAdapter
+RegistroAuditoriaPort <|.. RegistroAuditoriaAdapter
+UsuarioSesionPort <|.. UsuarioSesionAdapter
+GeneradorPdf <|.. GeneradorPdfHtml
+TransportistaGateway <|.. TransportistaGatewaySimulado
+
+' Los adaptadores simulados guardan la notificación
+NotificadorSmsSimulado --> NotificacionPort
+NotificadorAppInterno --> NotificacionPort
+
+note right of NotificadorEmailSmtp
+  Simulado: registra el correo en el log;
+  ServicioNotificaciones lo guarda en la tabla
+  de notificaciones. No se conecta a SMTP.
+end note
+note bottom of GeneradorPdfHtml
+  Plantillas Thymeleaf (templates/) convertidas
+  a PDF con OpenHTMLtoPDF.
+end note
+note bottom of TransportistaGatewaySimulado
+  Simulado por decisión del SRS (DA-08).
+  Pendiente (fuera del alcance actual del prototipo):
+  ningún flujo usa ServicioEnvios ni el transportista.
+end note
+
+legend right
+  |= Notación UML |= Significado |
+  | flecha continua | Asociación: el cliente recibe el puerto por inyección |
+  | triángulo hueco y línea discontinua | Realización: el adaptador implementa el puerto |
+  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
+endlegend
+@enduml
