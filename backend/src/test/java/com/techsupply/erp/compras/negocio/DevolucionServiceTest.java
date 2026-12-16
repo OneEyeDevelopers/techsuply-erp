@@ -107,7 +107,7 @@ class DevolucionServiceTest {
     }
 
     @Test
-    @DisplayName("Registra la devolución, aplica la salida de inventario y publica el evento")
+    @DisplayName("CA-011-1: Registra la devolución, aplica la salida de inventario y publica el evento")
     void crearDevolucionCompleta() {
         when(devoluciones.sumarDevuelto(5L)).thenReturn(1);
 

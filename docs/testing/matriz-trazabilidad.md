@@ -18,15 +18,15 @@ toc: true
 Fuente de verdad: sección 11.3 del SRS (requisitos y criterios de aceptación), pruebas automatizadas etiquetadas con el ID del CA (SRS 10.1) y `docs/testing/mapeo-ca.csv` para estados, componentes y notas. Los resultados provienen de los reportes de Surefire.
 
 - Requisitos funcionales: **48**; criterios de aceptación: **113**.
-- RF con todos sus CA cubiertos: **21 de 48 (43.8 %)** (meta SRS 10.2: ≥ 90 %).
-- Solo Must + Should: 21 de 47 (44.7 %); solo Must: 15 de 37 (40.5 %).
-- CA cubiertos (aprobados, ejecución pendiente o verificación manual): 60 de 113 (53.1 %).
+- RF con todos sus CA cubiertos: **32 de 48 (66.7 %)** (meta SRS 10.2: ≥ 90 %).
+- Solo Must + Should: 32 de 47 (68.1 %); solo Must: 23 de 37 (62.2 %).
+- CA cubiertos (aprobados, ejecución pendiente o verificación manual): 88 de 113 (77.9 %).
 
 | Módulo | RF | RF completos | CA | Aprobados | Etiquetados* | Manual | Parcial | Falla | Pendiente | No impl. |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| Gestión Maestra | 7 | 2 | 14 | 5 | 0 | 0 | 0 | 0 | 9 | 0 |
-| Compras | 7 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
-| Inventario | 8 | 3 | 19 | 9 | 0 | 0 | 0 | 0 | 10 | 0 |
+| Gestión Maestra | 7 | 4 | 14 | 10 | 0 | 0 | 0 | 0 | 4 | 0 |
+| Compras | 7 | 6 | 17 | 16 | 0 | 0 | 0 | 0 | 1 | 0 |
+| Inventario | 8 | 6 | 19 | 16 | 0 | 0 | 0 | 0 | 3 | 0 |
 | Ventas | 7 | 4 | 15 | 12 | 0 | 0 | 1 | 0 | 1 | 1 |
 | Contabilidad | 9 | 7 | 23 | 21 | 0 | 0 | 0 | 0 | 2 | 0 |
 | Nómina y RR. HH. | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -57,14 +57,14 @@ Responsable: Vero / Marce (clientes)
 | Requisito | Pri. | Sprint | CU | Componente / endpoint | CA | Escenario | Prueba automatizada | Estado |
 |---|---|---|---|---|---|---|---|---|
 | RF-001 | Must | Sprint 1 | CU-01 |  | CA-001-1 | Dado un producto nuevo de la línea "Memorias" sin SKU; cuando se guarda; entonces el sistema asigna un SKU con el prefijo de la línea y el siguiente consecutivo | ProductoServiceTest#crearGeneraSkuAutomaticoConPrefijoDeLineaRaiz | APROBADO |
-|  |  |  |  |  | CA-001-2 | Dado un producto existente; cuando se intenta cambiar su SKU; entonces el sistema lo impide | — | PENDIENTE |
-|  |  |  |  |  | CA-001-3 | Dado un producto con precio negativo o descripción vacía; cuando se intenta guardar; entonces el sistema lo rechaza e indica el campo con error | — | PENDIENTE |
-| RF-001.1 | Must | Sprint 1 | CU-01 |  | CA-001.1-1 | Dado un producto con movimientos de inventario; cuando se elimina; entonces el sistema lo da de baja de forma lógica y lo conserva en el historial | — | PENDIENTE |
+|  |  |  |  |  | CA-001-2 | Dado un producto existente; cuando se intenta cambiar su SKU; entonces el sistema lo impide | ProductoServiceTest#actualizarConservaSkuYValidaDependencias | APROBADO |
+|  |  |  |  |  | CA-001-3 | Dado un producto con precio negativo o descripción vacía; cuando se intenta guardar; entonces el sistema lo rechaza e indica el campo con error | ProductoServiceTest#crearConDescripcionEnBlancoLanza; ProductoServiceTest#crearConPrecioNegativoLanza | APROBADO |
+| RF-001.1 | Must | Sprint 1 | CU-01 |  | CA-001.1-1 | Dado un producto con movimientos de inventario; cuando se elimina; entonces el sistema lo da de baja de forma lógica y lo conserva en el historial | ProductoServiceTest#darDeBajaDesactivaProducto | APROBADO |
 |  |  |  |  |  | CA-001.1-2 | Dado un producto inactivo; cuando se captura en una cotización nueva; entonces el sistema lo rechaza; los documentos anteriores lo conservan | — | PENDIENTE |
-| RF-001.2 | Must | Sprint 1 | CU-01 |  | CA-001.2-1 | Dado un umbral mínimo negativo; cuando se intenta guardar; entonces el sistema lo rechaza | — | PENDIENTE |
+| RF-001.2 | Must | Sprint 1 | CU-01 |  | CA-001.2-1 | Dado un umbral mínimo negativo; cuando se intenta guardar; entonces el sistema lo rechaza | ProductoServiceTest#crearConUmbralNegativoLanza | APROBADO |
 |  |  |  |  |  | CA-001.2-2 | Dado un producto sin umbral definido; cuando se evalúa el stock bajo; entonces no se genera alerta ni requisición | EscuchaComprasTest#sinCantidadDeReordenNoGenera | APROBADO |
 | RF-002 | Must | Sprint 1 | CU-02 |  | CA-002-1 | Dado un proveedor con todos los datos obligatorios; cuando se guarda; entonces queda en el catálogo con sus condiciones de pago | ProveedorServiceTest#crearGuardaYAudita | APROBADO |
-|  |  |  |  |  | CA-002-2 | Dado una orden de compra emitida con un producto a 120; cuando se consulta el histórico de precios del proveedor; entonces aparece un registro con fecha, precio 120 y re… | — | PENDIENTE |
+|  |  |  |  |  | CA-002-2 | Dado una orden de compra emitida con un producto a 120; cuando se consulta el histórico de precios del proveedor; entonces aparece un registro con fecha, precio 120 y re… | GestionMaestraFacadeTest#registrarPrecioGuardaHistorial | APROBADO |
 |  |  |  |  |  | CA-002-3 | Dado un identificador fiscal ya registrado; cuando se captura en otro proveedor; entonces el sistema rechaza el duplicado | — | PENDIENTE |
 | RF-003 | Must | Sprint 1 | CU-03 | POST /api/v1/clientes | CA-003-1 | Dado un cliente con límite de crédito negativo; cuando se intenta guardar; entonces el sistema lo rechaza | ClienteServiceTest#crearConDatosInvalidosLanza | APROBADO |
 | RF-005 | Must | Sprint 1 | CU-05 |  | CA-005-1 | Dado un código de almacén ya existente; cuando se intenta repetir; entonces el sistema lo rechaza | AlmacenServiceTest#crearAlmacenGuardaYAudita | APROBADO |
@@ -77,22 +77,22 @@ Responsable: Vero
 
 | Requisito | Pri. | Sprint | CU | Componente / endpoint | CA | Escenario | Prueba automatizada | Estado |
 |---|---|---|---|---|---|---|---|---|
-| RF-008 | Must | Sprint 2 | CU-06 |  | CA-008-1 | Dado un producto con umbral 20 y existencia total 25, sin requisición abierta; cuando una salida deja la existencia en 18; entonces se crea una requisición PENDIENTE con… | — | PENDIENTE |
-|  |  |  |  |  | CA-008-2 | Dado el mismo producto con una requisición PENDIENTE; cuando una nueva salida deja la existencia en 12; entonces no se crea una segunda requisición | — | PENDIENTE |
-|  |  |  |  |  | CA-008-3 | Dado una requisición generada; cuando se genera; entonces el rol de Compras recibe una notificación en la aplicación | — | PENDIENTE |
-| RF-008.1 | Must | Sprint 2 | CU-06 |  | CA-008.1-1 | Dado una requisición PENDIENTE; cuando el gerente la aprueba; entonces pasa a APROBADA y queda registrado usuario y fecha en auditoría | — | PENDIENTE |
-|  |  |  |  |  | CA-008.1-2 | Dado una requisición PENDIENTE; cuando el gerente la rechaza sin motivo; entonces el sistema rechaza la acción y exige un motivo | — | PENDIENTE |
-| RF-009 | Must | Sprint 2 | CU-07 |  | CA-009-1 | Dado una requisición APROBADA de un producto con proveedor principal; cuando el gerente genera la orden; entonces se crea una orden en BORRADOR con el proveedor principa… | — | PENDIENTE |
-|  |  |  |  |  | CA-009-2 | Dado una orden en BORRADOR; cuando el gerente la emite; entonces pasa a EMITIDA, se envía el correo al proveedor y su PDF queda disponible | — | PENDIENTE |
-|  |  |  |  |  | CA-009-3 | Dado una orden EMITIDA; cuando se intenta modificar una línea; entonces el sistema lo impide y muestra el motivo | — | PENDIENTE |
-| RF-009.1 | Should | Sprint 4 | CU-07 |  | CA-009.1-1 | Dado un proveedor y un producto válidos; cuando el gerente crea una orden manual; entonces la orden queda en BORRADOR sin requisición asociada | — | PENDIENTE |
-| RF-010 | Must | Sprint 2 | CU-08 |  | CA-010-1 | Dado una orden EMITIDA con 100 unidades pendientes; cuando se reciben 60 unidades aceptadas al precio de la orden; entonces la línea queda con 40 pendientes, la orden pa… | — | PENDIENTE |
-|  |  |  |  |  | CA-010-2 | Dado la misma orden; cuando se reciben 41 unidades con tolerancia 0 %; entonces el sistema rechaza el registro por exceder lo pendiente | — | PENDIENTE |
-|  |  |  |  |  | CA-010-3 | Dado una línea con precio de recepción distinto del de la orden; cuando se registra la recepción; entonces la recepción queda EN_REVISION y no se aplica hasta que otro u… | — | PENDIENTE |
-|  |  |  |  |  | CA-010-4 | Dado unidades marcadas RECHAZADA; cuando se confirma la recepción; entonces esas unidades no generan entrada de inventario y requieren motivo | — | PENDIENTE |
-|  |  |  |  |  | CA-010-5 | Dado la última línea pendiente se completa; cuando se confirma la recepción; entonces la orden pasa a RECIBIDA | — | PENDIENTE |
-| RF-011 | Should | Sprint 4 | CU-09 |  | CA-011-1 | Dado unidades aceptadas de una recepción ya confirmada; cuando se registra la devolución; entonces se genera una salida de inventario por devolución y un asiento con car… | — | PENDIENTE |
-| RF-013 | Must | Sprint 2 | CU-11 |  | CA-013-1 | Dado una recepción aceptada por 10 000 más IVA; cuando se confirma; entonces se crea una cuenta por pagar con vencimiento según las condiciones del proveedor y un asient… | — | PENDIENTE |
+| RF-008 | Must | Sprint 2 | CU-06 |  | CA-008-1 | Dado un producto con umbral 20 y existencia total 25, sin requisición abierta; cuando una salida deja la existencia en 18; entonces se crea una requisición PENDIENTE con… | EscuchaComprasTest#generaRequisicionConCantidadDeReorden | APROBADO |
+|  |  |  |  |  | CA-008-2 | Dado el mismo producto con una requisición PENDIENTE; cuando una nueva salida deja la existencia en 12; entonces no se crea una segunda requisición | EscuchaComprasTest#noDuplicaRequisicionAbierta | APROBADO |
+|  |  |  |  |  | CA-008-3 | Dado una requisición generada; cuando se genera; entonces el rol de Compras recibe una notificación en la aplicación | EscuchaComprasTest#generaRequisicionConCantidadDeReorden | APROBADO |
+| RF-008.1 | Must | Sprint 2 | CU-06 |  | CA-008.1-1 | Dado una requisición PENDIENTE; cuando el gerente la aprueba; entonces pasa a APROBADA y queda registrado usuario y fecha en auditoría | RequisicionServiceTest#aprobarApruebaYAudita | APROBADO |
+|  |  |  |  |  | CA-008.1-2 | Dado una requisición PENDIENTE; cuando el gerente la rechaza sin motivo; entonces el sistema rechaza la acción y exige un motivo | RequisicionServiceTest#rechazarSinMotivoLanza | APROBADO |
+| RF-009 | Must | Sprint 2 | CU-07 |  | CA-009-1 | Dado una requisición APROBADA de un producto con proveedor principal; cuando el gerente genera la orden; entonces se crea una orden en BORRADOR con el proveedor principa… | OrdenCompraServiceTest#crearDesdeRequisicionAprobadaGeneraOrden | APROBADO |
+|  |  |  |  |  | CA-009-2 | Dado una orden en BORRADOR; cuando el gerente la emite; entonces pasa a EMITIDA, se envía el correo al proveedor y su PDF queda disponible | OrdenCompraServiceTest#emitirOrdenValidaRegistraPrecioYPublicaEvento | APROBADO |
+|  |  |  |  |  | CA-009-3 | Dado una orden EMITIDA; cuando se intenta modificar una línea; entonces el sistema lo impide y muestra el motivo | OrdenCompraServiceTest#actualizarBorradorOrdenEmitidaLanza | APROBADO |
+| RF-009.1 | Should | Sprint 4 | CU-07 |  | CA-009.1-1 | Dado un proveedor y un producto válidos; cuando el gerente crea una orden manual; entonces la orden queda en BORRADOR sin requisición asociada | OrdenCompraServiceTest#crearGeneraFolioYQuedaEnBorrador | APROBADO |
+| RF-010 | Must | Sprint 2 | CU-08 |  | CA-010-1 | Dado una orden EMITIDA con 100 unidades pendientes; cuando se reciben 60 unidades aceptadas al precio de la orden; entonces la línea queda con 40 pendientes, la orden pa… | OrdenCompraServiceTest#recibirValidaConfirmaYAplica | APROBADO |
+|  |  |  |  |  | CA-010-2 | Dado la misma orden; cuando se reciben 41 unidades con tolerancia 0 %; entonces el sistema rechaza el registro por exceder lo pendiente | OrdenCompraServiceTest#recibirCantidadMayorAPendienteLanza | APROBADO |
+|  |  |  |  |  | CA-010-3 | Dado una línea con precio de recepción distinto del de la orden; cuando se registra la recepción; entonces la recepción queda EN_REVISION y no se aplica hasta que otro u… | OrdenCompraServiceTest#recibirConDiferenciaDePrecioQuedaEnRevision | APROBADO |
+|  |  |  |  |  | CA-010-4 | Dado unidades marcadas RECHAZADA; cuando se confirma la recepción; entonces esas unidades no generan entrada de inventario y requieren motivo | OrdenCompraServiceTest#recibirLineaRechazadaNoGeneraEntrada | APROBADO |
+|  |  |  |  |  | CA-010-5 | Dado la última línea pendiente se completa; cuando se confirma la recepción; entonces la orden pasa a RECIBIDA | OrdenCompraServiceTest#recibirValidaConfirmaYAplica | APROBADO |
+| RF-011 | Should | Sprint 4 | CU-09 |  | CA-011-1 | Dado unidades aceptadas de una recepción ya confirmada; cuando se registra la devolución; entonces se genera una salida de inventario por devolución y un asiento con car… | DevolucionServiceTest#crearDevolucionCompleta | APROBADO |
+| RF-013 | Must | Sprint 2 | CU-11 |  | CA-013-1 | Dado una recepción aceptada por 10 000 más IVA; cuando se confirma; entonces se crea una cuenta por pagar con vencimiento según las condiciones del proveedor y un asient… | OrdenCompraServiceTest#autorizarRecepcionValidaConfirmaYAplica | APROBADO |
 |  |  |  |  |  | CA-013-2 | Dado una cuenta por pagar creada; cuando se consulta el asiento; entonces se puede navegar de la recepción a la orden de compra, la requisición y el asiento | — | PENDIENTE |
 
 ### 3.3 Inventario
@@ -101,17 +101,17 @@ Responsable: Vero
 
 | Requisito | Pri. | Sprint | CU | Componente / endpoint | CA | Escenario | Prueba automatizada | Estado |
 |---|---|---|---|---|---|---|---|---|
-| RF-014 | Must | Sprint 2 | CU-13 |  | CA-014-1 | Dado un producto con existencia 50 en el almacén A; cuando se registra una salida de 10 por venta; entonces la existencia queda en 40 y el movimiento guarda producto, al… | — | PENDIENTE |
+| RF-014 | Must | Sprint 2 | CU-13 |  | CA-014-1 | Dado un producto con existencia 50 en el almacén A; cuando se registra una salida de 10 por venta; entonces la existencia queda en 40 y el movimiento guarda producto, al… | InventarioServiceTest#salidaVentaLiberaReserva | APROBADO |
 |  |  |  |  |  | CA-014-2 | Dado existencia 5; cuando se intenta una salida de 8; entonces el sistema rechaza la operación y la existencia no cambia | ExistenciaTest#salidaNoPuedeConsumirUnidadesReservadas | APROBADO |
 |  |  |  |  |  | CA-014-3 | Dado un movimiento ya registrado; cuando se intenta editarlo o borrarlo; entonces el sistema lo impide; solo es posible un movimiento contrario | — | PENDIENTE |
 |  |  |  |  |  | CA-014-4 | Dado dos salidas simultáneas de 30 sobre existencia 50; cuando se procesan al mismo tiempo; entonces solo una se confirma; la otra se rechaza por existencia insuficiente | — | PENDIENTE |
-| RF-014.1 | Must | Sprint 2 | CU-12 |  | CA-014.1-1 | Dado un producto con movimientos en dos almacenes; cuando se consulta su kardex; entonces se listan todos los movimientos en orden cronológico, con saldo acumulado y su… | — | PENDIENTE |
+| RF-014.1 | Must | Sprint 2 | CU-12 |  | CA-014.1-1 | Dado un producto con movimientos en dos almacenes; cuando se consulta su kardex; entonces se listan todos los movimientos en orden cronológico, con saldo acumulado y su… | InventarioServiceTest#kardexCalculaSaldoCronologico | APROBADO |
 | RF-014.2 | Must | Sprint 2 | CU-12 |  | CA-014.2-1 | Dado existencia física 40 y reserva de 15; cuando se consulta la disponibilidad; entonces muestra existencia disponible 25 | ExistenciaTest#disponibilidadRestaLasUnidadesReservadas | APROBADO |
 |  |  |  |  |  | CA-014.2-2 | Dado disponible 25; cuando se intenta confirmar una orden de venta por 30; entonces el sistema rechaza la confirmación por disponibilidad insuficiente | ExistenciaTest#reservaNoPuedeSuperarLaDisponibilidad | APROBADO |
-| RF-015 | Must | Sprint 2 | CU-14 |  | CA-015-1 | Dado un ajuste sin motivo; cuando se intenta guardar; entonces el sistema exige el motivo | — | PENDIENTE |
-|  |  |  |  |  | CA-015-2 | Dado un ajuste negativo válido; cuando se confirma; entonces se registra una salida con motivo AJUSTE_NEGATIVO y se genera el asiento correspondiente | — | PENDIENTE |
-|  |  |  |  |  | CA-015-3 | Dado un ajuste que supera el monto configurado; cuando lo registra un almacenista; entonces queda pendiente hasta que un rol superior lo autorice | — | PENDIENTE |
-| RF-016 | Should | Sprint 4 | CU-15 |  | CA-016-1 | Dado un almacén con existencias; cuando se crea un conteo de clase A; entonces el conteo incluye los productos indicados con la existencia del sistema de cada uno | — | PENDIENTE |
+| RF-015 | Must | Sprint 2 | CU-14 | EscuchaContabilidad (AjusteAutorizado) | CA-015-1 | Dado un ajuste sin motivo; cuando se intenta guardar; entonces el sistema exige el motivo | InventarioServiceTest#ajusteSinMotivoSeRechaza | APROBADO |
+|  |  |  |  |  | CA-015-2 | Dado un ajuste negativo válido; cuando se confirma; entonces se registra una salida con motivo AJUSTE_NEGATIVO y se genera el asiento correspondiente | EscuchaContabilidadTest#contabilizaAjustesPositivoYNegativo | APROBADO |
+|  |  |  |  |  | CA-015-3 | Dado un ajuste que supera el monto configurado; cuando lo registra un almacenista; entonces queda pendiente hasta que un rol superior lo autorice | InventarioServiceTest#ajusteAltoMontoQuedaPendiente | APROBADO |
+| RF-016 | Should | Sprint 4 | CU-15 |  | CA-016-1 | Dado un almacén con existencias; cuando se crea un conteo de clase A; entonces el conteo incluye los productos indicados con la existencia del sistema de cada uno | InventarioServiceTest#conteoTomaSnapshotDelSistema | APROBADO |
 |  |  |  |  |  | CA-016-2 | Dado un conteo capturado con diferencia; cuando se cierra; entonces se genera un ajuste por cada diferencia, que no se aplica hasta ser autorizado | InventarioServiceTest#cerrarConteoGeneraAjustesPendientes | APROBADO |
 | RF-017 | Must | Sprint 2 | CU-16 |  | CA-017-1 | Dado un producto con umbral 20; cuando la existencia llega a 20; entonces se genera una alerta de stock bajo y una notificación en la aplicación | InventarioServiceTest#alertaStockBajoSeGeneraUnaVez | APROBADO |
 |  |  |  |  |  | CA-017-2 | Dado la alerta activa; cuando baja a 15; entonces no se genera una segunda alerta | InventarioServiceTest#alertaStockBajoNoSeDuplica | APROBADO |
@@ -119,7 +119,7 @@ Responsable: Vero
 | RF-018 | Should | Sprint 4 | CU-17 |  | CA-018-1 | Dado un conjunto de productos con consumo anual conocido; cuando se calcula la clasificación; entonces a acumula 80 % del valor, B el siguiente 15 % y C el 5 % restante | InventarioServiceTest#analisisAbcClasificaPorConsumo | APROBADO |
 |  |  |  |  |  | CA-018-2 | Dado costo de ventas de 120 000 e inventario promedio de 30 000; cuando se calcula la rotación; entonces el resultado es 4 y 91.25 días de inventario | InventarioServiceTest#rotacionCalculaVecesYDias | APROBADO |
 | RF-019 | Should | Sprint 4 | CU-18 |  | CA-019-1 | Dado un lector de códigos de barras tipo teclado; cuando se escanea un SKU en la búsqueda de productos; entonces el producto se identifica por su SKU | — | PENDIENTE |
-|  |  |  |  |  | CA-019-2 | Dado un producto existente; cuando se solicita su etiqueta; entonces se genera un PDF imprimible con el código de barras Code128 del SKU | — | PENDIENTE |
+|  |  |  |  |  | CA-019-2 | Dado un producto existente; cuando se solicita su etiqueta; entonces se genera un PDF imprimible con el código de barras Code128 del SKU | InventarioServiceTest#etiquetaUsaPlantillaPdf | APROBADO |
 
 ### 3.4 Ventas
 

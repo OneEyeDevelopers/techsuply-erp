@@ -8,53 +8,25 @@ Criterios de aceptación que **no** están cubiertos, ordenados por prioridad (M
 
 ## Vero / Marce (clientes)
 
-9 criterios por cubrir.
+4 criterios por cubrir.
 
 | Pri. | RF | CA | Estado | Qué falta |
 |---|---|---|---|---|
-| Must | RF-001 | CA-001-2 | PENDIENTE | Dado un producto existente; cuando se intenta cambiar su SKU; entonces el sistema lo impide |
-| Must | RF-001 | CA-001-3 | PENDIENTE | Dado un producto con precio negativo o descripción vacía; cuando se intenta guardar; entonces el sistema lo r… |
-| Must | RF-001.1 | CA-001.1-1 | PENDIENTE | Dado un producto con movimientos de inventario; cuando se elimina; entonces el sistema lo da de baja de forma… |
 | Must | RF-001.1 | CA-001.1-2 | PENDIENTE | Dado un producto inactivo; cuando se captura en una cotización nueva; entonces el sistema lo rechaza; los doc… |
-| Must | RF-001.2 | CA-001.2-1 | PENDIENTE | Dado un umbral mínimo negativo; cuando se intenta guardar; entonces el sistema lo rechaza |
-| Must | RF-002 | CA-002-2 | PENDIENTE | Dado una orden de compra emitida con un producto a 120; cuando se consulta el histórico de precios del provee… |
 | Must | RF-002 | CA-002-3 | PENDIENTE | Dado un identificador fiscal ya registrado; cuando se captura en otro proveedor; entonces el sistema rechaza… |
 | Must | RF-007 | CA-007-1 | PENDIENTE | Dado un producto asignado a una subfamilia; cuando se filtran los productos por esa subfamilia; entonces el p… |
 | Must | RF-007 | CA-007-2 | PENDIENTE | Dado un producto con proveedor principal; cuando se filtran los productos por ese proveedor; entonces el prod… |
 
 ## Vero
 
-27 criterios por cubrir.
+4 criterios por cubrir.
 
 | Pri. | RF | CA | Estado | Qué falta |
 |---|---|---|---|---|
-| Must | RF-008 | CA-008-1 | PENDIENTE | Dado un producto con umbral 20 y existencia total 25, sin requisición abierta; cuando una salida deja la exis… |
-| Must | RF-008 | CA-008-2 | PENDIENTE | Dado el mismo producto con una requisición PENDIENTE; cuando una nueva salida deja la existencia en 12; enton… |
-| Must | RF-008 | CA-008-3 | PENDIENTE | Dado una requisición generada; cuando se genera; entonces el rol de Compras recibe una notificación en la apl… |
-| Must | RF-008.1 | CA-008.1-1 | PENDIENTE | Dado una requisición PENDIENTE; cuando el gerente la aprueba; entonces pasa a APROBADA y queda registrado usu… |
-| Must | RF-008.1 | CA-008.1-2 | PENDIENTE | Dado una requisición PENDIENTE; cuando el gerente la rechaza sin motivo; entonces el sistema rechaza la acció… |
-| Must | RF-009 | CA-009-1 | PENDIENTE | Dado una requisición APROBADA de un producto con proveedor principal; cuando el gerente genera la orden; ento… |
-| Must | RF-009 | CA-009-2 | PENDIENTE | Dado una orden en BORRADOR; cuando el gerente la emite; entonces pasa a EMITIDA, se envía el correo al provee… |
-| Must | RF-009 | CA-009-3 | PENDIENTE | Dado una orden EMITIDA; cuando se intenta modificar una línea; entonces el sistema lo impide y muestra el mot… |
-| Must | RF-010 | CA-010-1 | PENDIENTE | Dado una orden EMITIDA con 100 unidades pendientes; cuando se reciben 60 unidades aceptadas al precio de la o… |
-| Must | RF-010 | CA-010-2 | PENDIENTE | Dado la misma orden; cuando se reciben 41 unidades con tolerancia 0 %; entonces el sistema rechaza el registr… |
-| Must | RF-010 | CA-010-3 | PENDIENTE | Dado una línea con precio de recepción distinto del de la orden; cuando se registra la recepción; entonces la… |
-| Must | RF-010 | CA-010-4 | PENDIENTE | Dado unidades marcadas RECHAZADA; cuando se confirma la recepción; entonces esas unidades no generan entrada… |
-| Must | RF-010 | CA-010-5 | PENDIENTE | Dado la última línea pendiente se completa; cuando se confirma la recepción; entonces la orden pasa a RECIBIDA |
-| Must | RF-013 | CA-013-1 | PENDIENTE | Dado una recepción aceptada por 10 000 más IVA; cuando se confirma; entonces se crea una cuenta por pagar con… |
 | Must | RF-013 | CA-013-2 | PENDIENTE | Dado una cuenta por pagar creada; cuando se consulta el asiento; entonces se puede navegar de la recepción a… |
-| Must | RF-014 | CA-014-1 | PENDIENTE | Dado un producto con existencia 50 en el almacén A; cuando se registra una salida de 10 por venta; entonces l… |
 | Must | RF-014 | CA-014-3 | PENDIENTE | Dado un movimiento ya registrado; cuando se intenta editarlo o borrarlo; entonces el sistema lo impide; solo… |
 | Must | RF-014 | CA-014-4 | PENDIENTE | Dado dos salidas simultáneas de 30 sobre existencia 50; cuando se procesan al mismo tiempo; entonces solo una… |
-| Must | RF-014.1 | CA-014.1-1 | PENDIENTE | Dado un producto con movimientos en dos almacenes; cuando se consulta su kardex; entonces se listan todos los… |
-| Must | RF-015 | CA-015-1 | PENDIENTE | Dado un ajuste sin motivo; cuando se intenta guardar; entonces el sistema exige el motivo |
-| Must | RF-015 | CA-015-2 | PENDIENTE | El asiento lo cubre EscuchaContabilidadTest#contabilizaAjustesPositivoYNegativo; falta la mitad de inventario (salida AJUSTE_NEGATIVO). Vero: etiquetar su prueba |
-| Must | RF-015 | CA-015-3 | PENDIENTE | Dado un ajuste que supera el monto configurado; cuando lo registra un almacenista; entonces queda pendiente h… |
-| Should | RF-009.1 | CA-009.1-1 | PENDIENTE | Dado un proveedor y un producto válidos; cuando el gerente crea una orden manual; entonces la orden queda en… |
-| Should | RF-011 | CA-011-1 | PENDIENTE | Dado unidades aceptadas de una recepción ya confirmada; cuando se registra la devolución; entonces se genera… |
-| Should | RF-016 | CA-016-1 | PENDIENTE | Dado un almacén con existencias; cuando se crea un conteo de clase A; entonces el conteo incluye los producto… |
 | Should | RF-019 | CA-019-1 | PENDIENTE | Dado un lector de códigos de barras tipo teclado; cuando se escanea un SKU en la búsqueda de productos; enton… |
-| Should | RF-019 | CA-019-2 | PENDIENTE | Dado un producto existente; cuando se solicita su etiqueta; entonces se genera un PDF imprimible con el códig… |
 
 ## Marce
 
