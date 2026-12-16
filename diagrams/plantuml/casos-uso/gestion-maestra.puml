@@ -10,7 +10,6 @@ skinparam usecase {
 
 actor "Gerente de compras" as GC
 actor "Ejecutivo de ventas" as EV
-actor "Almacenista" as AL
 
 rectangle "Gestión Maestra" {
   usecase "CU-01 Gestionar productos y\nclasificación" as CU01
@@ -22,6 +21,6 @@ rectangle "Gestión Maestra" {
 GC -- CU01
 GC -- CU02
 EV -- CU03
-AL -- CU05
+GC -- CU05
 
 @enduml

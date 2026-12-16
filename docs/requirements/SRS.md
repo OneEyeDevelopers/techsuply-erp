@@ -3,8 +3,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.2 |
-| Fecha | 6 de octubre de 2026 |
+| Versión | 1.3 |
+| Fecha | 15 de diciembre de 2026 |
 | Entrega | Fase 1, 8 de octubre de 2026 |
 | Materia | Diseño de Software |
 | Profesor | Pulido Prieto Oscar |
@@ -19,6 +19,7 @@
 | 1.0 | 2026-10-03 | Alejandro Serrano | Primera versión completa del SRS |
 | 1.1 | 2026-10-05 | Alejandro Serrano | Alineación con el SAD y el modelo ER: sección 7.4 y referencias a los diagramas |
 | 1.2 | 2026-10-06 | Alejandro Serrano | Versión de entrega de la Fase 1: entrevistas formales (Anexo A), decisiones de alcance (DA) formalizadas en la sección 2.6, y matriz de trazabilidad con los criterios de aceptación como verificación |
+| 1.3 | 2026-12-15 | Alejandro Serrano | Alineación con el sistema implementado: se eliminan los requisitos, casos de uso, reglas y criterios no implementados, y se corrigen los que divergen del backend (roles, permisos, eventos, cuentas, reportes e indicadores) |
 
 **Convención de este documento.** Cada requisito o decisión indica su origen:
 - **[Enunciado]**: aparece de forma explícita en el documento de la actividad.
@@ -57,13 +58,13 @@ Este documento especifica los requisitos del Sistema de Gestión Empresarial (ER
 6. Reportería
 7. Seguridad
 
-Además cubre los procesos de negocio de **Recursos Humanos (simplificado)** [Enunciado], documentado como el submódulo **Nómina y RR. HH.** [Decisión DA-01] y el **portal de clientes** para pedidos en línea [Enunciado], documentado como un canal externo que consume la API de Ventas [Decisión DA-02].
+Dentro de Contabilidad, el submódulo **Nómina y RR. HH.** aporta el reporte de costos de personal por departamento (RF-038).
 
 **Objetivos del sistema** [Enunciado]:
 
 | ID | Objetivo |
 |---|---|
-| OE-01 | Integración operacional de compras, ventas, inventario, contabilidad y RR. HH. |
+| OE-01 | Integración operacional de compras, ventas, inventario y contabilidad |
 | OE-02 | Automatización de procesos; reducción de errores humanos en 85 % |
 | OE-03 | Trazabilidad: toda transacción registrada, verificable y auditable |
 | OE-04 | Inteligencia de negocio: reportes y dashboards en tiempo real |
@@ -82,6 +83,13 @@ Además cubre los procesos de negocio de **Recursos Humanos (simplificado)** [En
 - Nómina fiscal real (cálculo de ISR e IMSS).
 - Devoluciones de venta, notas de crédito a clientes y anulación de facturas.
 - Entregas parciales y pedidos pendientes (*backorders*) en ventas.
+- Portal de clientes y pedidos en línea.
+- Cálculo, aprobación y pago de la nómina; asistencia y vacaciones; gestión de empleados.
+- Control presupuestario y reportes fiscales internos de IVA y retenciones.
+- Envíos con transportista, rutas de entrega y comisiones de vendedores.
+- Pagos a proveedores y evaluación del rendimiento de proveedores.
+- Cancelación de órdenes de venta.
+- Administración de usuarios y roles desde la aplicación, y recuperación o cambio de contraseña.
 
 ### 1.3 Definiciones, acrónimos y abreviaturas
 
@@ -107,17 +115,16 @@ Además cubre los procesos de negocio de **Recursos Humanos (simplificado)** [En
 |---|---|
 | Tiempo real | El stock se actualiza dentro de la misma transacción de base de datos que lo origina. Los dashboards se calculan a petición, con caché de a lo sumo 60 s |
 | Umbral mínimo (punto de reorden) | Demanda diaria × tiempo de entrega + stock de seguridad; configurable por producto |
-| Stock obsoleto | Producto sin salidas durante 180 días o más; el plazo es configurable por categoría |
+| Stock obsoleto | Producto sin salidas durante 180 días o más; el plazo es configurable (parámetro `DIAS_OBSOLESCENCIA`) |
 | Clasificación ABC | A = productos que acumulan el 80 % del valor de consumo anual; B = el siguiente 15 %; C = el último 5 % |
 | Rotación de inventario | Costo de ventas ÷ inventario promedio; días de inventario = 365 ÷ rotación |
 | Calidad en la recepción | Estado por línea recibida (aceptada, rechazada, en inspección) con motivo; tolerancia de cantidad configurable (por defecto, 0 %) |
 | Margen bruto | (Ventas netas − costo de ventas) ÷ ventas netas |
 | Margen operativo | Utilidad operativa ÷ ventas netas |
 | Rentabilidad por cliente | Suma, por cliente, de (ingreso neto − costo de ventas) |
-| Comisión | Porcentaje configurable sobre la venta neta cobrada, por vendedor |
-| Crédito disponible | Límite de crédito − saldo pendiente (facturas no pagadas y pedidos aprobados sin facturar) |
+| Crédito disponible | Límite de crédito − saldo pendiente (facturas no pagadas y órdenes confirmadas sin facturar) |
 | Método de costeo | Costo promedio ponderado |
-| Autenticación robusta | Contraseñas almacenadas con BCrypt o Argon2, tokens JWT de vida corta con renovación, bloqueo tras intentos fallidos y RBAC |
+| Autenticación robusta | Contraseñas almacenadas con BCrypt, tokens JWT de vida corta con renovación, bloqueo tras intentos fallidos y RBAC |
 
 ### 1.4 Referencias
 
@@ -167,7 +174,7 @@ El ERP **reemplaza** el conjunto de herramientas dispares que hoy usa TechSupply
 | Compras | Inventario | La recepción de bienes genera una entrada *(inferido)* |
 | Compras | Contabilidad | Integración automática con cuentas por pagar |
 | Ventas | Inventario | Verificación de disponibilidad; la confirmación reserva y la remisión genera la salida *(inferido, DA-19)* |
-| Compras, Ventas, Nómina | Contabilidad | Asientos contables automáticos |
+| Compras, Ventas, Inventario | Contabilidad | Asientos contables automáticos |
 | Todos | Reportería | Dashboards y reportes |
 | Seguridad | Todos | Autenticación, roles y auditoría |
 
@@ -175,10 +182,8 @@ El ERP **reemplaza** el conjunto de herramientas dispares que hoy usa TechSupply
 
 | Interfaz | Descripción | Tratamiento |
 |---|---|---|
-| Portal de clientes | Canal externo para pedidos en línea; consume la API de Ventas con el rol `CLIENTE` | Implementado [DA-02] |
-| Transportista | Seguimiento de envíos | Simulado con el patrón Adapter [DA-08] |
-| SAT | Reportes de IVA y retenciones | Documentos internos, sin envío ni timbrado [DA-09] |
-| Correo, SMS y en-app | Notificaciones | Correo real contra servidor SMTP de pruebas; SMS simulado [DA-08] |
+| SAT | Facturación | Documentos internos, sin envío ni timbrado [DA-09] |
+| Correo, SMS y en-app | Notificaciones | Correo y SMS con adaptadores simulados; notificaciones en la aplicación [DA-08] |
 | Códigos de barras | Captura en el almacén físico | Lector tipo teclado y etiquetas Code128 [DA-08] |
 
 Las relaciones entre módulos e interfaces se representan en los diagramas de componentes y de despliegue del SAD (`diagrams/plantuml/arquitectura/componentes.puml` y `diagrams/plantuml/arquitectura/despliegue.puml`).
@@ -189,18 +194,18 @@ La priorización usa MoSCoW. **Must** = indispensable para el flujo de punta a p
 
 | Módulo | Must | Should | Could |
 |---|---|---|---|
-| Gestión Maestra | RF-001 productos con SKU, RF-002 proveedores, RF-003 clientes, RF-004 empleados, RF-005 almacenes, RF-007 categorización | RF-006 rutas de entrega | — |
-| Compras | RF-008 requisición automática, RF-009 órdenes de compra, RF-010 recepción verificada, RF-013 integración con cuentas por pagar | RF-011 devoluciones, RF-012 control de proveedores | RF-013.1 pago a proveedores |
+| Gestión Maestra | RF-001 productos con SKU, RF-002 proveedores, RF-003 clientes, RF-005 almacenes, RF-007 categorización | — | — |
+| Compras | RF-008 requisición automática, RF-009 órdenes de compra, RF-010 recepción verificada, RF-013 integración con cuentas por pagar | RF-011 devoluciones | — |
 | Inventario | RF-014 movimientos en tiempo real, RF-015 ajustes, RF-017 alertas de stock | RF-016 conteos cíclicos, RF-018 rotación y ABC, RF-019 códigos de barras | — |
-| Ventas | RF-021 órdenes de venta, RF-022 disponibilidad y precios, RF-023 documentos, RF-024 impuestos y descuentos, RF-025 crédito | RF-020 cotizaciones, RF-026 seguimiento de pedidos, RF-027 portal de clientes | RF-024.1 comisiones |
-| Contabilidad | RF-028 plan de cuentas, RF-029 asientos automáticos, RF-030 mayor general, RF-031 balance de prueba, RF-032 estados financieros, RF-034 trazabilidad documento → asiento | RF-033 control presupuestario, RF-035 reportes fiscales internos | — |
+| Ventas | RF-021 órdenes de venta, RF-022 disponibilidad y precios, RF-023 documentos, RF-024 impuestos y descuentos, RF-025 crédito | RF-020 cotizaciones | — |
+| Contabilidad | RF-028 plan de cuentas, RF-029 asientos automáticos, RF-030 mayor general, RF-031 balance de prueba, RF-032 estados financieros, RF-034 trazabilidad documento → asiento | — | — |
 | Reportería | RF-039 dashboards, RF-040 reportes parametrizables | RF-041 análisis ABC, RF-042 rentabilidad por cliente, RF-043 margen operativo | — |
-| Seguridad | RF-044 control de acceso por roles, RF-045 auditoría de cambios, RF-046 gestión de usuarios | — | — |
-| Nómina y RR. HH. | — | RF-036 nómina simplificada | RF-037 asistencia y vacaciones, RF-038 costos de personal |
+| Seguridad | RF-044 control de acceso por roles, RF-045 auditoría de cambios, RF-046.1 inicio de sesión | — | — |
+| Nómina y RR. HH. | — | — | RF-038 costos de personal |
 
 Los dos flujos que deben operar completos de punta a punta son:
 - **Compra a pago:** requisición → orden de compra → recepción → entrada de inventario → cuenta por pagar → asiento.
-- **Pedido a cobro:** pedido → verificación de disponibilidad → orden de venta → remisión → factura → salida de inventario → pago → asiento.
+- **Pedido a cobro:** cotización → orden de venta → verificación de crédito y disponibilidad → remisión y salida de inventario → factura → pago → asiento.
 
 El detalle de cada requisito se desarrolla en la sección 4.
 
@@ -211,14 +216,15 @@ El detalle de cada requisito se desarrolla en la sección 4.
 | Dirección / Gerencia | Consume dashboards y reportes ejecutivos | [Enunciado] |
 | Gerente de compras | Gestiona proveedores, requisiciones y órdenes de compra | [Enunciado] |
 | Almacenista | Registra recepciones, movimientos y conteos; usa códigos de barras | Inferido de [Enunciado] |
+| Logística | Opera inventario, ajustes y conteos junto con el almacén | Inferido |
 | Ejecutivo de ventas | Gestiona clientes, cotizaciones y pedidos | Inferido |
-| Contador / Finanzas | Opera plan de cuentas, asientos, estados y crédito | Inferido |
-| RR. HH. | Gestiona empleados, nómina y asistencia | Inferido de P5 |
-| Administrador del sistema | Gestiona usuarios y roles | Inferido de [Enunciado] "Gestión de usuarios" |
+| Finanzas | Registra asientos manuales, cierra periodos, emite facturas manuales y registra pagos de clientes | Inferido |
+| Contabilidad | Administra el plan de cuentas y consulta los reportes contables | Inferido |
+| RR. HH. | Consulta el reporte y el dashboard de personal | Inferido de P5 |
+| Administrador del sistema | Tiene acceso a todas las operaciones y a la bitácora | Inferido de [Enunciado] "Gestión de usuarios" |
 | Auditor | Consulta la bitácora de auditoría con permisos de solo lectura | Inferido de [Enunciado] "Auditoría de cambios" |
-| Cliente (portal) | Usuario externo; solo ve sus pedidos, facturas y saldo | [Enunciado] |
 
-La definición formal de roles y permisos se completa en la sección 4 (Seguridad). El enunciado no define tamaños ni perfiles técnicos de estos usuarios.
+La definición formal de roles y permisos está en la sección 4.8.1. El enunciado no define tamaños ni perfiles técnicos de estos usuarios.
 
 ### 2.4 Entorno operativo
 
@@ -265,15 +271,13 @@ El enunciado indica que el stack sugerido no es obligatorio [Enunciado]; esta es
 
 | ID | Decisión |
 |---|---|
-| DA-01 | RR. HH. se incluye como submódulo "Nómina y RR. HH.", con datos de empleados en Gestión Maestra y nómina conectada a Contabilidad. Prioridad baja |
-| DA-02 | El portal de clientes es un canal externo, no un módulo de negocio; reutiliza la API de Ventas. Alcance: acceso, catálogo con precio y disponibilidad, creación de pedido, estado de pedidos, facturas y saldo |
 | DA-03 | El desarrollo se organiza en 4 sprints de 2 semanas más una semana final de integración, pruebas y documentación |
 | DA-04 | Entregable del 8 de octubre: SRS, SAD (4+1), diagramas UML (casos de uso, clases, secuencia, actividad, componentes y despliegue), modelo entidad-relación, entrevistas simuladas y procesos actuales y deseados. Entregable del 15 de octubre: matriz de componentes reutilizables |
 | DA-05 | La fecha límite es el cierre de la actividad (17 de diciembre de 2026, 23:45). Congelamiento de código el 14 de diciembre |
 | DA-06 | Se adoptan como metas los umbrales del nivel excelente de la rúbrica (sección 2.5) |
 | DA-07 | Se aplican como mínimo los patrones MVC, DAO/Repository y Factory, además de Strategy, Observer y Adapter, con una tabla patrón → ubicación → justificación en el SAD |
-| DA-08 | Las integraciones externas se simulan mediante el patrón Adapter, salvo el correo (servidor SMTP de pruebas) y los códigos de barras (lector tipo teclado y etiquetas Code128) |
-| DA-09 | La facturación y los reportes SAT son documentos internos, sin validez fiscal ante el SAT |
+| DA-08 | Las integraciones externas (correo y SMS) se simulan mediante el patrón Adapter. Los códigos de barras usan un lector tipo teclado y etiquetas Code128 |
+| DA-09 | La facturación es un documento interno, sin validez fiscal ante el SAT |
 | DA-10 | Se excluye lo listado como fuera de alcance en la sección 1.2 |
 | DA-11 | Los términos ambiguos se definen según la sección 1.3 |
 | DA-12 | El diagrama de cinco capas del enunciado se trata como obligatorio y se verifica con pruebas de arquitectura |
@@ -282,28 +286,25 @@ El enunciado indica que el stack sugerido no es obligatorio [Enunciado]; esta es
 | DA-15 | La participación de cada integrante se evidencia en GitHub: tareas asignadas, revisión cruzada de pull requests, rama `main` protegida y registro de contribuciones por sprint |
 | DA-16 | Las requisiciones son revisadas por el gerente de compras (aprobadas o rechazadas) antes de generar una orden de compra |
 | DA-17 | Estados de la orden de compra: BORRADOR, EMITIDA, PARCIALMENTE_RECIBIDA, RECIBIDA, CANCELADA |
-| DA-18 | Se permiten recepciones parciales; la tolerancia de cantidad por defecto es 0 %; una diferencia de precio exige autorización del gerente de compras |
+| DA-18 | Se permiten recepciones parciales; la tolerancia de cantidad por defecto es 0 %; una diferencia de precio exige la autorización de otro usuario de Compras |
 | DA-19 | Existencia disponible = física − reservada; la reserva se crea al confirmar la orden de venta y la salida se registra al emitir la remisión |
 | DA-20 | No se permite existencia negativa; los movimientos son inmutables y se corrigen con un movimiento contrario |
 | DA-21 | La existencia se controla por producto y almacén; el umbral mínimo se evalúa sobre la suma de todos los almacenes |
-| DA-22 | El pago a proveedores no se especifica como requisito mínimo (la tabla `pagos` del enunciado solo contempla clientes); su registro queda como *Could* |
 | DA-23 | Ventas no maneja entregas parciales ni pedidos pendientes: cada línea de un pedido se confirma completa o se rechaza por falta de disponibilidad |
 | DA-24 | Las facturas son inmutables. Devoluciones de venta, notas de crédito y anulación de facturas quedan fuera de alcance; los errores se corrigen antes de facturar |
 | DA-25 | Moneda única: peso mexicano (MXN). Los precios de lista no incluyen IVA; la tasa general es 16 % y se configura por producto |
 | DA-26 | La contabilidad usa partida doble: cada asiento tiene encabezado y partidas, con periodos mensuales y ejercicio igual al año calendario |
-| DA-27 | Nómina simplificada: periodicidad configurable (por defecto, quincenal); la retención es un porcentaje configurable, sin cálculo fiscal real; el pago de nómina se registra sin integración bancaria |
 | DA-28 | Segregación de funciones: quien captura una operación no puede autorizarla; las autorizaciones se asignan por rol según la tabla 4.8.3 |
 | DA-29 | El calendario de sprints, la asignación de requisitos a sprints y el orden de recorte son los de la sección 9.2 |
-| DA-30 | El presupuesto se define por departamento, mes y cuenta de gasto; también controla el monto comprometido en órdenes de compra, imputado al departamento configurado en la línea de producto (por defecto, Almacén) y comparado con el presupuesto de la cuenta 1103 Inventarios de ese departamento, porque las compras de mercancía no son un gasto |
 
 **Dependencias.**
 
 | ID | Dependencia | Impacto |
 |---|---|---|
 | DEP-01 | Entorno de ejecución con Docker y Docker Compose | Despliegue, pruebas y demostración (sección 2.4) |
-| DEP-02 | Servidor SMTP de pruebas para los correos de notificación | Notificaciones (IS-03) |
-| DEP-03 | Navegador web moderno: últimas dos versiones de Chrome, Firefox o Edge | Aplicación interna y portal (RNF-013) |
-| DEP-04 | PostgreSQL con las extensiones pgcrypto y btree_gist | Cifrado de campos sensibles y vigencias sin traslape (RNF-005, modelo ER) |
+| DEP-02 | Servidor SMTP de pruebas (Mailpit) en Docker Compose | Notificaciones (IS-03) |
+| DEP-03 | Navegador web moderno: últimas dos versiones de Chrome, Firefox o Edge | Aplicación web (RNF-013) |
+| DEP-04 | PostgreSQL 16 | Persistencia; el cifrado del salario lo hace la aplicación con AES-GCM (RNF-005) |
 
 ---
 
@@ -311,7 +312,7 @@ El enunciado indica que el stack sugerido no es obligatorio [Enunciado]; esta es
 
 ### 3.1 Alcance de la sección
 
-Esta sección describe los cinco procesos del enunciado: el estado actual (AS-IS), el estado deseado con el ERP (TO-BE), los actores, los datos y las excepciones. El estado actual proviene solo del enunciado. Los pasos del estado deseado se derivan de los requisitos de la sección 4 y se contrastan con las entrevistas simuladas del Anexo A. Los diagramas de actividad y de secuencia correspondientes forman la vista de procesos del SAD.
+Esta sección describe los procesos de compras, inventario, ventas y contabilidad del enunciado: el estado actual (AS-IS), el estado con el ERP (TO-BE), los actores, los datos y las excepciones. El estado actual proviene solo del enunciado. Los pasos del estado deseado se derivan de los requisitos de la sección 4 y se contrastan con las entrevistas simuladas del Anexo A. Los diagramas de actividad y de secuencia correspondientes forman la vista de procesos del SAD.
 
 ### 3.2 Proceso de compras (P1)
 
@@ -330,7 +331,7 @@ Esta sección describe los cinco procesos del enunciado: el estado actual (AS-IS
 | 3 | El sistema propone el proveedor principal y el último precio histórico y genera la orden de compra en borrador | Sistema | RF-009, RF-002 |
 | 4 | El gerente revisa y emite la orden; el sistema genera el PDF y lo envía al proveedor por correo | Gerente de compras | RF-009 |
 | 5 | Llega la mercancía; el almacenista registra la recepción contra la orden, línea por línea | Almacenista | RF-010 |
-| 6 | El sistema verifica cantidad, calidad y precio; las diferencias de precio requieren autorización | Sistema, gerente de compras | RF-010 |
+| 6 | El sistema verifica cantidad, calidad y precio; las diferencias de precio requieren la autorización de otro usuario de Compras | Sistema, gerente de compras | RF-010 |
 | 7 | Las unidades aceptadas entran al inventario y se recalcula el costo promedio | Sistema | RF-014, RF-029.3 |
 | 8 | El sistema registra la cuenta por pagar y genera el asiento contable | Sistema | RF-013, RF-029 |
 | 9 | Si hay unidades rechazadas, se registra la devolución al proveedor | Almacenista, gerente de compras | RF-011 |
@@ -353,9 +354,9 @@ Esta sección describe los cinco procesos del enunciado: el estado actual (AS-IS
 |---|---|---|---|
 | 1 | Cada producto tiene un SKU único y una clasificación multinivel | Gerente de compras | RF-001, RF-007 |
 | 2 | Toda entrada, salida o ajuste se registra como movimiento inmutable, por almacén | Sistema, almacenista | RF-014 |
-| 3 | La captura en recepciones, movimientos y conteos se hace con código de barras | Almacenista | RF-019 |
+| 3 | El producto se identifica por su SKU leído con un lector de código de barras, y se imprimen etiquetas Code128 | Almacenista | RF-019 |
 | 4 | Los conteos cíclicos comparan lo contado contra el sistema y proponen ajustes | Almacenista | RF-016 |
-| 5 | Los ajustes exigen motivo y, sobre un monto, autorización | Almacenista, Finanzas | RF-015 |
+| 5 | Los ajustes exigen motivo y, sobre un monto configurable, la autorización de otro usuario | Almacenista, Finanzas | RF-015 |
 | 6 | El sistema alerta del stock bajo y del obsoleto | Sistema | RF-017 |
 | 7 | La gerencia consulta rotación y clasificación ABC | Gerencia | RF-018, RF-041 |
 
@@ -373,17 +374,16 @@ Esta sección describe los cinco procesos del enunciado: el estado actual (AS-IS
 
 | Paso | Actividad | Actor | Requisito |
 |---|---|---|---|
-| 1 | El cliente hace su pedido en el portal, o el ejecutivo lo captura (con cotización opcional) | Cliente, ejecutivo de ventas | RF-027, RF-020, RF-021 |
-| 2 | El sistema verifica disponibilidad y precio en tiempo real | Sistema | RF-022 |
-| 3 | El sistema calcula impuestos y descuentos; los descuentos mayores al límite requieren autorización | Sistema, Dirección | RF-024 |
-| 4 | El sistema valida el crédito y confirma el pedido; si lo excede, se bloquea | Sistema, Finanzas | RF-025 |
+| 1 | El ejecutivo captura la cotización y la convierte en orden de venta | Ejecutivo de ventas | RF-020, RF-021 |
+| 2 | El sistema calcula impuestos y descuentos por línea | Sistema | RF-024 |
+| 3 | Al confirmar, el sistema valida el crédito del cliente; si lo excede, rechaza la confirmación | Sistema | RF-025 |
+| 4 | El sistema verifica la disponibilidad de cada línea | Sistema | RF-022 |
 | 5 | La confirmación reserva las existencias | Sistema | RF-014.2 |
-| 6 | El almacén prepara el pedido y emite la remisión; se registra la salida de inventario | Almacenista | RF-023, RF-014 |
+| 6 | El almacén emite la remisión; se registra la salida de inventario | Almacenista | RF-023, RF-014 |
 | 7 | El sistema genera la factura y el asiento de venta y de costo | Sistema | RF-023, RF-029 |
-| 8 | El envío se da de alta y se sigue mediante el adaptador de transportista | Sistema | RF-026 |
-| 9 | Finanzas registra los pagos y se actualiza el crédito disponible | Finanzas | RF-025.1 |
+| 8 | Finanzas registra los pagos y se actualiza el crédito disponible | Finanzas | RF-025.1 |
 
-**Datos:** clientes, productos, existencias, precios, órdenes de venta y su detalle, remisiones, facturas, pagos y envíos. **Excepciones:** línea sin disponibilidad (rechazada), pedido que excede el crédito (autorización de Finanzas), cliente con facturas vencidas (bloqueo), cancelación antes de la remisión.
+**Datos:** clientes, productos, existencias, precios, cotizaciones, órdenes de venta y su detalle, remisiones, facturas y pagos. **Excepciones:** línea sin disponibilidad (se rechaza la confirmación), pedido que excede el crédito (se rechaza la confirmación), cotización vencida (no se convierte).
 
 ### 3.5 Proceso de contabilidad y finanzas (P4)
 
@@ -401,40 +401,19 @@ Esta sección describe los cinco procesos del enunciado: el estado actual (AS-IS
 | 1 | Cada transacción operativa genera su asiento automático con referencia al documento origen | Sistema | RF-029, RF-034 |
 | 2 | El mayor y el balance de prueba se actualizan al instante | Sistema | RF-030, RF-031 |
 | 3 | El sistema genera el Estado de Resultados, el Balance General y el Flujo de Caja | Sistema, contador | RF-032 |
-| 4 | El contador registra los asientos manuales necesarios y cierra los periodos | Contador | RF-029.1, RF-029.2 |
-| 5 | El sistema compara lo real contra el presupuesto y alerta | Sistema | RF-033 |
-| 6 | El contador emite los reportes internos de IVA y retenciones | Contador | RF-035 |
+| 4 | Finanzas registra los asientos manuales necesarios y cierra los periodos; Dirección puede reabrirlos con motivo | Finanzas, Dirección | RF-029.1, RF-029.2 |
 
-**Datos:** plan de cuentas, periodos, asientos y partidas, presupuestos. **Excepciones:** asiento desbalanceado (rechazado), periodo cerrado (rechazado), fallo del asiento (se revierte el documento origen).
+**Datos:** plan de cuentas, periodos, asientos y partidas. **Excepciones:** asiento desbalanceado (rechazado), periodo cerrado (rechazado), fallo del asiento (se revierte el documento origen).
 
-### 3.6 Proceso de recursos humanos, simplificado (P5)
+### 3.6 Flujos de punta a punta
 
-**Estado actual:** el enunciado no describe cómo se gestiona hoy; solo lista necesidades básicas. No se asume ningún estado actual.
+El sistema opera dos flujos completos de punta a punta.
 
-**Estado deseado** [Enunciado: necesidades básicas]:
+**Flujo A: compra a pago.** Requisición → aprobación → orden de compra → recepción → entrada de inventario → cuenta por pagar → asiento.
 
-| Paso | Actividad | Actor | Requisito |
-|---|---|---|---|
-| 1 | Se mantiene el historial de empleados (datos, contrato, puesto, salario) | RR. HH. | RF-004 |
-| 2 | Se registran asistencias y vacaciones | RR. HH. | RF-037 |
-| 3 | RR. HH. calcula la nómina del periodo | RR. HH. | RF-036 |
-| 4 | Finanzas aprueba la nómina; el sistema genera el asiento | Finanzas, sistema | RF-036, RF-029 |
-| 5 | Se registra el pago de la nómina y su asiento | Finanzas | RF-036 |
-| 6 | Se consultan los costos de personal por departamento | Dirección | RF-038 |
+**Flujo B: pedido a cobro.** Cotización → orden de venta → verificación de crédito y disponibilidad → confirmación y reserva → remisión y salida → factura → asientos de costo y venta → pago → asiento de cobro.
 
-**Excepciones:** empleado inactivo (se excluye), nómina aprobada (inmodificable).
-
-### 3.7 Flujos de punta a punta
-
-El proyecto debe demostrar dos flujos completos y uno secundario.
-
-**Flujo A: compra a pago.** Requisición → aprobación → orden de compra → recepción → entrada de inventario → cuenta por pagar → asiento → (opcional) pago al proveedor.
-
-**Flujo B: pedido a cobro.** Pedido (portal o interno) → verificación de disponibilidad y crédito → confirmación y reserva → remisión y salida → factura → asientos de costo y venta → envío → pago → asiento de cobro.
-
-**Flujo C: nómina a contabilidad.** Asistencias → cálculo → aprobación y asiento → pago y asiento → reporte de costos.
-
-### 3.8 Relaciones entre procesos
+### 3.7 Relaciones entre procesos
 
 | Origen | Destino | Relación | Fuente |
 |---|---|---|---|
@@ -443,7 +422,6 @@ El proyecto debe demostrar dos flujos completos y uno secundario.
 | Compras | Contabilidad | Cuentas por pagar y asientos | Explícito [P1, P4] |
 | Ventas | Inventario | Disponibilidad, reserva y salida | Explícito [P3], detalle DA-19 |
 | Ventas | Contabilidad | Factura, costo y cobro | Explícito [P4] |
-| RR. HH. | Contabilidad | Nómina integrada | Explícito [P5] |
 | Todos | Reportería | Dashboards y reportes | Explícito [MOD] |
 
 ---
@@ -489,10 +467,8 @@ El proyecto debe demostrar dos flujos completos y uno secundario.
 |---|---|---|
 | Producto | SKU, descripción, precio, categoría, proveedor principal | Unidad de medida, costo promedio (calculado), umbral mínimo, cantidad de reorden, stock de seguridad, tasa de IVA, código anterior (opcional), estado |
 | Proveedor | Nombre, contacto, dirección, condiciones de pago | Identificador fiscal (opcional), correo, estado, histórico de precios |
-| Cliente | Nombre, contacto, dirección, límite de crédito, zona de entrega | Plazo de crédito en días (por defecto, 30), ejecutivo de ventas asignado, identificador fiscal (opcional), estado |
-| Empleado | Datos personales, contrato, puesto, departamento, salario | Fecha de ingreso, estado |
+| Cliente | Nombre, contacto, dirección, límite de crédito, zona de entrega | Plazo de crédito en días, ejecutivo de ventas asignado, identificador fiscal (opcional), teléfono, correo, estado |
 | Almacén | Código, ubicación, capacidad | Estado |
-| Ruta de entrega | Solo se menciona en la tabla de módulos | Código, nombre, zonas atendidas, transportista asignado, estado |
 | Línea de producto | "Línea de producto" como nivel de categorización | Jerarquía de hasta tres niveles (línea, familia, subfamilia) |
 
 #### 4.1.2 Requisitos
@@ -502,12 +478,10 @@ El proyecto debe demostrar dos flujos completos y uno secundario.
 | RF-001 | El sistema mantendrá un catálogo centralizado de productos, cada uno con un SKU único asignado por el sistema | Must | Explícito [MOD, P2] | RF-007 | CRUD, VAL, BUS, AUD |
 | RF-001.1 | El sistema dará de baja los productos de forma lógica: un producto inactivo deja de ofrecerse en documentos nuevos y se conserva en el historial | Must | Derivado | RF-001 | CRUD, AUD |
 | RF-001.2 | El sistema permitirá definir por producto el umbral mínimo, la cantidad de reorden y el stock de seguridad | Must | Derivado de [P1] | RF-001 | CRUD, VAL |
-| RF-002 | El sistema mantendrá un catálogo centralizado de proveedores con condiciones de pago y un histórico de precios por producto, que se alimenta con cada orden y recepción | Must | Explícito [P1, MOD] | RF-001 | CRUD, VAL, BUS, AUD |
-| RF-003 | El sistema mantendrá el catálogo de clientes con límite de crédito, zona de entrega e historial (contacto, pedidos, pagos y crédito disponible) | Must | Explícito [P3, MOD] | RF-025 | CRUD, VAL, BUS, AUD |
-| RF-004 | El sistema mantendrá el catálogo de empleados con historial de datos personales, contrato, puesto y salario | Must | Explícito [P5, MOD] | — | CRUD, VAL, AUD |
+| RF-002 | El sistema mantendrá un catálogo centralizado de proveedores con condiciones de pago y un histórico de precios por producto, que se alimenta con cada orden de compra emitida | Must | Explícito [P1, MOD] | RF-001 | CRUD, VAL, BUS, AUD |
+| RF-003 | El sistema mantendrá el catálogo de clientes con límite y plazo de crédito, zona de entrega y ejecutivo asignado | Must | Explícito [P3, MOD] | RF-025 | CRUD, VAL, BUS, AUD |
 | RF-005 | El sistema mantendrá el catálogo de almacenes | Must | Explícito [MOD, BD] | — | CRUD, VAL |
-| RF-006 | El sistema mantendrá las rutas de entrega y asociará a cada una las zonas que atiende | Should | Explícito [MOD] | RF-003, RF-026 | CRUD, VAL |
-| RF-007 | El sistema clasificará los productos por línea de producto (hasta tres niveles), por proveedor y por rango de margen de ganancia | Must | Explícito [P2], niveles derivados | RF-001, RF-002 | BUS, REP |
+| RF-007 | El sistema clasificará los productos por línea de producto (hasta tres niveles) y por proveedor principal, y permitirá filtrarlos por ambos | Must | Explícito [P2], niveles derivados | RF-001, RF-002 | BUS, REP |
 
 #### 4.1.3 Reglas específicas
 
@@ -516,12 +490,10 @@ El proyecto debe demostrar dos flujos completos y uno secundario.
 | RN-M01 | El SKU tiene el formato `<prefijo de línea>-<consecutivo de seis dígitos>`, es único y no puede modificarse | Derivado de RN-002; resuelve el problema de "múltiples sistemas de codificación" [P2] |
 | RN-M02 | Un registro maestro con movimientos o documentos asociados no se elimina; solo se da de baja de forma lógica | Derivado, coherente con RN-001 |
 | RN-M03 | Un producto tiene como máximo un proveedor principal activo | Derivado de [BD] `productos.proveedor principal` |
-| RN-M04 | El margen de ganancia es (precio − costo promedio) ÷ precio. Rangos por defecto: alto ≥ 25 %, medio de 10 % a menos de 25 %, bajo < 10 %; son configurables | Definición del equipo |
-| RN-M05 | El límite de crédito de un cliente no puede ser negativo y solo lo modifican los roles autorizados (tabla 4.8.3) | Derivado |
-| RN-M06 | El salario de un empleado solo es visible para los roles de RR. HH., Dirección y Auditor | Derivado de RNF-004 y RNF-005 |
-| RN-M07 | El código de un almacén es único; un almacén con existencias no se desactiva | Derivado |
-| RN-M08 | Si se captura el identificador fiscal de un cliente o proveedor, debe ser único y cumplir el formato validado | Derivado |
-| RN-M09 | Un cambio en puesto o salario de un empleado conserva el valor anterior con su fecha de vigencia | Derivado de [P5] "historial de empleados" |
+| RN-M04 | El margen de ganancia es (precio − costo promedio) ÷ precio | Definición del equipo |
+| RN-M05 | El límite de crédito de un cliente no puede ser negativo y solo lo modifican los roles con edición de clientes (tabla 4.8.1) | Derivado |
+| RN-M07 | El código de un almacén es único | Derivado |
+| RN-M08 | Si se captura el identificador fiscal de un cliente o proveedor, debe ser único | Derivado |
 
 #### 4.1.4 Criterios de aceptación
 
@@ -530,23 +502,17 @@ El proyecto debe demostrar dos flujos completos y uno secundario.
 | CA-001-1 | Un producto nuevo de la línea "Memorias" sin SKU | Se guarda | El sistema asigna un SKU con el prefijo de la línea y el siguiente consecutivo |
 | CA-001-2 | Un producto existente | Se intenta cambiar su SKU | El sistema lo impide |
 | CA-001-3 | Un producto con precio negativo o descripción vacía | Se intenta guardar | El sistema lo rechaza e indica el campo con error |
-| CA-001.1-1 | Un producto con movimientos de inventario | Se intenta eliminar | El sistema lo impide y ofrece darlo de baja |
-| CA-001.1-2 | Un producto inactivo | Se crea una orden de venta nueva | El producto no aparece entre los seleccionables, pero sigue visible en documentos anteriores |
+| CA-001.1-1 | Un producto con movimientos de inventario | Se elimina | El sistema lo da de baja de forma lógica y lo conserva en el historial |
+| CA-001.1-2 | Un producto inactivo | Se captura en una cotización nueva | El sistema lo rechaza; los documentos anteriores lo conservan |
 | CA-001.2-1 | Un umbral mínimo negativo | Se intenta guardar | El sistema lo rechaza |
-| CA-001.2-2 | Un producto sin umbral definido | Se evalúa el stock bajo | No se genera requisición y se muestra una advertencia de configuración incompleta |
+| CA-001.2-2 | Un producto sin umbral definido | Se evalúa el stock bajo | No se genera alerta ni requisición |
 | CA-002-1 | Un proveedor con todos los datos obligatorios | Se guarda | Queda en el catálogo con sus condiciones de pago |
-| CA-002-2 | Una recepción confirmada de un producto a 120 | Se consulta el histórico de precios | Aparece un registro con fecha, precio 120 y referencia a la orden |
+| CA-002-2 | Una orden de compra emitida con un producto a 120 | Se consulta el histórico de precios del proveedor | Aparece un registro con fecha, precio 120 y referencia a la orden |
 | CA-002-3 | Un identificador fiscal ya registrado | Se captura en otro proveedor | El sistema rechaza el duplicado |
 | CA-003-1 | Un cliente con límite de crédito negativo | Se intenta guardar | El sistema lo rechaza |
-| CA-003-2 | Un cliente con límite 50 000 y saldo 40 000 | Se consulta su historial | Muestra crédito disponible de 10 000, junto con sus pedidos y pagos |
-| CA-004-1 | Un usuario con rol de ventas | Consulta la ficha de un empleado | El salario no se muestra |
-| CA-004-2 | Un empleado cuyo puesto cambia | Se guarda el cambio | El historial conserva el puesto anterior con su fecha de vigencia |
 | CA-005-1 | Un código de almacén ya existente | Se intenta repetir | El sistema lo rechaza |
-| CA-005-2 | Un almacén con existencias | Se intenta desactivar | El sistema lo impide |
-| CA-006-1 | Una ruta y dos zonas de entrega | Se asocian | Los clientes de esas zonas quedan vinculados a la ruta |
-| CA-006-2 | Un cliente cuya zona no pertenece a ninguna ruta | Se crea un pedido | El sistema muestra una advertencia de ruta no asignada |
-| CA-007-1 | Un producto | Se asigna a una subfamilia | Aparece al filtrar por su línea, su familia y su subfamilia |
-| CA-007-2 | Un producto con precio 100 y costo promedio 80 | Se consulta su clasificación | Margen de 20 %, rango medio |
+| CA-007-1 | Un producto asignado a una subfamilia | Se filtran los productos por esa subfamilia | El producto aparece en el resultado |
+| CA-007-2 | Un producto con proveedor principal | Se filtran los productos por ese proveedor | El producto aparece en el resultado |
 
 ### 4.2 Módulo de Compras
 
@@ -571,10 +537,8 @@ El proyecto debe demostrar dos flujos completos y uno secundario.
 | RF-009 | El sistema generará órdenes de compra a partir de requisiciones aprobadas, proponiendo el proveedor principal del producto y el último precio histórico, con trazabilidad hasta la requisición de origen | Must | Explícito [P1] | RF-002, RF-008.1 | CRUD, VAL, AUD, REP, NOT |
 | RF-009.1 | El gerente de compras podrá crear una orden de compra manual, sin requisición previa | Should | Derivado | RF-009 | CRUD, VAL |
 | RF-010 | El sistema registrará la recepción de bienes contra una orden de compra, verificando cantidad, calidad y precio por línea | Must | Explícito [P1] | RF-009, RF-014 | VAL, AUD, BUS |
-| RF-011 | El sistema permitirá devolver al proveedor mercancía rechazada o defectuosa, con ajuste de inventario y de la cuenta por pagar | Should | Explícito [MOD], detalle derivado | RF-010, RF-013 | VAL, AUD |
-| RF-012 | El sistema calculará indicadores de rendimiento por proveedor a partir de las recepciones | Should | Explícito [P1, MOD], métricas derivadas | RF-002, RF-010 | REP, BUS |
+| RF-011 | El sistema permitirá devolver al proveedor mercancía de una recepción confirmada, con su salida de inventario y su asiento contable | Should | Explícito [MOD], detalle derivado | RF-010, RF-013 | VAL, AUD |
 | RF-013 | El sistema registrará una cuenta por pagar por cada recepción aceptada y generará el asiento contable correspondiente | Must | Explícito [P1] | RF-010, RF-029 | AUD, REP |
-| RF-013.1 | El sistema permitirá registrar el pago, total o parcial, de una cuenta por pagar con medio y fecha, y generará el asiento correspondiente | Could | Derivado (DA-22) | RF-013, RF-029 | VAL, AUD |
 
 #### 4.2.3 Reglas específicas
 
@@ -586,7 +550,7 @@ El proyecto debe demostrar dos flujos completos y uno secundario.
 | RN-C04 | El total de la orden es Σ(cantidad × precio unitario) más impuestos según tasa configurable (por defecto, 16 %) | Derivado |
 | RN-C05 | Una orden EMITIDA no se edita; solo se cancela o se recibe | Derivado |
 | RN-C06 | La cantidad recibida de una línea no puede exceder la pendiente más la tolerancia (por defecto, 0 %) | Derivado de definición de calidad, sección 1.3 |
-| RN-C07 | Una diferencia entre el precio recibido y el precio de la orden requiere autorización del gerente de compras | Derivado (DA-18) |
+| RN-C07 | Una diferencia entre el precio recibido y el precio de la orden deja la recepción EN_REVISION hasta que la autorice otro usuario de Compras | Derivado (DA-18) |
 | RN-C08 | El vencimiento de la cuenta por pagar se calcula con las condiciones de pago del proveedor | Derivado de [BD] `proveedores.condiciones de pago` |
 
 #### 4.2.4 Criterios de aceptación
@@ -595,26 +559,21 @@ El proyecto debe demostrar dos flujos completos y uno secundario.
 |---|---|---|---|
 | CA-008-1 | Un producto con umbral 20 y existencia total 25, sin requisición abierta | Una salida deja la existencia en 18 | Se crea una requisición PENDIENTE con la cantidad de reorden configurada, en la misma transacción de la salida |
 | CA-008-2 | El mismo producto con una requisición PENDIENTE | Una nueva salida deja la existencia en 12 | No se crea una segunda requisición |
-| CA-008-3 | Una requisición generada | Se genera | Gerente de compras recibe notificación en la aplicación |
+| CA-008-3 | Una requisición generada | Se genera | El rol de Compras recibe una notificación en la aplicación |
 | CA-008.1-1 | Una requisición PENDIENTE | El gerente la aprueba | Pasa a APROBADA y queda registrado usuario y fecha en auditoría |
 | CA-008.1-2 | Una requisición PENDIENTE | El gerente la rechaza sin motivo | El sistema rechaza la acción y exige un motivo |
 | CA-009-1 | Una requisición APROBADA de un producto con proveedor principal | El gerente genera la orden | Se crea una orden en BORRADOR con el proveedor principal, el último precio histórico y referencia a la requisición, que pasa a CONVERTIDA |
-| CA-009-2 | Una orden en BORRADOR | El gerente la emite | Pasa a EMITIDA, se genera su documento PDF y se notifica al proveedor por correo |
+| CA-009-2 | Una orden en BORRADOR | El gerente la emite | Pasa a EMITIDA, se envía el correo al proveedor y su PDF queda disponible |
 | CA-009-3 | Una orden EMITIDA | Se intenta modificar una línea | El sistema lo impide y muestra el motivo |
 | CA-009.1-1 | Un proveedor y un producto válidos | El gerente crea una orden manual | La orden queda en BORRADOR sin requisición asociada |
 | CA-010-1 | Una orden EMITIDA con 100 unidades pendientes | Se reciben 60 unidades aceptadas al precio de la orden | La línea queda con 40 pendientes, la orden pasa a PARCIALMENTE_RECIBIDA y se registra una entrada de 60 en inventario |
 | CA-010-2 | La misma orden | Se reciben 41 unidades con tolerancia 0 % | El sistema rechaza el registro por exceder lo pendiente |
-| CA-010-3 | Una línea con precio de recepción distinto del de la orden | Se registra la recepción | El sistema exige autorización del gerente antes de confirmarla |
+| CA-010-3 | Una línea con precio de recepción distinto del de la orden | Se registra la recepción | La recepción queda EN_REVISION y no se aplica hasta que otro usuario de Compras la autorice |
 | CA-010-4 | Unidades marcadas RECHAZADA | Se confirma la recepción | Esas unidades no generan entrada de inventario y requieren motivo |
 | CA-010-5 | La última línea pendiente se completa | Se confirma la recepción | La orden pasa a RECIBIDA |
-| CA-011-1 | Unidades rechazadas de una recepción ya confirmada | Se registra la devolución | Se genera una salida de inventario por devolución y se reduce la cuenta por pagar en el mismo monto |
-| CA-012-1 | Un proveedor con 10 recepciones registradas, 8 a tiempo | Se consulta su rendimiento | Muestra 80 % de entregas a tiempo, porcentaje de cumplimiento de cantidad, tasa de rechazo y variación de precio |
+| CA-011-1 | Unidades aceptadas de una recepción ya confirmada | Se registra la devolución | Se genera una salida de inventario por devolución y un asiento con cargo a Proveedores y abono a Inventarios e IVA acreditable |
 | CA-013-1 | Una recepción aceptada por 10 000 más IVA | Se confirma | Se crea una cuenta por pagar con vencimiento según las condiciones del proveedor y un asiento con la trazabilidad hacia la recepción |
 | CA-013-2 | Una cuenta por pagar creada | Se consulta el asiento | Se puede navegar de la recepción a la orden de compra, la requisición y el asiento |
-| CA-013.1-1 | Una cuenta por pagar de 11 600 | Se registra un pago de 11 600 | El saldo queda en 0, la cuenta pasa a PAGADA y se genera un asiento con cargo a Proveedores y abono a Bancos y caja |
-| CA-013.1-2 | La misma cuenta con saldo de 4 000 | Se intenta registrar un pago de 5 000 | El sistema rechaza el pago por exceder el saldo |
-
-**Nota.** La tabla `pagos` del enunciado solo contempla pagos de clientes. Por eso el pago a proveedores (RF-013.1) se especifica como *Could* y no forma parte del flujo mínimo de compra a pago (DA-22).
 
 ### 4.3 Módulo de Inventario
 
@@ -642,10 +601,10 @@ El enunciado menciona entradas, salidas y ajustes [P2], pero el esquema conceptu
 | RF-014.1 | El sistema permitirá consultar la existencia por producto y almacén, y el historial de movimientos de un producto (kardex) | Must | Derivado de "trazabilidad de movimientos" [P2] | RF-014 | BUS, REP |
 | RF-014.2 | El sistema calculará la existencia disponible como existencia física menos existencia reservada | Must | Derivado (DA-19) | RF-014, RF-021 | VAL |
 | RF-015 | El sistema permitirá registrar ajustes de inventario con motivo obligatorio | Must | Explícito [MOD, P2] | RF-014 | VAL, AUD |
-| RF-016 | El sistema permitirá programar y capturar conteos cíclicos, comparar contra la existencia del sistema y generar ajustes por las diferencias | Should | Explícito [MOD] | RF-014, RF-015, RF-018 | BUS, AUD, VAL |
+| RF-016 | El sistema permitirá crear y capturar conteos cíclicos por almacén y clase ABC, comparar contra la existencia del sistema y generar ajustes por las diferencias | Should | Explícito [MOD] | RF-014, RF-015, RF-018 | BUS, AUD, VAL |
 | RF-017 | El sistema generará alertas de stock bajo y de stock obsoleto | Must | Explícito [P2, MOD] | RF-014 | NOT, BUS |
 | RF-018 | El sistema calculará la rotación de inventario y la clasificación ABC según las definiciones de la sección 1.3 | Should | Explícito [P2, MOD] | RF-014 | REP, BUS |
-| RF-019 | El sistema permitirá capturar productos con código de barras en recepciones, movimientos y conteos, y generará etiquetas imprimibles | Should | Explícito [P2] | RF-001 | VAL |
+| RF-019 | El sistema permitirá identificar los productos por su SKU leído con un lector de código de barras tipo teclado, y generará etiquetas Code128 imprimibles en PDF | Should | Explícito [P2] | RF-001 | VAL |
 
 **Relación con RF-041.** El enunciado menciona el análisis ABC dos veces (Inventario y Reportería). RF-018 es el cálculo y RF-041 es su presentación en Reportería sobre el mismo servicio. No se implementan dos veces.
 
@@ -658,11 +617,11 @@ El enunciado menciona entradas, salidas y ajustes [P2], pero el esquema conceptu
 | RN-I03 | Los movimientos son inmutables: no se editan ni se eliminan; una corrección se hace con un movimiento contrario | Derivado (DA-20), coherente con RN-001 [OBJ] |
 | RN-I04 | Existencia disponible = existencia física − existencia reservada | Derivado (DA-19) |
 | RN-I05 | La reserva se crea al confirmar una orden de venta; la salida se registra al emitir la remisión | Derivado (DA-19) |
-| RN-I06 | Un ajuste exige motivo; si el valor del ajuste supera un monto configurable, exige autorización de un rol superior | Derivado |
+| RN-I06 | Un ajuste exige motivo; si su valor supera un monto configurable (por defecto, 5 000), queda pendiente hasta que lo autorice otro usuario con rol autorizador | Derivado |
 | RN-I07 | Una alerta de stock bajo se genera una sola vez y permanece activa hasta que la existencia se recupere | Derivado |
 | RN-I08 | Un producto es obsoleto si no tiene salidas en el plazo configurado (por defecto, 180 días) | Definición, sección 1.3 |
-| RN-I09 | Frecuencia de conteo cíclico: clase A mensual, B trimestral, C semestral; configurable | Derivado de práctica común |
-| RN-I10 | Los movimientos concurrentes sobre el mismo producto y almacén se serializan (bloqueo optimista o pesimista) para evitar existencias inconsistentes | Derivado |
+| RN-I09 | Frecuencia sugerida de conteo cíclico: clase A cada 30 días, B cada 90 y C cada 180; configurable | Derivado de práctica común |
+| RN-I10 | Los movimientos concurrentes sobre el mismo producto y almacén se serializan con bloqueo pesimista de la fila de existencia, además de bloqueo optimista por versión | Derivado |
 
 #### 4.3.4 Criterios de aceptación
 
@@ -678,23 +637,23 @@ El enunciado menciona entradas, salidas y ajustes [P2], pero el esquema conceptu
 | CA-015-1 | Un ajuste sin motivo | Se intenta guardar | El sistema exige el motivo |
 | CA-015-2 | Un ajuste negativo válido | Se confirma | Se registra una salida con motivo AJUSTE_NEGATIVO y se genera el asiento correspondiente |
 | CA-015-3 | Un ajuste que supera el monto configurado | Lo registra un almacenista | Queda pendiente hasta que un rol superior lo autorice |
-| CA-016-1 | Productos clasificados A, B y C | Se programa el ciclo | Los productos de clase A reciben conteos con mayor frecuencia que los de clase C |
-| CA-016-2 | Un conteo capturado con diferencia | Se compara con el sistema | Se muestra la diferencia por producto y se propone el ajuste, sin aplicarlo hasta ser autorizado |
-| CA-017-1 | Un producto con umbral 20 | La existencia llega a 20 | Se genera una alerta de stock bajo, visible en la aplicación y enviada por correo al gerente de compras |
+| CA-016-1 | Un almacén con existencias | Se crea un conteo de clase A | El conteo incluye los productos indicados con la existencia del sistema de cada uno |
+| CA-016-2 | Un conteo capturado con diferencia | Se cierra | Se genera un ajuste por cada diferencia, que no se aplica hasta ser autorizado |
+| CA-017-1 | Un producto con umbral 20 | La existencia llega a 20 | Se genera una alerta de stock bajo y una notificación en la aplicación |
 | CA-017-2 | La alerta activa | Baja a 15 | No se genera una segunda alerta |
 | CA-017-3 | Un producto sin salidas hace 181 días | Corre la evaluación de obsolescencia | El producto aparece en la lista de stock obsoleto |
 | CA-018-1 | Un conjunto de productos con consumo anual conocido | Se calcula la clasificación | A acumula 80 % del valor, B el siguiente 15 % y C el 5 % restante |
 | CA-018-2 | Costo de ventas de 120 000 e inventario promedio de 30 000 | Se calcula la rotación | El resultado es 4 y 91.25 días de inventario |
-| CA-019-1 | Un lector de códigos de barras tipo teclado | Se escanea un SKU en una recepción | El producto se identifica y se agrega a la línea |
-| CA-019-2 | Un producto existente | Se solicitan etiquetas | Se genera un PDF imprimible con el código de barras del SKU |
+| CA-019-1 | Un lector de códigos de barras tipo teclado | Se escanea un SKU en la búsqueda de productos | El producto se identifica por su SKU |
+| CA-019-2 | Un producto existente | Se solicita su etiqueta | Se genera un PDF imprimible con el código de barras Code128 del SKU |
 
 ---
 
 ### 4.4 Módulo de Ventas
 
-![Figura 4. Casos de uso de Ventas y portal de clientes](../../diagrams/rendered/casos-uso/ventas.png)
+![Figura 4. Casos de uso de Ventas](../../diagrams/rendered/casos-uso/ventas.png)
 
-*Figura 4. Casos de uso de Ventas y portal de clientes (`diagrams/plantuml/casos-uso/ventas.puml`).*
+*Figura 4. Casos de uso de Ventas (`diagrams/plantuml/casos-uso/ventas.puml`).*
 
 #### 4.4.1 Estados
 
@@ -702,91 +661,62 @@ El enunciado menciona entradas, salidas y ajustes [P2], pero el esquema conceptu
 |---|---|---|
 | Cotización | BORRADOR, VIGENTE, ACEPTADA, VENCIDA, CANCELADA | Derivado |
 | Orden de venta | BORRADOR, CONFIRMADA, REMITIDA, FACTURADA, CANCELADA | Derivado |
-| Envío | PENDIENTE, EN_RUTA, ENTREGADO, INCIDENCIA | Derivado de [P3] "seguimiento de envíos" |
 | Factura | EMITIDA, PARCIAL, PAGADA (VENCIDA se calcula por fecha) | Derivado |
 
 #### 4.4.2 Requisitos
 
 | ID | Requisito | Pri. | Origen | Dependencias | Componentes |
 |---|---|---|---|---|---|
-| RF-020 | El sistema permitirá crear cotizaciones con vigencia (por defecto, 15 días) y convertirlas en órdenes de venta | Should | Explícito [MOD], detalle derivado | RF-003, RF-022 | CRUD, VAL, BUS, REP |
-| RF-021 | El sistema permitirá crear y confirmar órdenes de venta, con trazabilidad hacia la cotización de origen, el canal (interno o portal) y el vendedor | Must | Explícito [MOD, BD] | RF-003, RF-022, RF-025 | CRUD, VAL, BUS, AUD, REP |
-| RF-021.1 | El sistema permitirá cancelar una orden de venta antes de su remisión y liberará la reserva de inventario | Must | Derivado | RF-021, RF-014.2 | VAL, AUD |
-| RF-022 | El sistema verificará en tiempo real la disponibilidad y el precio de cada línea al cotizar o confirmar | Must | Explícito [P3] | RF-001, RF-014.2 | VAL |
-| RF-023 | El sistema generará automáticamente la orden de venta, la remisión y la factura como documentos internos en PDF, con numeración consecutiva por tipo | Must | Explícito [P3] | RF-021, RF-014 | REP, AUD |
-| RF-024 | El sistema calculará automáticamente impuestos y descuentos por línea y por documento | Must | Explícito [P3] | RF-021 | VAL |
-| RF-024.1 | El sistema calculará las comisiones de los vendedores según un porcentaje configurable | Could | Explícito [P3], detalle derivado | RF-024, RF-025.1 | REP |
-| RF-025 | El sistema controlará el crédito de cada cliente: calculará el crédito disponible y bloqueará la confirmación de pedidos que lo excedan | Must | Explícito [MOD, P3] | RF-003, RF-025.1 | VAL, AUD, NOT |
+| RF-020 | El sistema permitirá crear cotizaciones con fecha de vigencia, hacerlas vigentes, cancelarlas o vencerlas, y convertirlas en órdenes de venta | Should | Explícito [MOD], detalle derivado | RF-003, RF-022 | CRUD, VAL, BUS, REP |
+| RF-021 | El sistema creará órdenes de venta a partir de una cotización vigente y permitirá confirmarlas, con trazabilidad hacia la cotización de origen, el canal y el vendedor | Must | Explícito [MOD, BD] | RF-003, RF-022, RF-025 | CRUD, VAL, BUS, AUD, REP |
+| RF-022 | El sistema verificará en tiempo real la disponibilidad de cada línea al confirmar la orden y conservará el precio cotizado | Must | Explícito [P3] | RF-001, RF-014.2 | VAL |
+| RF-023 | El sistema generará la remisión de una orden confirmada y, con ella, la factura de forma automática, como documentos internos con numeración consecutiva por tipo | Must | Explícito [P3] | RF-021, RF-014 | REP, AUD |
+| RF-024 | El sistema calculará automáticamente impuestos y descuentos por línea y los totales del documento | Must | Explícito [P3] | RF-021 | VAL |
+| RF-025 | El sistema controlará el crédito de cada cliente: calculará el crédito disponible y rechazará la confirmación de órdenes que lo excedan | Must | Explícito [MOD, P3] | RF-003, RF-025.1 | VAL, AUD, NOT |
 | RF-025.1 | El sistema registrará los pagos de clientes (total o parcial) con medio y fecha, los aplicará a facturas y generará el asiento correspondiente | Must | Explícito [BD, P3] | RF-023, RF-029 | VAL, AUD, REP |
-| RF-026 | El sistema dará seguimiento al estado de los pedidos y de sus envíos mediante un adaptador de transportista simulado | Should | Explícito [MOD, P3] | RF-021, RF-006 | NOT, BUS |
-| RF-027 | El sistema ofrecerá un portal de clientes para realizar pedidos en línea sobre la API de Ventas | Should | Explícito [P3] | RF-021, RF-044 | AUT, BUS, VAL, NOT |
-| RF-027.1 | El portal permitirá el acceso de usuarios de cliente, creados por un ejecutivo de ventas o por el administrador; no habrá autorregistro | Should | Derivado | RF-027, RF-046 | AUT |
-| RF-027.2 | El portal mostrará el catálogo con precio e indicador de disponibilidad (disponible, bajo, agotado) | Should | Derivado | RF-022 | BUS |
-| RF-027.3 | El portal permitirá crear un pedido, que se confirma de inmediato si hay disponibilidad y crédito, o se rechaza con un mensaje | Should | Derivado | RF-021, RF-025 | VAL, NOT |
-| RF-027.4 | El portal permitirá consultar los pedidos propios, su estado, las facturas con su PDF y el saldo | Should | Derivado | RF-026, RF-023 | BUS, REP |
 
 #### 4.4.3 Reglas específicas
 
 | ID | Regla | Origen |
 |---|---|---|
-| RN-V01 | El precio de una línea se fija al confirmar la orden y no cambia después | Derivado |
+| RN-V01 | El precio de una línea se fija al capturar la cotización, se conserva en la orden y no cambia después | Derivado |
 | RN-V02 | No se confirma una línea si la existencia disponible es menor que la cantidad pedida; no hay entregas parciales ni pendientes | DA-23 |
 | RN-V03 | La confirmación de la orden reserva la existencia; la remisión registra la salida de inventario | DA-19 |
 | RN-V04 | Cálculo por línea: subtotal = cantidad × precio; descuento = subtotal × porcentaje; base = subtotal − descuento; IVA = base × tasa del producto; total = base + IVA | Derivado, DA-25 |
-| RN-V05 | El descuento máximo de un ejecutivo de ventas es 5 % por línea (configurable); un descuento mayor requiere autorización de Dirección | Derivado, DA-28 |
-| RN-V06 | Crédito disponible = límite − saldo pendiente (facturas no pagadas y pedidos confirmados sin facturar). Si el total del pedido lo excede, no se confirma, salvo autorización de Finanzas con motivo | Definición, sección 1.3 |
-| RN-V07 | Se bloquean nuevos pedidos de un cliente con facturas vencidas más allá de 30 días (configurable), salvo autorización de Finanzas | Derivado |
-| RN-V08 | La remisión la emite Almacén; la factura se genera automáticamente al emitir la remisión, una factura por remisión | Derivado |
-| RN-V09 | Toda factura lleva la leyenda "Documento interno sin validez fiscal" | DA-09 |
+| RN-V05 | El descuento se captura por línea como porcentaje | Derivado |
+| RN-V06 | Crédito disponible = límite − saldo pendiente (facturas no pagadas y órdenes confirmadas sin facturar). Si el total de la orden lo excede o el cliente está inactivo, no se confirma | Definición, sección 1.3 |
+| RN-V08 | La remisión la emite Almacén o Ventas; la factura se genera automáticamente al emitir la remisión, una factura por remisión. Finanzas puede generarla desde la remisión si aún no existe | Derivado |
 | RN-V10 | Las facturas y los pagos registrados no se editan ni eliminan | DA-24 |
 | RN-V11 | Fecha de vencimiento de la factura = fecha de emisión + plazo de crédito del cliente | Derivado |
-| RN-V12 | La comisión es un porcentaje de la venta neta de las facturas pagadas por completo, por vendedor | Definición, sección 1.3 |
-| RN-V13 | Un usuario del portal solo accede a los datos de su propio cliente | Derivado de RNF-004 |
-| RN-V14 | El seguimiento de envío usa un adaptador de transportista; en el alcance del proyecto el estado lo avanza una simulación controlada | DA-08 |
 
 #### 4.4.4 Criterios de aceptación
 
 | ID | Dado | Cuando | Entonces |
 |---|---|---|---|
 | CA-020-1 | Una cotización vigente | El ejecutivo la convierte | Se crea una orden de venta en BORRADOR con las mismas líneas y la cotización pasa a ACEPTADA |
-| CA-020-2 | Una cotización con más de 15 días | Se intenta convertir | El sistema la marca VENCIDA y exige recotizar |
+| CA-020-2 | Una cotización cuya fecha de vigencia ya pasó | Se intenta convertir | El sistema lo rechaza; la cotización puede marcarse VENCIDA |
 | CA-021-1 | Una orden en BORRADOR con disponibilidad y crédito suficientes | Se confirma | Pasa a CONFIRMADA y reserva las existencias |
 | CA-021-2 | Una orden CONFIRMADA | Se registra su remisión | Pasa a REMITIDA y se registra la salida de inventario |
-| CA-021-3 | Una orden confirmada | Se consulta su trazabilidad | Muestra cotización, canal, vendedor, remisión, factura y pagos |
-| CA-021.1-1 | Una orden CONFIRMADA | Se cancela antes de la remisión | Pasa a CANCELADA y la reserva se libera |
-| CA-021.1-2 | Una orden REMITIDA | Se intenta cancelar | El sistema lo impide |
-| CA-022-1 | Un producto con disponible 25 | Se captura una línea de 30 | El sistema rechaza la línea e indica la disponibilidad real |
+| CA-021-3 | Una orden confirmada | Se consulta | Muestra la cotización de origen, el canal y el vendedor |
+| CA-022-1 | Un producto con disponible 25 | Se confirma una orden con una línea de 30 | El sistema rechaza la confirmación por disponibilidad insuficiente |
 | CA-022-2 | Un producto cuyo precio cambia después de confirmar el pedido | Se consulta el pedido | El precio de la línea no cambia |
-| CA-023-1 | Una remisión emitida | Se genera la factura | Se crea un PDF con numeración consecutiva y la leyenda de documento interno |
+| CA-023-1 | Una orden CONFIRMADA | Se emite la remisión | Se genera automáticamente una factura con numeración consecutiva, una por remisión |
 | CA-023-2 | Dos facturas generadas seguidas | Se comparan sus números | Son consecutivos y no se repiten |
 | CA-024-1 | 10 piezas a 100 con IVA 16 % | Se calcula la línea | Subtotal 1 000, IVA 160, total 1 160 |
 | CA-024-2 | La misma línea con 5 % de descuento | Se calcula | Base 950, IVA 152, total 1 102 |
-| CA-024-3 | Un ejecutivo de ventas captura 8 % de descuento | Se intenta confirmar | El sistema exige autorización de Dirección |
-| CA-024.1-1 | Un vendedor con 2 % de comisión y facturas pagadas por 50 000 netos | Se calcula la comisión | El resultado es 1 000 |
-| CA-025-1 | Un cliente con límite 50 000 y saldo 40 000 | Se intenta confirmar un pedido de 12 000 | El sistema bloquea la confirmación por exceder el crédito |
-| CA-025-2 | El mismo cliente | Se confirma un pedido de 9 000 | Se confirma y el crédito disponible queda en 1 000 |
-| CA-025-3 | Un pedido bloqueado por crédito | Finanzas lo autoriza con motivo | Se confirma y la autorización queda en auditoría |
-| CA-025-4 | Un cliente con una factura vencida hace 45 días | Se intenta confirmar un pedido | El sistema lo bloquea hasta autorización de Finanzas |
+| CA-025-1 | Un cliente con límite 50 000 y saldo 40 000 | Se intenta confirmar una orden de 12 000 | El sistema rechaza la confirmación por exceder el crédito |
+| CA-025-2 | El mismo cliente | Se confirma una orden de 9 000 | Se confirma y el crédito disponible queda en 1 000 |
 | CA-025.1-1 | Una factura de 11 600 | Se registra un pago de 5 000 por transferencia | La factura pasa a PARCIAL con saldo 6 600 y se genera el asiento del cobro |
 | CA-025.1-2 | La misma factura con saldo 6 600 | Se registra un pago de 7 000 | El sistema rechaza el pago por exceder el saldo |
-| CA-026-1 | Un pedido remitido | El adaptador simulado cambia el envío a EN_RUTA | El estado se actualiza y el cliente recibe una notificación |
-| CA-026-2 | Un pedido | Se consulta su seguimiento | Muestra la línea de tiempo con fechas de cada estado |
-| CA-027-1 | Un usuario de cliente autenticado en el portal | Intenta consultar el pedido de otro cliente | El sistema responde con acceso denegado |
-| CA-027.1-1 | Un cliente sin usuario | Un ejecutivo de ventas le crea el acceso | El cliente puede iniciar sesión solo con el rol CLIENTE |
-| CA-027.2-1 | Un producto con existencia disponible 0 | Se consulta en el portal | Se muestra como agotado y no se puede agregar al pedido |
-| CA-027.3-1 | Un pedido en el portal dentro del crédito | El cliente lo envía | Se crea una orden CONFIRMADA con canal PORTAL |
-| CA-027.3-2 | Un pedido en el portal que excede el crédito | El cliente lo envía | Se rechaza con un mensaje claro y no se crea la orden |
-| CA-027.4-1 | Un cliente con facturas | Consulta su cuenta en el portal | Ve sus facturas con PDF, su saldo y su crédito disponible |
 
 #### 4.4.5 Eventos que Ventas publica
 
 | Evento | Consumidores | Efecto |
 |---|---|---|
-| OrdenConfirmada | Inventario | Reserva de existencias |
-| OrdenCancelada | Inventario | Liberación de la reserva |
-| RemisionEmitida | Inventario, Contabilidad, Ventas | Salida, asiento de costo de ventas y generación de factura |
+| OrdenConfirmada | Inventario | Aviso de la confirmación; la reserva se hace en la misma operación con una llamada a Inventario |
+| RemisionEmitida | Ventas, Contabilidad | Generación de la factura y asiento de costo de ventas; la salida se registra en la misma operación con una llamada a Inventario |
 | FacturaEmitida | Contabilidad | Asiento de venta |
-| PagoRegistrado | Contabilidad, Ventas | Asiento de cobro y actualización de crédito disponible |
+| PagoRegistrado | Contabilidad | Asiento de cobro |
 
 ### 4.5 Módulo de Contabilidad
 
@@ -796,7 +726,7 @@ El enunciado menciona entradas, salidas y ajustes [P2], pero el esquema conceptu
 
 #### 4.5.1 Catálogo mínimo de cuentas
 
-El catálogo se precarga en la inicialización de la base de datos. El contador puede ampliarlo desde RF-028.
+El catálogo se precarga con las migraciones de la base de datos. Contabilidad y Finanzas pueden ampliarlo desde RF-028.
 
 | Código | Cuenta | Tipo | Naturaleza |
 |---|---|---|---|
@@ -806,16 +736,16 @@ El catálogo se precarga en la inicialización de la base de datos. El contador 
 | 1104 | IVA acreditable | Activo | Deudora |
 | 2101 | Proveedores | Pasivo | Acreedora |
 | 2102 | IVA trasladado | Pasivo | Acreedora |
-| 2103 | Sueldos por pagar | Pasivo | Acreedora |
-| 2104 | Retenciones por pagar | Pasivo | Acreedora |
-| 3101 | Capital social | Capital | Acreedora |
+| 2103 | Retenciones e impuestos por pagar | Pasivo | Acreedora |
+| 2104 | Sueldos y salarios por pagar | Pasivo | Acreedora |
+| 3101 | Capital Social | Capital | Acreedora |
 | 3102 | Resultados de ejercicios anteriores | Capital | Acreedora |
 | 3103 | Resultado del ejercicio | Capital | Acreedora |
 | 4101 | Ventas | Ingresos | Acreedora |
 | 5101 | Costo de ventas | Costos | Deudora |
 | 5102 | Mermas y ajustes de inventario | Costos | Deudora |
-| 6101 | Sueldos y salarios | Gastos | Deudora |
-| 6102 | Gastos de operación | Gastos | Deudora |
+| 6101 | Sueldos y prestaciones | Gastos | Deudora |
+| 6102 | Gastos operativos | Gastos | Deudora |
 
 El saldo inicial se registra con un asiento manual de apertura (por ejemplo, cargo a Bancos y caja y abono a Capital social).
 
@@ -827,14 +757,11 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 |---|---|---|---|
 | Recepción de compra aceptada | Inventarios; IVA acreditable | Proveedores | RF-013 |
 | Devolución a proveedor | Proveedores | Inventarios; IVA acreditable | RF-011 |
-| Pago a proveedor | Proveedores | Bancos y caja | RF-013.1 |
 | Remisión de venta (costo) | Costo de ventas | Inventarios | RF-023 |
 | Factura de venta | Clientes | Ventas; IVA trasladado | RF-023 |
 | Pago de cliente | Bancos y caja | Clientes | RF-025.1 |
 | Ajuste negativo de inventario | Mermas y ajustes de inventario | Inventarios | RF-015 |
 | Ajuste positivo de inventario | Inventarios | Mermas y ajustes de inventario | RF-015 |
-| Nómina aprobada | Sueldos y salarios | Sueldos por pagar; Retenciones por pagar | RF-036 |
-| Nómina pagada | Sueldos por pagar | Bancos y caja | RF-036 |
 
 #### 4.5.3 Requisitos
 
@@ -843,14 +770,12 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 | RF-028 | El sistema mantendrá el plan de cuentas jerárquico, con código, nombre, tipo, naturaleza y nivel; solo las cuentas de detalle reciben movimientos | Must | Explícito [MOD] | — | CRUD, VAL, BUS, AUD |
 | RF-029 | El sistema generará automáticamente los asientos de las transacciones operativas, según la tabla 4.5.2, dentro de la misma transacción que las origina | Must | Explícito [P4] | RF-028, RF-013, RF-023 | VAL, AUD |
 | RF-029.1 | El sistema permitirá registrar asientos manuales balanceados con descripción obligatoria | Should | Derivado | RF-028 | VAL, AUD |
-| RF-029.2 | El sistema gestionará periodos contables mensuales con apertura y cierre; un periodo cerrado no admite asientos | Must | Derivado | RF-029 | VAL, AUD |
+| RF-029.2 | El sistema gestionará periodos contables mensuales, con cierre y reapertura; un periodo cerrado no admite asientos | Must | Derivado | RF-029 | VAL, AUD |
 | RF-029.3 | El sistema valuará el inventario y el costo de ventas con costo promedio ponderado, recalculado en cada entrada | Must | Derivado (DA-26) | RF-014, RF-029 | VAL |
 | RF-030 | El sistema ofrecerá el mayor general: movimientos y saldo por cuenta, con filtro por periodo | Must | Explícito [MOD] | RF-029 | BUS, REP |
 | RF-031 | El sistema ofrecerá el balance de prueba en tiempo real | Must | Explícito [P4, MOD] | RF-029 | REP |
 | RF-032 | El sistema generará automáticamente el Estado de Resultados, el Balance General y el Flujo de Caja | Must | Explícito [P4] | RF-030 | REP |
-| RF-033 | El sistema controlará el presupuesto por departamento: comparará lo real contra lo presupuestado y lo comprometido en órdenes de compra, y alertará al llegar a 80 % y 100 % | Should | Explícito [P4], detalle derivado (DA-30) | RF-009, RF-029.1 | NOT, REP, VAL |
 | RF-034 | El sistema permitirá navegar del documento fuente al asiento y del asiento al documento fuente | Must | Explícito [P4] | RF-029 | BUS, AUD |
-| RF-035 | El sistema generará reportes fiscales internos de IVA y retenciones por periodo, exportables | Should | Explícito [P4], alcance según DA-09 | RF-029, RF-036 | REP |
 
 #### 4.5.4 Reglas específicas
 
@@ -861,14 +786,11 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 | RN-F03 | Los asientos no se editan ni eliminan; una corrección se hace con un contraasiento | Derivado de RN-001 |
 | RN-F04 | Cada asiento guarda la referencia al documento origen (tipo, número e identificador) | Derivado de [BD] `referencia` y RN-001 |
 | RN-F05 | Los asientos tienen numeración consecutiva | Derivado de [BD] `número` |
-| RN-F06 | Un periodo cerrado no admite asientos; solo Finanzas lo cierra y solo Dirección lo reabre, con motivo registrado en auditoría | Derivado, DA-28 |
+| RN-F06 | Un periodo cerrado no admite asientos; Finanzas lo cierra y Dirección lo reabre con motivo registrado en auditoría (el Administrador puede hacer ambas cosas) | Derivado, DA-28 |
 | RN-F07 | Costo promedio nuevo = (existencia × costo actual + cantidad recibida × costo de recepción) ÷ (existencia + cantidad recibida) | DA-26 |
 | RN-F08 | El Flujo de Caja usa el método directo: se clasifican los movimientos de Bancos y caja en cobros a clientes, pagos a proveedores, pagos de nómina y otros | Definición del equipo |
 | RN-F09 | Balance General: Activo = Pasivo + Capital, incluido el resultado del ejercicio | Estándar contable |
-| RN-F10 | El presupuesto comprometido es la suma de órdenes de compra emitidas no recibidas; superar 100 % exige autorización | DA-30, DA-28 |
-| RN-F11 | IVA a cargo o a favor del periodo = IVA trasladado − IVA acreditable | Estándar fiscal |
-| RN-F12 | Los reportes fiscales llevan la leyenda "Documento interno sin validez fiscal" | DA-09 |
-| RN-F13 | Solo Finanzas registra asientos manuales | Derivado, DA-28 |
+| RN-F13 | Solo Finanzas (y el Administrador) registra asientos manuales y contraasientos | Derivado, DA-28 |
 
 #### 4.5.5 Criterios de aceptación
 
@@ -876,7 +798,7 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 |---|---|---|---|
 | CA-028-1 | Un código de cuenta ya existente | Se intenta repetir | El sistema lo rechaza |
 | CA-028-2 | Una cuenta de nivel superior (no de detalle) | Se intenta registrar un movimiento | El sistema lo rechaza |
-| CA-028-3 | Una cuenta con movimientos | Se intenta eliminar | El sistema lo impide |
+| CA-028-3 | Una cuenta activa | Se da de baja | Queda inactiva y deja de aceptar movimientos |
 | CA-029-1 | Una recepción aceptada de 10 000 más IVA de 1 600 | Se confirma | Asiento con cargo a Inventarios 10 000 e IVA acreditable 1 600, y abono a Proveedores 11 600 |
 | CA-029-2 | Una factura de 1 160 (base 1 000, IVA 160) | Se emite | Asiento con cargo a Clientes 1 160, y abono a Ventas 1 000 e IVA trasladado 160 |
 | CA-029-3 | Una remisión cuyo costo es 700 | Se emite | Asiento con cargo a Costo de ventas 700 y abono a Inventarios 700 |
@@ -895,12 +817,8 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 | CA-032-1 | Ventas 100 000, costo de ventas 70 000 y gastos 10 000 | Se genera el Estado de Resultados | Utilidad del periodo de 20 000 |
 | CA-032-2 | Un ejercicio con asientos registrados | Se genera el Balance General | Activo = Pasivo + Capital |
 | CA-032-3 | Cobros de 60 000 y pagos de 25 000 en el periodo | Se genera el Flujo de Caja | La variación neta es de 35 000 y coincide con el cambio del saldo de Bancos y caja |
-| CA-033-1 | Presupuesto de 100 000 y gasto real de 80 000 | Se registra el movimiento que alcanza 80 % | Se genera una alerta |
-| CA-033-2 | Presupuesto agotado al 100 % | Se intenta emitir una orden de compra del departamento | El sistema exige autorización |
 | CA-034-1 | Una factura con asiento | Se consulta el asiento desde la factura y viceversa | Se navega en ambos sentidos |
 | CA-034-2 | Cualquier asiento automático | Se consulta | Muestra su referencia al documento origen |
-| CA-035-1 | IVA trasladado de 160 e IVA acreditable de 100 en el periodo | Se genera el reporte de IVA | Muestra IVA a cargo de 60 |
-| CA-035-2 | Un reporte fiscal exportado | Se abre | Incluye la leyenda "Documento interno sin validez fiscal" |
 
 ### 4.6 Submódulo Nómina y RR. HH.
 
@@ -908,39 +826,19 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 
 | ID | Requisito | Pri. | Origen | Dependencias | Componentes |
 |---|---|---|---|---|---|
-| RF-036 | El sistema calculará la nómina de cada periodo con percepciones, retención y descuentos por faltas, la aprobará, registrará su pago y generará los asientos correspondientes | Should | Explícito [P5], alcance según DA-27 | RF-004, RF-029 | VAL, AUD, REP |
-| RF-037 | El sistema permitirá registrar la asistencia de los empleados y gestionar las vacaciones con su saldo | Could | Explícito [P5], detalle derivado | RF-004 | VAL, BUS, AUD |
-| RF-038 | El sistema generará reportes de costos de personal por departamento y periodo | Could | Explícito [P5] | RF-036 | REP |
-
-**Estados de la nómina:** BORRADOR, APROBADA, PAGADA.
+| RF-038 | El sistema generará el reporte de costos de personal por departamento y periodo (REP-15) | Could | Explícito [P5] | RF-040 | REP |
 
 #### 4.6.2 Reglas específicas
 
 | ID | Regla | Origen |
 |---|---|---|
-| RN-H01 | Salario diario = salario mensual ÷ 30. El periodo quincenal equivale a 15 días | DA-27 |
-| RN-H02 | Cada falta injustificada descuenta un día de salario diario | Derivado |
-| RN-H03 | La retención es un porcentaje configurable de las percepciones (por defecto, 10 %); no representa el cálculo real de ISR | DA-27 |
-| RN-H04 | Neto = percepciones − descuentos por faltas − retención | Derivado |
-| RN-H05 | Una nómina APROBADA no se modifica; los errores se corrigen con un ajuste en el periodo siguiente | Derivado |
-| RN-H06 | No se incluyen empleados inactivos | Derivado |
-| RN-H07 | Días de vacaciones por antigüedad según una tabla configurable. Saldo = días ganados − días tomados; no se aprueba una solicitud mayor al saldo | Derivado |
-| RN-H08 | Costo de personal por departamento = percepciones aprobadas del periodo, sin cargas patronales | Definición del equipo |
-| RN-H09 | RR. HH. calcula y captura; Finanzas aprueba la nómina | DA-28 |
+| RN-H08 | Costo de personal por departamento = percepciones, deducciones y neto de los recibos de nómina del periodo | Definición del equipo |
 
 #### 4.6.3 Criterios de aceptación
 
 | ID | Dado | Cuando | Entonces |
 |---|---|---|---|
-| CA-036-1 | Un empleado con salario mensual de 12 000 y sin faltas | Se calcula la nómina quincenal | Percepciones de 6 000, retención de 600 y neto de 5 400 |
-| CA-036-2 | El mismo empleado con una falta injustificada | Se calcula | Percepciones de 5 600, retención de 560 y neto de 5 040 |
-| CA-036-3 | Una nómina calculada por RR. HH. | Finanzas la aprueba | Pasa a APROBADA y se genera el asiento de nómina |
-| CA-036-4 | Una nómina APROBADA | Se registra su pago | Pasa a PAGADA y se genera el asiento del pago |
-| CA-036-5 | La misma persona que calculó la nómina | Intenta aprobarla | El sistema lo impide |
-| CA-036-6 | Una nómina APROBADA | Se intenta modificar | El sistema lo impide |
-| CA-037-1 | Un empleado con saldo de 6 días | Se solicita un periodo de 8 días | El sistema rechaza la solicitud |
-| CA-037-2 | Una falta registrada | Se calcula la nómina del periodo | El descuento se aplica |
-| CA-038-1 | Nóminas aprobadas de dos departamentos | Se consulta el reporte | Muestra el costo de cada departamento y el total |
+| CA-038-1 | Recibos de nómina de dos departamentos en el periodo | Se consulta el reporte REP-15 | Muestra el costo de cada departamento |
 
 ### 4.7 Módulo de Reportería
 
@@ -960,40 +858,40 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 
 #### 4.7.2 Catálogo de reportes
 
-| ID | Reporte | Parámetros | Requisito de origen |
-|---|---|---|---|
-| REP-01 | Existencias valuadas | Almacén, línea, fecha | RF-014.1, RF-029.3 |
-| REP-02 | Kardex de producto | Producto, almacén, periodo | RF-014.1 |
-| REP-03 | Rotación de inventario | Periodo, almacén, línea | RF-018 |
-| REP-04 | Clasificación ABC | Periodo, almacén | RF-041 |
-| REP-05 | Stock bajo y obsoleto | Almacén, línea | RF-017 |
-| REP-06 | Compras por proveedor | Periodo, proveedor | RF-009 |
-| REP-07 | Rendimiento de proveedores | Periodo, proveedor | RF-012 |
-| REP-08 | Ventas por cliente, producto y vendedor | Periodo, cliente, producto, vendedor | RF-021 |
-| REP-09 | Antigüedad de saldos de clientes | Fecha de corte, cliente | RF-025.1 |
-| REP-10 | Cuentas por pagar | Fecha de corte, proveedor | RF-013 |
-| REP-11 | Rentabilidad por cliente | Periodo, cliente | RF-042 |
-| REP-12 | Balance de prueba | Periodo | RF-031 |
-| REP-13 | Estados financieros | Periodo | RF-032, RF-043 |
-| REP-14 | IVA y retenciones | Periodo | RF-035 |
-| REP-15 | Costos de personal | Periodo, departamento | RF-038 |
-| REP-16 | Bitácora de auditoría | Periodo, usuario, entidad | RF-045 |
+Todos los reportes reciben un rango de fechas (desde y hasta) y se exportan a PDF y CSV.
+
+| ID | Reporte | Contenido | Roles con acceso | Requisito de origen |
+|---|---|---|---|---|
+| REP-01 | Ventas por cliente | Facturación, cobranza y saldo pendiente por cliente | ADMIN, DIRECCIÓN, VENTAS, FINANZAS, AUDITOR | RF-021, RF-025.1 |
+| REP-02 | Antigüedad de saldos por cobrar | Cartera vencida por tramos de antigüedad | ADMIN, DIRECCIÓN, FINANZAS, CONTABILIDAD, VENTAS, AUDITOR | RF-025.1 |
+| REP-03 | Rotación de inventario | Existencia, unidades desplazadas, valorización e índice de rotación | ADMIN, DIRECCIÓN, ALMACÉN, LOGÍSTICA, COMPRAS, FINANZAS, AUDITOR | RF-018 |
+| REP-04 | Balance de prueba | Saldos iniciales, cargos, abonos y saldos finales por cuenta | ADMIN, DIRECCIÓN, FINANZAS, CONTABILIDAD, AUDITOR | RF-031 |
+| REP-05 | Estado de resultados | Ingresos, costos y gastos del periodo | ADMIN, DIRECCIÓN, FINANZAS, CONTABILIDAD, AUDITOR | RF-032, RF-043 |
+| REP-06 | Balance general | Activos, pasivos y capital a la fecha de corte | ADMIN, DIRECCIÓN, FINANZAS, CONTABILIDAD, AUDITOR | RF-032 |
+| REP-07 | Flujo de caja (método directo) | Entradas y salidas de efectivo por categoría | ADMIN, DIRECCIÓN, FINANZAS, CONTABILIDAD, AUDITOR | RF-032 |
+| REP-08 | Antigüedad de cuentas por pagar | Obligaciones con proveedores por vencimiento | ADMIN, DIRECCIÓN, FINANZAS, CONTABILIDAD, COMPRAS, AUDITOR | RF-013 |
+| REP-09 | Compras por proveedor | Órdenes de compra emitidas y monto acumulado por proveedor | ADMIN, DIRECCIÓN, COMPRAS, FINANZAS, AUDITOR | RF-009 |
+| REP-10 | Órdenes de venta del periodo | Pedidos de venta por canal y estado | ADMIN, DIRECCIÓN, VENTAS, ALMACÉN, FINANZAS, AUDITOR | RF-021 |
+| REP-11 | Cotizaciones por estado | Cotizaciones emitidas y convertidas | ADMIN, DIRECCIÓN, VENTAS, AUDITOR | RF-020 |
+| REP-12 | Existencias valorizadas por almacén | Existencia física, reservada, costo promedio y valor por almacén | ADMIN, DIRECCIÓN, ALMACÉN, LOGÍSTICA, FINANZAS, CONTABILIDAD, AUDITOR | RF-014.1, RF-029.3 |
+| REP-13 | Alertas activas de inventario | Productos con alertas activas | ADMIN, DIRECCIÓN, ALMACÉN, LOGÍSTICA, COMPRAS, AUDITOR | RF-017 |
+| REP-14 | Movimientos de inventario del periodo | Entradas, salidas y ajustes | ADMIN, DIRECCIÓN, ALMACÉN, LOGÍSTICA, AUDITOR | RF-014 |
+| REP-15 | Nómina por departamento | Percepciones, deducciones y neto por departamento | DIRECCIÓN, RR. HH. | RF-038 |
+| REP-16 | Bitácora de auditoría del periodo | Eventos auditados por entidad y tipo de acción | ADMIN, DIRECCIÓN, AUDITOR | RF-045 |
 
 #### 4.7.3 Indicadores de los dashboards
 
-| Indicador | Definición | Roles |
-|---|---|---|
-| Ventas netas del periodo | Suma de bases de facturas emitidas | Dirección, Ventas, Finanzas |
-| Margen bruto | (Ventas netas − costo de ventas) ÷ ventas netas | Dirección, Finanzas |
-| Margen operativo | Utilidad operativa ÷ ventas netas | Dirección, Finanzas |
-| Cuentas por cobrar | Saldo de facturas no pagadas, por rangos de antigüedad (0 a 30, 31 a 60, 61 a 90, más de 90 días) | Dirección, Finanzas, Ventas |
-| Cuentas por pagar | Saldo de cuentas por pagar pendientes | Dirección, Finanzas, Compras |
-| Rotación y días de inventario | Definiciones de la sección 1.3 | Dirección, Compras, Almacén |
-| Alertas de inventario | Productos en stock bajo y productos obsoletos | Compras, Almacén |
-| Cumplimiento de proveedores | Porcentaje de entregas a tiempo y tasa de rechazo | Compras |
-| Pedidos por estado | Conteo de órdenes de venta por estado | Ventas, Almacén |
-| Principales clientes | Cinco clientes con mayores ventas y cinco con mayor rentabilidad | Dirección, Ventas |
-| Costo de personal | Costo por departamento del periodo | Dirección, RR. HH. |
+Cada usuario ve el dashboard de su rol, filtrado por periodo.
+
+| Roles | Indicadores |
+|---|---|
+| Administrador, Dirección | Ventas netas del periodo (sin IVA), total facturado (con IVA), cobranza del periodo, utilidad neta contable, cartera vencida por cobrar, cuentas por pagar pendientes, valor total del inventario y órdenes de compra activas |
+| Finanzas, Contabilidad | Efectivo en bancos y caja, ventas netas, total facturado, saldo por cobrar a clientes, cartera vencida, cuentas por pagar pendientes, resultado neto del periodo y asientos registrados |
+| Ventas | Ventas netas, total facturado, facturas emitidas, cobranza del periodo, saldo pendiente por cobrar, órdenes de venta activas y cotizaciones en seguimiento |
+| Compras | Monto en órdenes de compra, órdenes de compra activas, requisiciones pendientes, recepciones confirmadas y cuentas por pagar pendientes |
+| Almacén, Logística | Valor total del inventario, unidades disponibles, alertas activas de stock y movimientos del periodo |
+| RR. HH. | Empleados activos y nómina neta del periodo |
+| Auditor | Eventos registrados en auditoría, asientos del periodo, ventas netas conciliadas y alertas operativas activas |
 
 #### 4.7.4 Reglas específicas
 
@@ -1003,14 +901,13 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 | RN-R02 | Las cifras de un reporte deben coincidir con las de su módulo fuente (conciliación) | Derivado de OE-04 |
 | RN-R03 | Los datos de un dashboard se calculan al consultarlos, con caché de hasta 60 segundos | Definición de "tiempo real", sección 1.3 |
 | RN-R04 | Rentabilidad por cliente = Σ (ingreso neto − costo de ventas) de sus facturas; margen del cliente = rentabilidad ÷ ingreso neto | Definición, sección 1.3 |
-| RN-R05 | Todo reporte puede exportarse a PDF y CSV y lleva fecha, parámetros y usuario | Derivado |
-| RN-R06 | Los reportes financieros y fiscales llevan la leyenda "Documento interno sin validez fiscal" | DA-09 |
+| RN-R05 | Todo reporte puede exportarse a PDF y CSV y lleva fecha de generación, parámetros y usuario solicitante | Derivado |
 
 #### 4.7.5 Criterios de aceptación
 
 | ID | Dado | Cuando | Entonces |
 |---|---|---|---|
-| CA-039-1 | Un usuario con rol de Compras | Abre su dashboard | Ve los indicadores de su rol y no los de Contabilidad |
+| CA-039-1 | Un usuario con rol de Compras | Abre su dashboard | Ve los indicadores de Compras y no los de Contabilidad |
 | CA-039-2 | Facturas emitidas en el periodo | Se compara la cifra de ventas netas del dashboard con la suma de facturas | Coinciden |
 | CA-039-3 | Un dashboard con datos de un mes | Se carga | Responde en menos de 5 segundos |
 | CA-040-1 | Un reporte con rango de fechas inválido (fin anterior al inicio) | Se intenta generar | El sistema lo rechaza con un mensaje claro |
@@ -1029,68 +926,63 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 
 #### 4.8.1 Roles y matriz de permisos
 
-Claves: **C** consulta, **E** captura y edita, **A** autoriza, **—** sin acceso. El cliente del portal usa solo los endpoints del portal.
+Claves: **C** consulta, **E** captura y edita, **A** autoriza, **—** sin acceso. La matriz refleja las anotaciones `@PreAuthorize` de cada endpoint; una consulta sin anotación está disponible para todo usuario autenticado.
 
-| Área | ADMIN | DIRECCIÓN | COMPRAS | ALMACÉN | VENTAS | FINANZAS | RR. HH. | AUDITOR |
-|---|---|---|---|---|---|---|---|---|
-| Productos y proveedores | C | C | E | C | C | C | — | C |
-| Almacenes y rutas | C | C | C | E | C | — | — | C |
-| Clientes | — | C | — | C | E | C·A (límite de crédito) | — | C |
-| Empleados | — | C | — | — | — | — | E | C |
-| Requisiciones y órdenes de compra | — | C | E·A | C | — | C | — | C |
-| Recepciones | — | C | C·A (diferencia de precio) | E | — | C | — | C |
-| Inventario (movimientos, ajustes, conteos) | — | C·A | C | E | C | C·A | — | C |
-| Cotizaciones y órdenes de venta | — | C·A (descuentos) | — | C | E | C·A (crédito) | — | C |
-| Remisiones y envíos | — | C | — | E | C | C | — | C |
-| Facturas y pagos de clientes | — | C | — | — | C | E | — | C |
-| Contabilidad | — | C·A (reabrir periodo) | — | — | — | E·A | — | C |
-| Nómina | — | C | — | — | — | C·A | E | C |
-| Dashboards y reportes | — | C (todo) | C (su ámbito) | C (su ámbito) | C (su ámbito) | C (su ámbito) | C (su ámbito) | C (todo) |
-| Usuarios y roles | E | — | — | — | E (solo usuarios CLIENTE) | — | — | C |
-| Bitácora de auditoría | C | C | — | — | — | — | — | C |
+| Área | ADMIN | DIRECCIÓN | COMPRAS | LOGÍSTICA | ALMACÉN | VENTAS | CONTABILIDAD | FINANZAS | RR. HH. | AUDITOR |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Productos, líneas, proveedores y almacenes | E | C | E | C | C | C | C | C | C | C |
+| Clientes | E | C | C | C | C | E | C | C | C | C |
+| Requisiciones | E·A | C | E·A | C | E | C | C | C | C | C |
+| Órdenes de compra | E | C | E | C | C | C | C | C | C | C |
+| Recepciones y devoluciones | E·A | C | E·A (diferencia de precio) | C | E | C | C | C | C | C |
+| Existencias, kardex y movimientos | C | C | C | C | C | C | — | C | — | C |
+| Ajustes de inventario | E·A | C·A | E·A | E | E | — | — | C·A | — | C |
+| Alertas y conteos cíclicos | E | C | E (alertas) | E | E | — | — | — | — | C |
+| Etiquetas de productos | E | — | E | E | E | — | — | — | — | — |
+| Cotizaciones y órdenes de venta | E | C | C | C | C | E | C | C | C | C |
+| Remisiones | E | C | C | C | E | E | C | C | C | C |
+| Facturas y pagos de clientes | E | C | — | — | — | C | — | E | — | C |
+| Plan de cuentas | E | C | — | — | — | — | E | E | — | C |
+| Asientos, consultas y estados financieros | E | C | — | — | — | — | C | E | — | C |
+| Periodos contables | E·A | C·A (reabrir) | — | — | — | — | C | E (cerrar) | — | C |
+| Análisis ABC, rotación, rentabilidad y margen | C | C | C (ABC y rotación) | — | C (ABC y rotación) | C (rentabilidad) | — | C | — | C |
+| Dashboards y reportes | C (todo) | C (todo) | C (su rol) | C (su rol) | C (su rol) | C (su rol) | C (su rol) | C (su rol) | C (su rol) | C (su rol) |
+| Bitácora de auditoría | C | — | — | — | — | — | — | — | — | C |
 
 #### 4.8.2 Requisitos
 
 | ID | Requisito | Pri. | Origen | Dependencias | Componentes |
 |---|---|---|---|---|---|
-| RF-044 | El sistema controlará el acceso mediante roles y permisos según la matriz 4.8.1, verificándolos siempre en el servidor | Must | Explícito [MOD] | RF-046 | AUT |
+| RF-044 | El sistema controlará el acceso mediante roles y permisos según la matriz 4.8.1, verificándolos siempre en el servidor | Must | Explícito [MOD] | RF-046.1 | AUT |
 | RF-044.1 | El sistema exigirá que quien captura una operación sujeta a autorización no pueda autorizarla (tabla 4.8.3) | Must | Derivado (DA-28) | RF-044 | AUT, VAL, AUD |
-| RF-045 | El sistema registrará automáticamente una bitácora de auditoría de las operaciones, con valores anteriores y nuevos, consultable por el rol Auditor | Must | Explícito [MOD, BD] | RF-044 | AUD, BUS, REP |
-| RF-046 | El sistema permitirá crear, modificar, activar y desactivar usuarios, y asignarles roles | Must | Explícito [MOD] | RF-044 | CRUD, VAL, AUD, AUT |
-| RF-046.1 | El sistema ofrecerá inicio de sesión y gestión de sesiones con tokens JWT | Must | Explícito [F2, RNF] | RF-046 | AUT |
-| RF-046.2 | El sistema permitirá cambiar la contraseña y recuperarla mediante un enlace temporal enviado por correo | Should | Derivado | RF-046.1 | AUT, NOT, VAL |
+| RF-045 | El sistema registrará una bitácora de auditoría de las operaciones, con valores anteriores y nuevos, consultable por los roles Auditor y Administrador | Must | Explícito [MOD, BD] | RF-044 | AUD, BUS, REP |
+| RF-046.1 | El sistema ofrecerá inicio de sesión, renovación y cierre de sesión con tokens JWT | Must | Explícito [F2, RNF] | — | AUT |
 
 #### 4.8.3 Autorizaciones
 
+El Administrador puede ejecutar todas las acciones de esta tabla.
+
 | Acción | Captura | Autoriza | Regla relacionada |
 |---|---|---|---|
-| Aprobar una requisición | Sistema (genera) | COMPRAS | DA-16 |
-| Diferencia de precio en una recepción | ALMACÉN | COMPRAS | RN-C07 |
-| Ajuste de inventario sobre el monto configurado | ALMACÉN | FINANZAS o DIRECCIÓN | RN-I06 |
-| Ajuste derivado de un conteo cíclico | ALMACÉN | FINANZAS o DIRECCIÓN | RF-016 |
-| Descuento mayor a 5 % | VENTAS | DIRECCIÓN | RN-V05 |
-| Pedido que excede el crédito o con facturas vencidas | VENTAS o portal | FINANZAS | RN-V06, RN-V07 |
-| Cambio del límite de crédito | VENTAS | FINANZAS | RN-M05 |
-| Orden de compra que excede el presupuesto | COMPRAS | FINANZAS | RN-F10 |
-| Cierre de periodo | FINANZAS | FINANZAS (ejecuta) | RN-F06 |
-| Reapertura de periodo | FINANZAS (solicita) | DIRECCIÓN | RN-F06 |
-| Aprobar la nómina | RR. HH. | FINANZAS | RN-H09 |
-| Cambio de salario | RR. HH. | DIRECCIÓN | RN-M06 |
+| Aprobar o rechazar una requisición | Sistema, COMPRAS o ALMACÉN | COMPRAS | DA-16 |
+| Diferencia de precio en una recepción | ALMACÉN o COMPRAS | Otro usuario de COMPRAS | RN-C07, RN-S11 |
+| Ajuste de inventario sobre el monto configurado | ALMACÉN, LOGÍSTICA o COMPRAS | Otro usuario de FINANZAS, DIRECCIÓN o COMPRAS | RN-I06, RN-S11 |
+| Ajuste derivado de un conteo cíclico | ALMACÉN o LOGÍSTICA | FINANZAS, DIRECCIÓN o COMPRAS | RF-016 |
+| Cierre de periodo | — | FINANZAS (ejecuta) | RN-F06 |
+| Reapertura de periodo | — | DIRECCIÓN, con motivo | RN-F06 |
 
 #### 4.8.4 Reglas específicas
 
 | ID | Regla | Origen |
 |---|---|---|
-| RN-S01 | La contraseña tiene al menos 10 caracteres, con mayúscula, minúscula y número; se almacena con BCrypt (costo 12 o mayor) o Argon2id | Definición de "autenticación robusta", sección 1.3 |
+| RN-S01 | La contraseña se almacena con BCrypt; nunca en texto plano | Definición de "autenticación robusta", sección 1.3 |
 | RN-S02 | El token de acceso dura 15 minutos; el de renovación dura 7 días, rota en cada uso y se revoca al cerrar sesión | Ídem |
 | RN-S03 | Tras 5 intentos fallidos de inicio de sesión, la cuenta se bloquea durante 15 minutos | Ídem |
-| RN-S04 | Toda comunicación entre cliente y servidor usa HTTPS | RNF-005 |
 | RN-S05 | El servidor verifica los permisos en cada petición, aunque la interfaz oculte la opción | Derivado de RF-044 |
-| RN-S06 | La bitácora es de solo escritura: la cuenta de la aplicación no tiene permiso de modificar ni eliminar sus registros | Derivado de RN-001 |
-| RN-S07 | Se audita: alta, modificación y baja lógica de registros, autorizaciones, inicios de sesión exitosos y fallidos, cambios de rol y cierre o reapertura de periodos | Derivado de [BD] `auditoria` |
+| RN-S06 | La bitácora es de solo escritura: la aplicación solo inserta registros y no ofrece modificarlos ni eliminarlos | Derivado de RN-001 |
+| RN-S07 | Se audita: alta, modificación y baja lógica de registros, autorizaciones, inicios de sesión exitosos y fallidos, y cierre o reapertura de periodos | Derivado de [BD] `auditoria` |
 | RN-S08 | La bitácora nunca guarda contraseñas ni tokens | Derivado |
-| RN-S09 | Los usuarios no se eliminan: se desactivan. No se puede desactivar al último administrador activo | Derivado |
-| RN-S10 | Cada usuario de empleado se vincula a un registro de empleado, y cada usuario del portal a un cliente | Derivado |
+| RN-S10 | Cada usuario se vincula a un empleado o a un cliente según su tipo | Derivado |
 | RN-S11 | Quien captura una operación no la autoriza | DA-28 |
 
 #### 4.8.5 Criterios de aceptación
@@ -1098,46 +990,41 @@ Claves: **C** consulta, **E** captura y edita, **A** autoriza, **—** sin acces
 | ID | Dado | Cuando | Entonces |
 |---|---|---|---|
 | CA-044-1 | Un usuario con rol de Ventas | Llama directamente al servicio de asientos manuales | El servidor responde con acceso denegado |
-| CA-044-2 | Un usuario con rol de Almacén | Abre el menú | No ve las opciones de Contabilidad ni Nómina |
+| CA-044-2 | Un usuario con rol de Almacén | Abre el menú | No ve las opciones de Contabilidad |
 | CA-044.1-1 | Un almacenista que capturó un ajuste sobre el monto configurado | Intenta autorizarlo | El sistema lo impide |
-| CA-044.1-2 | Un ajuste capturado por un almacenista | Lo autoriza Finanzas | Se aplica y queda registrada la autorización |
-| CA-045-1 | Un cliente con límite de crédito 50 000 | Finanzas lo cambia a 60 000 | La bitácora guarda usuario, fecha, acción, valor anterior 50 000 y valor nuevo 60 000 |
-| CA-045-2 | La bitácora | La cuenta de la aplicación intenta modificar o borrar un registro | La base de datos lo rechaza |
+| CA-044.1-2 | Un ajuste capturado por un almacenista | Lo autoriza Finanzas | Se aplica, queda registrado quién lo autorizó y se genera su asiento |
+| CA-045-1 | Un cliente con límite de crédito 50 000 | Ventas lo cambia a 60 000 | La bitácora guarda usuario, fecha, acción, valor anterior 50 000 y valor nuevo 60 000 |
+| CA-045-2 | La bitácora | Se busca una operación para modificar o borrar un registro | La API no la ofrece; solo hay consulta |
 | CA-045-3 | Un inicio de sesión fallido | Ocurre | Queda registrado con usuario y fecha |
 | CA-045-4 | El rol Auditor | Filtra la bitácora por usuario y periodo | Obtiene los registros que coinciden |
-| CA-046-1 | Un administrador | Crea un usuario y le asigna un rol | El usuario inicia sesión con los permisos de ese rol |
-| CA-046-2 | El último administrador activo | Se intenta desactivar | El sistema lo impide |
-| CA-046-3 | Un usuario desactivado | Intenta iniciar sesión | El sistema lo rechaza |
 | CA-046.1-1 | Credenciales válidas | El usuario inicia sesión | Recibe un token de acceso de 15 minutos y uno de renovación |
 | CA-046.1-2 | Cinco intentos fallidos consecutivos | Se hace un sexto intento correcto | La cuenta está bloqueada y el intento se rechaza |
 | CA-046.1-3 | Un token de acceso vencido | Se llama a un servicio | El servidor responde sin autorización |
 | CA-046.1-4 | Un token de renovación | Se usa para renovar la sesión | Se emite un token nuevo y el anterior queda inválido |
 | CA-046.1-5 | Una sesión activa | El usuario cierra sesión | El token de renovación se revoca |
-| CA-046.2-1 | Una contraseña nueva de 6 caracteres | Se intenta guardar | El sistema la rechaza por incumplir la política |
-| CA-046.2-2 | Un enlace de recuperación | Se usa después de su vencimiento | El sistema lo rechaza |
+| CA-046.1-6 | Un usuario desactivado | Intenta iniciar sesión | El sistema lo rechaza |
 
 ---
 
 ## 5. Requisitos no funcionales
 
-Los RNF-001 a RNF-011 provienen del enunciado. Los RNF-012 a RNF-015 los añade el equipo para hacer verificables los anteriores. Cada uno indica su métrica y su método de verificación.
+Los RNF-001 a RNF-011 provienen del enunciado. Los RNF-013 a RNF-015 los añade el equipo para hacer verificables los anteriores. Cada uno indica su métrica y su método de verificación.
 
 | ID | Requisito | Métrica o criterio | Verificación | Origen |
 |---|---|---|---|---|
-| RNF-001 | Disponibilidad | SLO de 99.5 % mensual (hasta 3.6 h de caída), con mantenimiento planificado de hasta 1 h incluido (DA-13) | Health checks, reinicio automático y registro de la ventana de mantenimiento; demostración con simulación de falla de un contenedor | [Enunciado] |
+| RNF-001 | Disponibilidad | SLO de 99.5 % mensual (hasta 3.6 h de caída), con mantenimiento planificado de hasta 1 h incluido (DA-13) | Endpoint de salud del backend (`/actuator/health`) y verificación de salud de la base en Docker Compose | [Enunciado] |
 | RNF-002 | Tiempo de respuesta de consultas | p95 < 2 s con 200 usuarios simultáneos | Prueba de carga con k6 | [Enunciado] |
 | RNF-003 | Tiempo de respuesta de reportes | p95 < 5 s con 200 usuarios simultáneos | Prueba de carga con k6 | [Enunciado] |
-| RNF-004 | Autenticación robusta | Cumple RN-S01 a RN-S03 | Pruebas de integración de CA-046.1 y CA-046.2 | [Enunciado] |
-| RNF-005 | Cifrado en tránsito y en reposo | En tránsito: TLS 1.2 o superior en el proxy. En reposo: volumen de base de datos cifrado y cifrado de campos sensibles (salario) con pgcrypto | Revisión de configuración y prueba de que el campo sensible no es legible en la base | [Enunciado] |
-| RNF-006 | Cumplimiento de regulaciones fiscales | Dentro del alcance (DA-09): registros inmutables, cálculo de IVA y reportes internos; sin timbrado ni validez fiscal | Revisión de reglas RN-V09, RN-F11 y RN-F12 | [Enunciado], alcance del equipo |
+| RNF-004 | Autenticación robusta | Cumple RN-S01 a RN-S03 | Pruebas de integración de CA-046.1 | [Enunciado] |
+| RNF-005 | Cifrado de datos sensibles | El salario se cifra en la aplicación con AES-GCM antes de guardarse; la clave se recibe por la variable de entorno `SALARIO_CIFRADO_KEY`. Las contraseñas se guardan como hash BCrypt y los tokens de renovación como hash | Revisión de configuración y prueba de que el campo sensible no es legible en la base | [Enunciado] |
+| RNF-006 | Cumplimiento de regulaciones fiscales | Dentro del alcance (DA-09): registros inmutables y cálculo de IVA por línea; sin timbrado ni validez fiscal | Revisión de reglas RN-V04 y RN-V10 | [Enunciado], alcance del equipo |
 | RNF-007 | Escalabilidad en usuarios | 200 usuarios simultáneos con tasa de errores < 1 % | Prueba de carga con k6 | [Enunciado] |
 | RNF-008 | Mantenibilidad | Código documentado, componentes reutilizables, extensión sin modificar el núcleo; cumplimiento de reglas de capas | Revisión de código, pruebas de ArchUnit y matriz de componentes | [Enunciado] |
 | RNF-009 | Extensibilidad de la arquitectura | Agregar un módulo no requiere cambiar los existentes, solo registrar sus eventos y permisos | Demostración con un módulo de ejemplo y revisión del SAD | [Enunciado] |
 | RNF-010 | Reducción de errores humanos en 85 % | Todos los tipos de error enumerados en la tabla 5.1 tienen un control automático | Revisión de la tabla 5.1 con sus casos de prueba | [Enunciado], métrica del equipo |
 | RNF-011 | Trazabilidad y auditoría de toda transacción | Cumple RF-045 y RN-S06 a RN-S08 | Pruebas de CA-045 | [Enunciado] |
-| RNF-012 | Respaldo y recuperación | Respaldo diario de la base; punto de recuperación de 24 h; tiempo de recuperación de 4 h | Procedimiento documentado y restauración demostrada | Derivado de RNF-001 |
 | RNF-013 | Compatibilidad de navegadores | Últimas dos versiones de Chrome, Firefox y Edge | Prueba manual documentada | Derivado |
-| RNF-014 | Localización | Interfaz y documentos en español; moneda MXN; zona horaria America/Mexico_City | Revisión de interfaz | Derivado, DA-25 |
+| RNF-014 | Localización | Interfaz y documentos en español; moneda MXN | Revisión de interfaz | Derivado, DA-25 |
 | RNF-015 | Observabilidad | Registros de la aplicación y endpoints de salud accesibles | Revisión de configuración | Derivado de RNF-001 |
 
 **Definiciones de medición.**
@@ -1171,7 +1058,7 @@ El enunciado no da una línea base de errores. Por eso se mide la cobertura de c
 | RN-003 | La recepción se verifica contra la orden de compra en cantidad, calidad y precio | [P1] | Compras | RN-C06, RN-C07 |
 | RN-004 | Se genera una requisición cuando el inventario baja del umbral mínimo | [P1] | Compras, Inventario | RN-C01, RN-C02, RF-001.2 |
 | RN-005 | Los asientos contables se generan a partir de las transacciones operativas | [P4] | Contabilidad | RN-F01 a RN-F05 |
-| RN-006 | Cada cliente tiene un límite de crédito y se conoce el crédito disponible | [BD, P3] | Ventas, Gestión Maestra | RN-V06, RN-V07 |
+| RN-006 | Cada cliente tiene un límite de crédito y se conoce el crédito disponible | [BD, P3] | Ventas, Gestión Maestra | RN-V06 |
 | RN-007 | La disponibilidad y el precio se verifican antes de confirmar un pedido | [P3] | Ventas, Inventario | RN-V01 a RN-V03 |
 
 ### 6.2 Reglas por módulo
@@ -1189,25 +1076,22 @@ El enunciado no da una línea base de errores. Por eso se mide la cobertura de c
 
 ### 6.3 Eventos de integración entre módulos
 
-Los módulos se comunican mediante eventos de dominio (patrón Observer). Esto desacopla los módulos y permite agregar consumidores sin modificar al productor (RNF-009).
+Los módulos publican eventos de dominio (patrón Observer) que otros módulos consumen sin que el productor los conozca (RNF-009). Las operaciones de inventario que acompañan a un documento (entrada por recepción, reserva al confirmar, salida por remisión o devolución) se hacen con llamadas directas a la fachada de Inventario, dentro de la misma transacción.
 
 | Evento | Productor | Consumidores | Efecto |
 |---|---|---|---|
-| StockBajoDetectado | Inventario | Compras, Notificaciones | Requisición y alerta |
-| RequisicionAprobada | Compras | Compras | Habilita la generación de orden de compra |
-| OrdenCompraEmitida | Compras | Notificaciones, Contabilidad (presupuesto) | Correo al proveedor y presupuesto comprometido |
-| RecepcionConfirmada | Compras | Inventario, Contabilidad | Entrada, costo promedio, cuenta por pagar y asiento |
-| DevolucionProveedorRegistrada | Compras | Inventario, Contabilidad | Salida y contraasiento |
-| OrdenConfirmada, OrdenCancelada | Ventas | Inventario | Reserva y liberación |
-| RemisionEmitida | Ventas | Inventario, Contabilidad, Ventas | Salida, costo de ventas y factura |
+| StockBajoDetectado | Inventario | Compras, Notificaciones | Requisición automática y notificación |
+| OrdenCompraEmitida | Compras | — | Registro de la emisión |
+| RecepcionConfirmada | Compras | Contabilidad, Notificaciones | Asiento de compra y notificación |
+| DevolucionRegistrada | Compras | Contabilidad | Asiento de devolución |
+| OrdenConfirmada | Ventas | Inventario | Aviso de la confirmación |
+| RemisionEmitida | Ventas | Ventas, Contabilidad | Factura automática y asiento de costo de ventas |
 | FacturaEmitida | Ventas | Contabilidad | Asiento de venta |
-| PagoRegistrado | Ventas | Contabilidad | Asiento de cobro y crédito disponible |
+| PagoRegistrado | Ventas | Contabilidad | Asiento de cobro |
 | AjusteAutorizado | Inventario | Contabilidad | Asiento de ajuste |
-| NominaAprobada, NominaPagada | Nómina | Contabilidad | Asientos de nómina |
-| PeriodoCerrado | Contabilidad | Todos | Bloqueo de asientos |
-| CualquierCambio | Todos | Auditoría | Registro en bitácora |
+| PeriodoCerrado | Contabilidad | — | Registro del cierre |
 
-Cuando un evento produce un asiento, ambos se confirman en la misma transacción (RN-F02).
+Cuando un evento produce un asiento, ambos se confirman en la misma transacción (RN-F02). La bitácora de auditoría se registra de forma explícita en cada servicio.
 
 ---
 
@@ -1269,7 +1153,7 @@ Origen: **E** = definida en el esquema conceptual del enunciado; **A** = agregad
 - Una recepción genera movimientos de inventario, una cuenta por pagar y un asiento.
 - Una existencia se identifica por producto y almacén; un movimiento actualiza una existencia.
 - Una orden de venta pertenece a un cliente, tiene líneas, puede originarse en una cotización y genera remisiones; cada remisión genera una factura.
-- Una factura tiene muchos pagos y puede tener un envío asociado.
+- Una factura tiene muchos pagos.
 - Un asiento tiene dos o más partidas y referencia a su documento origen.
 - Un usuario pertenece a uno o varios roles y se vincula a un empleado o a un cliente.
 - Cada operación auditada genera un registro en la bitácora.
@@ -1295,14 +1179,14 @@ Al normalizar el modelo (`docs/database/modelo-er.md`) se hicieron los siguiente
 
 | Tabla | Motivo | Requisito |
 |---|---|---|
-| `departamentos` | Catálogo para el "departamento" de empleados, presupuestos y costos de personal | RF-004, RF-033, RF-038 |
+| `departamentos` | Catálogo para el "departamento" de empleados, presupuestos y costos de personal | RF-038 |
 | `ajustes_inventario` | Un ajuste puede quedar pendiente de autorización antes de generar el movimiento | RF-015, RN-I06, CA-015-3 |
-| `historial_estados_envio` | Fechas de cada estado del envío (grupo repetido) | RF-026, CA-026-2 |
-| `comisiones_vendedor` | Porcentaje de comisión configurable por vendedor | RF-024.1, RN-V12 |
-| `dias_vacaciones_antiguedad` | Tabla configurable de días por antigüedad | RN-H07 |
-| `usuarios_roles`, `roles_permisos` | Tablas intermedias de relaciones muchos a muchos | RF-044, RF-046 |
-| `tokens_recuperacion` | Hash del enlace temporal de recuperación de contraseña | RF-046.2 |
-| `autorizaciones` | Registro de quién solicita y quién autoriza cada operación de la tabla 4.8.3 | RF-044.1, RN-S11 |
+| `historial_estados_envio` | Fechas de cada estado del envío (grupo repetido) | — |
+| `comisiones_vendedor` | Porcentaje de comisión configurable por vendedor | — |
+| `dias_vacaciones_antiguedad` | Tabla configurable de días por antigüedad | — |
+| `usuarios_roles`, `roles_permisos` | Tablas intermedias de relaciones muchos a muchos | RF-044 |
+| `tokens_recuperacion` | Hash del enlace temporal de recuperación de contraseña | — |
+| `autorizaciones` | Registro de quién solicita y quién autoriza una operación, con la restricción de que sean distintos | RN-S11 |
 
 **Atributos que cambian de lugar o se derivan**
 
@@ -1311,7 +1195,7 @@ Al normalizar el modelo (`docs/database/modelo-er.md`) se hicieron los siguiente
 | `empleados`: puesto, departamento y salario | Se guardan en `historial_empleado`, con su vigencia |
 | `facturas`: orden de venta y estado | Se derivan de la remisión y de los pagos |
 | `pagos`: cliente | Se deriva de la factura |
-| `cuentas_por_pagar`: proveedor, saldo y estado | Se derivan de la recepción, los pagos y las devoluciones |
+| `cuentas_por_pagar`: proveedor y saldo | Se derivan de la recepción, los pagos y las devoluciones; el estado se almacena |
 | `envios`: fechas de estado | Pasan a `historial_estados_envio` |
 | `asientos_contables`: cuenta, debe y haber | Pasan a `partidas_asiento` (DA-26) |
 | `movimientos_inventario`: documento origen | Cuatro claves foráneas, de las que una es obligatoria |
@@ -1325,7 +1209,6 @@ Al normalizar el modelo (`docs/database/modelo-er.md`) se hicieron los siguiente
 | ID | Interfaz | Descripción |
 |---|---|---|
 | IU-01 | Aplicación web interna | Aplicación Angular para empleados, con menú según el rol, listados con búsqueda, filtros, paginación y ordenamiento, formularios con validación y dashboards |
-| IU-02 | Portal de clientes | Módulo de la misma aplicación Angular, cargado de forma diferida bajo la ruta `/portal`, con diseño propio y acceso solo para el rol CLIENTE |
 | IU-03 | Documentación de la API | Swagger UI con la especificación OpenAPI 3 |
 
 Requisitos comunes: interfaz en español (RNF-014), mensajes de error claros indicando el campo y el motivo, y compatibilidad con los navegadores de RNF-013.
@@ -1341,12 +1224,10 @@ Requisitos comunes: interfaz en español (RNF-014), mensajes de error claros ind
 
 | ID | Interfaz | Tipo | Descripción | Tratamiento | Requisitos |
 |---|---|---|---|---|---|
-| IS-01 | API REST | Interna | Contrato entre frontend y backend; JSON sobre HTTPS; autenticación con JWT en la cabecera Authorization | Real | RNF-004, RN-S04 |
+| IS-01 | API REST | Interna | Contrato entre frontend y backend; JSON sobre HTTP; autenticación con JWT en la cabecera Authorization | Real | RNF-004 |
 | IS-02 | PostgreSQL | Interna | Persistencia vía JPA/Hibernate; migraciones con Flyway | Real | DAT-01 a DAT-08 |
-| IS-03 | Servidor de correo (SMTP) | Externa | Envío de correos de notificación (alertas, órdenes de compra, recuperación de contraseña) | Real contra un servidor de pruebas (Mailpit) en desarrollo; configurable para producción | RF-008, RF-009, RF-017, RF-046.2 |
+| IS-03 | Servidor de correo (SMTP) | Externa | Correo al proveedor al emitir una orden de compra | Adaptador simulado; Docker Compose incluye un servidor de pruebas (Mailpit) | RF-009 |
 | IS-04 | Pasarela de SMS | Externa | Notificaciones por SMS | Simulada con un adaptador que registra el mensaje | Componente de Notificaciones |
-| IS-05 | Transportista | Externa | Alta y consulta de estado de envíos | Simulada con un adaptador; el estado avanza por una simulación controlada | RF-026, RN-V14 |
-| IS-06 | SAT | Externa | Reportes de IVA y retenciones | No hay conexión; se generan documentos internos en PDF y CSV | RF-035, DA-09 |
 
 ### 8.4 Contratos de los adaptadores
 
@@ -1354,17 +1235,15 @@ Cada integración simulada se declara como una interfaz (patrón Adapter) para p
 
 | Adaptador | Operaciones |
 |---|---|
-| TransportistaGateway | Crear envío (orden, dirección, ruta); consultar estado de un envío; cancelar un envío |
-| NotificadorEmail | Enviar mensaje (destinatario, asunto, cuerpo, adjuntos) |
+| NotificadorEmail | Enviar mensaje (destinatario, asunto, cuerpo) |
 | NotificadorSms | Enviar mensaje (teléfono, texto) |
-| NotificadorApp | Publicar alerta para un usuario o rol |
+| NotificadorApp | Publicar una notificación para un destino (usuario o rol) |
 
 ### 8.5 Convenciones de la API
 
 - Recursos en plural y en español, versionados bajo `/api/v1`.
-- Respuestas de error con estructura uniforme: código, mensaje y detalle por campo.
+- Respuestas de error con estructura uniforme: fecha, código HTTP, error, mensaje, ruta y detalle por campo.
 - Paginación, filtro y ordenamiento estandarizados mediante el componente de Búsqueda avanzada.
-- Endpoints del portal separados bajo `/api/v1/portal`, con DTOs restringidos.
 
 ---
 
@@ -1398,22 +1277,22 @@ Fechas basadas en el cierre de la actividad (17 de diciembre de 2026).
 | Hasta 8 oct | Fase 1 | SRS, SAD (4+1), UML, ER, entrevistas | RD-003, RD-004, RD-005, RD-014 |
 | 9 al 15 oct | Fase 2 | Componentes reutilizables | RD-006 |
 | 16 al 18 oct | Preparación | Repositorio, estructura del proyecto, Docker, CI, esqueleto de los 7 componentes | — |
-| 19 al 30 oct | Sprint 1 | Seguridad y Gestión Maestra | RF-001, 001.1, 001.2, 002, 003, 004, 005, 007, 044, 044.1, 045, 046, 046.1 |
+| 19 al 30 oct | Sprint 1 | Seguridad y Gestión Maestra | RF-001, 001.1, 001.2, 002, 003, 005, 007, 044, 044.1, 045, 046.1 |
 | 2 al 13 nov | Sprint 2 | Compras, Inventario y motor contable | RF-008, 008.1, 009, 010, 013, 014, 014.1, 014.2, 015, 017, 028, 029, 029.2, 029.3 |
-| 16 al 27 nov | Sprint 3 | Ventas, crédito, cobros y portal | RF-006, 020, 021, 021.1, 022, 023, 024, 025, 025.1, 026, 027, 027.1 a 027.4 |
-| 30 nov al 11 dic | Sprint 4 | Contabilidad, Reportería, Nómina y pendientes de Inventario y Compras | RF-009.1, 011, 012, 016, 018, 019, 029.1, 030, 031, 032, 033, 034, 035, 036, 037, 038, 039, 040, 041, 042, 043, 046.2 |
-| 14 al 17 dic | Semana final | Pruebas de extremo a extremo y de carga, congelamiento del código, manuales y presentación | Los de prioridad *Could* si hay tiempo (RF-013.1, 024.1) |
+| 16 al 27 nov | Sprint 3 | Ventas, crédito y cobros | RF-020, 021, 022, 023, 024, 025, 025.1 |
+| 30 nov al 11 dic | Sprint 4 | Contabilidad, Reportería y pendientes de Inventario y Compras | RF-009.1, 011, 016, 018, 019, 029.1, 030, 031, 032, 034, 038, 039, 040, 041, 042, 043 |
+| 14 al 17 dic | Semana final | Pruebas de extremo a extremo y de carga, congelamiento del código, manuales y presentación | — |
 
 ### 9.3 Riesgos del plan y orden de recorte
 
-- **Riesgo de sobrecarga en los sprints 3 y 4.** El portal, la Reportería y la Nómina se concentran al final. Si hay retraso, se recorta en este orden: (1) Could (RF-024.1 primero; RF-013.1, 037 y 038 al final, porque sostienen el 90 % por módulo de la rúbrica, sección 10.6); (2) Should de Reportería (RF-041 a 043) y RF-035; (3) RF-033, RF-016, RF-019; (4) RF-026 y RF-027 (el portal se reduce a consulta de catálogo y pedidos).
-- **No se recortan:** los flujos A y B completos de la sección 3.7, la seguridad, la auditoría y el motor contable.
+- **Riesgo de sobrecarga en los sprints 3 y 4.** Ventas, Contabilidad y Reportería se concentran al final. Si hay retraso, se recortan primero los requisitos *Could* y después los *Should*.
+- **No se recortan:** los flujos A y B completos de la sección 3.6, la seguridad, la auditoría y el motor contable.
 - **Mitigación:** integración continua desde la preparación, revisión cruzada de pull requests y documentación progresiva en `/docs`.
 
 ### 9.4 Formato y proceso de documentación
 
 - Los documentos se redactan en Markdown con diagramas en PlantUML, versionados en `/docs` mediante pull requests.
-- La conversión a PDF en español se automatiza con Pandoc en el flujo de CI, de modo que cada versión entregada se genere desde el repositorio.
+- La conversión a PDF en español se hace con Pandoc a partir del repositorio, de modo que cada versión entregada se genere desde el Markdown versionado.
 - Cada documento incluye portada, control de versiones y tabla de contenido.
 
 ---
@@ -1425,13 +1304,13 @@ Fechas basadas en el cierre de la actividad (17 de diciembre de 2026).
 | Nivel | Qué verifica | Herramientas | Responsable |
 |---|---|---|---|
 | Unitarias | Reglas de negocio en servicios y componentes; casos positivos y negativos | JUnit, Mockito | Autor de cada módulo |
-| Integración | Repositorios, transacciones, API y seguridad contra una base PostgreSQL real | Spring Boot Test, Testcontainers | Autor de cada módulo |
+| Integración | Repositorios, transacciones, API y seguridad contra una base PostgreSQL real (servicio de PostgreSQL en CI) | Spring Boot Test | Autor de cada módulo |
 | Arquitectura | Separación de las cinco capas y dependencias entre módulos | ArchUnit | Equipo |
-| Extremo a extremo | Los flujos A, B y C de la sección 3.7 | Pruebas de API automatizadas y guion de demostración | Equipo |
+| Extremo a extremo | Los flujos A y B de la sección 3.6 | Script `scripts/e2e-flujos.sh` y guion de demostración | Equipo |
 | Carga y rendimiento | RNF-002, RNF-003 y RNF-007 | k6 | Equipo |
-| Seguridad | Permisos por rol (CA-044, CA-046) y acceso a datos ajenos (CA-027-1) | Pruebas de integración | Autor del módulo de seguridad |
+| Seguridad | Permisos por rol (CA-044) y sesiones (CA-046.1) | Pruebas de integración | Autor del módulo de seguridad |
 | Frontend | Validaciones y flujos principales de la interfaz | Pruebas de componentes de Angular | Autor de cada módulo |
-| Calidad estática | Cobertura y reglas de estilo | JaCoCo, análisis estático en CI | CI |
+| Calidad estática | Cobertura | JaCoCo en CI | CI |
 
 Cada criterio de aceptación (CA) de la sección 4 debe tener al menos una prueba automatizada, identificada con el ID del criterio en su nombre o etiqueta, para alimentar la matriz de la sección 11.
 
@@ -1439,7 +1318,7 @@ Cada criterio de aceptación (CA) de la sección 4 debe tener al menos una prueb
 
 | Criterio | Umbral | Cómo se mide | Fuente |
 |---|---|---|---|
-| Cobertura de pruebas unitarias | ≥ 80 % de líneas sobre servicios y dominio (sin DTO ni configuración) | Informe de JaCoCo en CI, con la compilación fallando por debajo del umbral | [Enunciado] 70 %, meta DA-06 |
+| Cobertura de pruebas | ≥ 70 % de líneas | Informe de JaCoCo en CI, con la compilación fallando por debajo del umbral | [Enunciado] |
 | Cobertura funcional | ≥ 90 % de los requisitos funcionales con todos sus criterios de aceptación aprobados | Tabla 10.6 y matriz de la sección 11 | [Enunciado] 80 %, meta DA-06 |
 | Componentes reutilizables | ≥ 7 implementados, cada uno usado en ≥ 3 contextos | Columna "Componentes" de la sección 4 y matriz RD-006 | [Enunciado] 5, meta DA-06 |
 | Normalización | 3FN | Revisión del modelo en `docs/database/modelo-er.md` | [Rúbrica] |
@@ -1466,40 +1345,34 @@ Un requisito se considera terminado cuando:
 | ID | Escenario | Resultado esperado |
 |---|---|---|
 | E2E-01 | Flujo A: una salida lleva un producto al umbral mínimo; se aprueba la requisición, se emite la orden, se recibe con una diferencia de precio autorizada y se confirma | Existen requisición, orden, recepción, entrada con nuevo costo promedio, cuenta por pagar y asiento balanceado; la trazabilidad se puede recorrer en ambos sentidos |
-| E2E-02 | Flujo B interno: cotización, orden de venta con descuento autorizado, confirmación con reserva, remisión, factura, pago parcial | Existen reserva y salida, factura con IVA correcto, asientos de costo, venta y cobro, y el saldo y el crédito disponible son correctos |
-| E2E-03 | Flujo B por el portal: un cliente consulta el catálogo, hace un pedido dentro de su crédito y consulta su estado y su factura | La orden tiene canal PORTAL; el cliente no ve datos de otros clientes |
-| E2E-04 | Flujo C: asistencias, cálculo de nómina por RR. HH., aprobación por Finanzas y pago | Los dos asientos se generan y el reporte de costos de personal coincide |
+| E2E-02 | Flujo B: cotización, orden de venta con descuento, confirmación con reserva, remisión, factura, pago parcial | Existen reserva y salida, factura con IVA correcto, asientos de costo, venta y cobro, y el saldo y el crédito disponible son correctos |
 | E2E-05 | Auditoría: un auditor recorre desde un asiento hasta el documento origen y consulta la bitácora de los cambios del cliente | Se recorre la cadena completa y se ven valores anteriores y nuevos |
 
 ### 10.5 Prueba de carga
 
 | Elemento | Valor |
 |---|---|
-| Usuarios virtuales | Rampa hasta 200, sostenidos 10 minutos |
-| Mezcla | 60 % consultas, 25 % capturas (pedidos, recepciones, movimientos), 10 % reportes, 5 % operaciones con asientos |
+| Usuarios virtuales | Rampa hasta 200: 30 s hasta 50, 1 min hasta 120, 1 min hasta 200 y 30 s de descenso (`scripts/carga-k6.js`) |
+| Mezcla | Consultas (`/productos`, `/inventario/existencias`) y reportes (`/contabilidad/balance-prueba`, `/reporteria/dashboard`) |
 | Umbrales | p95 de consultas < 2 s; p95 de reportes < 5 s; errores < 1 % |
 | Datos | Base precargada con productos, clientes y movimientos de volumen representativo |
 | Entorno | Docker Compose, el mismo que se documenta en el manual técnico |
 
 ### 10.6 Resumen de requisitos funcionales
 
-| Módulo | Requisitos | Must | Should | Could | % Must + Should |
-|---|---|---|---|---|---|
-| Gestión Maestra | 9 | 8 | 1 | 0 | 100.0 % |
-| Compras | 9 | 5 | 3 | 1 | 88.9 % |
-| Inventario | 8 | 5 | 3 | 0 | 100.0 % |
-| Ventas | 15 | 7 | 7 | 1 | 93.3 % |
-| Contabilidad | 11 | 8 | 3 | 0 | 100.0 % |
-| Nómina y RR. HH. | 3 | 0 | 1 | 2 | 33.3 % |
-| Reportería | 5 | 2 | 3 | 0 | 100.0 % |
-| Seguridad | 6 | 5 | 1 | 0 | 100.0 % |
-| **Total** | **66** | **40** | **22** | **4** | **93.9 %** |
+| Módulo | Requisitos | Must | Should | Could |
+|---|---|---|---|---|
+| Gestión Maestra | 7 | 7 | 0 | 0 |
+| Compras | 7 | 5 | 2 | 0 |
+| Inventario | 8 | 5 | 3 | 0 |
+| Ventas | 7 | 6 | 1 | 0 |
+| Contabilidad | 9 | 8 | 1 | 0 |
+| Nómina y RR. HH. | 1 | 0 | 0 | 1 |
+| Reportería | 5 | 2 | 3 | 0 |
+| Seguridad | 4 | 4 | 0 | 0 |
+| **Total** | **48** | **37** | **10** | **1** |
 
-El documento define **152 criterios de aceptación**.
-
-**Cobertura global.** Implementar todos los requisitos *Must* y *Should* cubre 62 de 66 (93.9 %), por encima de la meta de 90 % (sección 10.2).
-
-**Cobertura por módulo.** La rúbrica del nivel excelente pide 90 % o más en cada módulo. Con solo *Must* y *Should* no se alcanza en: Compras (88.9 %); Nómina y RR. HH. (33.3 %). Para sostener la meta por módulo hay que implementar además RF-013.1, RF-037 y RF-038. Son requisitos pequeños, así que están planificados en el sprint 4 y la semana final, y se recortan al final (sección 9.3).
+El documento define **113 criterios de aceptación**.
 
 ---
 
@@ -1520,47 +1393,36 @@ Los diagramas de casos de uso, uno por módulo, están en `diagrams/plantuml/cas
 | CU-01 | Gestionar productos y clasificación | Gerente de compras | RF-001, RF-001.1, RF-001.2, RF-007 |
 | CU-02 | Gestionar proveedores | Gerente de compras | RF-002 |
 | CU-03 | Gestionar clientes | Ejecutivo de ventas | RF-003 |
-| CU-04 | Gestionar empleados | RR. HH. | RF-004 |
-| CU-05 | Gestionar almacenes y rutas de entrega | Almacenista | RF-005, RF-006 |
-| CU-06 | Revisar requisiciones | Gerente de compras | RF-008, RF-008.1 |
+| CU-05 | Gestionar almacenes | Gerente de compras | RF-005 |
+| CU-06 | Revisar requisiciones | Gerente de compras, Almacenista, Sistema | RF-008, RF-008.1 |
 | CU-07 | Gestionar órdenes de compra | Gerente de compras | RF-009, RF-009.1 |
-| CU-08 | Recibir mercancía | Almacenista | RF-010 |
+| CU-08 | Recibir mercancía | Almacenista, Gerente de compras | RF-010 |
 | CU-09 | Devolver mercancía al proveedor | Almacenista, Gerente de compras | RF-011 |
-| CU-10 | Evaluar proveedores | Gerente de compras | RF-012 |
-| CU-11 | Gestionar cuentas por pagar | Finanzas | RF-013, RF-013.1 |
-| CU-12 | Consultar existencias y kardex | Almacenista, Gerente de compras, Ejecutivo de ventas | RF-014.1, RF-014.2 |
+| CU-11 | Consultar cuentas por pagar | Finanzas, Gerente de compras | RF-013 |
+| CU-12 | Consultar existencias y kardex | Almacenista, Logística, Gerente de compras, Ejecutivo de ventas | RF-014.1, RF-014.2 |
 | CU-13 | Registrar movimientos de inventario | Almacenista, Sistema | RF-014 |
-| CU-14 | Ajustar inventario | Almacenista, Finanzas | RF-015 |
-| CU-15 | Realizar conteo cíclico | Almacenista | RF-016 |
-| CU-16 | Atender alertas de inventario | Almacenista, Gerente de compras | RF-017 |
-| CU-17 | Analizar rotación y clasificación ABC | Dirección, Gerente de compras | RF-018, RF-041 |
-| CU-18 | Capturar con código de barras e imprimir etiquetas | Almacenista | RF-019 |
+| CU-14 | Ajustar inventario | Almacenista, Logística, Finanzas, Dirección | RF-015 |
+| CU-15 | Realizar conteo cíclico | Almacenista, Logística | RF-016 |
+| CU-16 | Atender alertas de inventario | Almacenista, Logística, Gerente de compras | RF-017 |
+| CU-17 | Analizar rotación y clasificación ABC | Dirección, Gerente de compras, Finanzas | RF-018, RF-041 |
+| CU-18 | Capturar con código de barras e imprimir etiquetas | Almacenista, Logística | RF-019 |
 | CU-19 | Gestionar cotizaciones | Ejecutivo de ventas | RF-020 |
-| CU-20 | Gestionar órdenes de venta | Ejecutivo de ventas, Cliente | RF-021, RF-021.1, RF-022, RF-024 |
-| CU-21 | Emitir remisión y factura | Almacenista, Sistema | RF-023 |
-| CU-22 | Controlar el crédito de clientes | Finanzas, Ejecutivo de ventas | RF-025 |
+| CU-20 | Gestionar órdenes de venta | Ejecutivo de ventas | RF-021, RF-022, RF-024 |
+| CU-21 | Emitir remisión y factura | Almacenista, Ejecutivo de ventas, Finanzas, Sistema | RF-023 |
+| CU-22 | Controlar el crédito de clientes | Ejecutivo de ventas, Sistema | RF-025 |
 | CU-23 | Registrar pagos de clientes | Finanzas | RF-025.1 |
-| CU-24 | Calcular comisiones | Finanzas | RF-024.1 |
-| CU-25 | Dar seguimiento a pedidos y envíos | Ejecutivo de ventas, Cliente | RF-026 |
-| CU-26 | Acceder al portal de clientes | Cliente, Ejecutivo de ventas | RF-027, RF-027.1 |
-| CU-27 | Consultar catálogo y crear pedido en el portal | Cliente | RF-027.2, RF-027.3 |
-| CU-28 | Consultar pedidos, facturas y saldo en el portal | Cliente | RF-027.4 |
-| CU-29 | Administrar plan de cuentas y periodos | Finanzas, Dirección | RF-028, RF-029.2 |
+| CU-29 | Administrar plan de cuentas y periodos | Contabilidad, Finanzas, Dirección | RF-028, RF-029.2 |
 | CU-30 | Contabilizar operaciones | Sistema | RF-029, RF-029.3, RF-034 |
 | CU-31 | Registrar asientos manuales | Finanzas | RF-029.1 |
-| CU-32 | Consultar mayor y balance de prueba | Finanzas, Auditor | RF-030, RF-031 |
-| CU-33 | Emitir estados financieros | Finanzas, Dirección | RF-032, RF-043 |
-| CU-34 | Controlar presupuesto | Finanzas, Gerente de compras | RF-033 |
-| CU-35 | Emitir reportes fiscales internos | Finanzas | RF-035 |
-| CU-36 | Calcular y pagar nómina | RR. HH., Finanzas | RF-036 |
-| CU-37 | Registrar asistencia y vacaciones | RR. HH. | RF-037 |
-| CU-38 | Consultar costos de personal | Dirección, RR. HH. | RF-038 |
-| CU-39 | Consultar dashboards | Dirección y roles operativos | RF-039 |
-| CU-40 | Generar reportes | Todos los roles internos | RF-040, RF-042 |
-| CU-41 | Administrar usuarios y roles | Administrador | RF-044, RF-046 |
-| CU-42 | Autorizar operaciones | Roles autorizadores | RF-044.1 |
-| CU-43 | Iniciar sesión y gestionar contraseña | Todos los usuarios | RF-046.1, RF-046.2 |
-| CU-44 | Consultar auditoría | Auditor | RF-045 |
+| CU-32 | Consultar mayor y balance de prueba | Finanzas, Contabilidad, Auditor | RF-030, RF-031 |
+| CU-33 | Emitir estados financieros | Finanzas, Contabilidad, Dirección | RF-032, RF-043 |
+| CU-39 | Consultar dashboards | Todos los roles internos | RF-039 |
+| CU-40 | Generar reportes | Todos los roles internos | RF-038, RF-040, RF-042 |
+| CU-42 | Autorizar operaciones | Gerente de compras, Finanzas, Dirección | RF-044.1 |
+| CU-43 | Iniciar sesión | Todos los usuarios | RF-044, RF-046.1 |
+| CU-44 | Consultar auditoría | Auditor, Administrador | RF-045 |
+
+Los identificadores conservan su numeración original; los huecos corresponden a casos de uso fuera del alcance (sección 1.2).
 
 ### 11.3 Matriz de requisitos
 
@@ -1572,10 +1434,8 @@ Los diagramas de casos de uso, uno por módulo, están en `diagrams/plantuml/cas
 | RF-001.1 | Must | OE-01, OT-04 | Transversal | Sprint 1 | CU-01 | CA-001.1-1, CA-001.1-2 |
 | RF-001.2 | Must | OE-01, OT-04 | Transversal | Sprint 1 | CU-01 | CA-001.2-1, CA-001.2-2 |
 | RF-002 | Must | OE-01, OT-04 | Transversal | Sprint 1 | CU-02 | CA-002-1 a -3 |
-| RF-003 | Must | OE-01, OT-04 | Transversal | Sprint 1 | CU-03 | CA-003-1, CA-003-2 |
-| RF-004 | Must | OE-01, OT-04 | Transversal | Sprint 1 | CU-04 | CA-004-1, CA-004-2 |
-| RF-005 | Must | OE-01, OT-04 | Transversal | Sprint 1 | CU-05 | CA-005-1, CA-005-2 |
-| RF-006 | Should | OE-01, OT-04 | Transversal | Sprint 3 | CU-05 | CA-006-1, CA-006-2 |
+| RF-003 | Must | OE-01, OT-04 | Transversal | Sprint 1 | CU-03 | CA-003-1 |
+| RF-005 | Must | OE-01, OT-04 | Transversal | Sprint 1 | CU-05 | CA-005-1 |
 | RF-007 | Must | OE-01, OT-04 | Transversal | Sprint 1 | CU-01 | CA-007-1, CA-007-2 |
 
 #### 11.3.2 Compras
@@ -1588,9 +1448,7 @@ Los diagramas de casos de uso, uno por módulo, están en `diagrams/plantuml/cas
 | RF-009.1 | Should | OE-01, OE-02, OE-03 | P1 | Sprint 4 | CU-07 | CA-009.1-1 |
 | RF-010 | Must | OE-01, OE-02, OE-03 | P1 | Sprint 2 | CU-08 | CA-010-1 a -5 |
 | RF-011 | Should | OE-01, OE-02, OE-03 | P1 | Sprint 4 | CU-09 | CA-011-1 |
-| RF-012 | Should | OE-01, OE-02, OE-03 | P1 | Sprint 4 | CU-10 | CA-012-1 |
 | RF-013 | Must | OE-01, OE-02, OE-03 | P1 | Sprint 2 | CU-11 | CA-013-1, CA-013-2 |
-| RF-013.1 | Could | OE-01, OE-02, OE-03 | P1 | Semana final | CU-11 | CA-013.1-1, CA-013.1-2 |
 
 #### 11.3.3 Inventario
 
@@ -1611,19 +1469,11 @@ Los diagramas de casos de uso, uno por módulo, están en `diagrams/plantuml/cas
 |---|---|---|---|---|---|---|
 | RF-020 | Should | OE-01, OE-02 | P3 | Sprint 3 | CU-19 | CA-020-1, CA-020-2 |
 | RF-021 | Must | OE-01, OE-02 | P3 | Sprint 3 | CU-20 | CA-021-1 a -3 |
-| RF-021.1 | Must | OE-01, OE-02 | P3 | Sprint 3 | CU-20 | CA-021.1-1, CA-021.1-2 |
 | RF-022 | Must | OE-01, OE-02 | P3 | Sprint 3 | CU-20 | CA-022-1, CA-022-2 |
 | RF-023 | Must | OE-01, OE-02 | P3 | Sprint 3 | CU-21 | CA-023-1, CA-023-2 |
-| RF-024 | Must | OE-01, OE-02 | P3 | Sprint 3 | CU-20 | CA-024-1 a -3 |
-| RF-024.1 | Could | OE-01, OE-02 | P3 | Semana final | CU-24 | CA-024.1-1 |
-| RF-025 | Must | OE-01, OE-02 | P3 | Sprint 3 | CU-22 | CA-025-1 a -4 |
+| RF-024 | Must | OE-01, OE-02 | P3 | Sprint 3 | CU-20 | CA-024-1, CA-024-2 |
+| RF-025 | Must | OE-01, OE-02 | P3 | Sprint 3 | CU-22 | CA-025-1, CA-025-2 |
 | RF-025.1 | Must | OE-01, OE-03 | P3 | Sprint 3 | CU-23 | CA-025.1-1, CA-025.1-2 |
-| RF-026 | Should | OE-01, OE-02 | P3 | Sprint 3 | CU-25 | CA-026-1, CA-026-2 |
-| RF-027 | Should | OE-01, OE-02 | P3 | Sprint 3 | CU-26 | CA-027-1 |
-| RF-027.1 | Should | OE-01, OE-02 | P3 | Sprint 3 | CU-26 | CA-027.1-1 |
-| RF-027.2 | Should | OE-01, OE-02 | P3 | Sprint 3 | CU-27 | CA-027.2-1 |
-| RF-027.3 | Should | OE-01, OE-02 | P3 | Sprint 3 | CU-27 | CA-027.3-1, CA-027.3-2 |
-| RF-027.4 | Should | OE-01, OE-02 | P3 | Sprint 3 | CU-28 | CA-027.4-1 |
 
 #### 11.3.5 Contabilidad
 
@@ -1637,17 +1487,13 @@ Los diagramas de casos de uso, uno por módulo, están en `diagrams/plantuml/cas
 | RF-030 | Must | OE-01, OE-02, OE-03 | P4 | Sprint 4 | CU-32 | CA-030-1 |
 | RF-031 | Must | OE-01, OE-02, OE-03 | P4 | Sprint 4 | CU-32 | CA-031-1, CA-031-2 |
 | RF-032 | Must | OE-01, OE-02, OE-03 | P4 | Sprint 4 | CU-33 | CA-032-1 a -3 |
-| RF-033 | Should | OE-01, OE-02, OE-03 | P4 | Sprint 4 | CU-34 | CA-033-1, CA-033-2 |
 | RF-034 | Must | OE-03, OE-04 | P4 | Sprint 4 | CU-30 | CA-034-1, CA-034-2 |
-| RF-035 | Should | OE-01, OE-02, OE-03 | P4 | Sprint 4 | CU-35 | CA-035-1, CA-035-2 |
 
 #### 11.3.6 Nómina y RR. HH.
 
 | Requisito | Pri. | Objetivos | Proceso | Sprint | Caso de uso | Criterios de aceptación |
 |---|---|---|---|---|---|---|
-| RF-036 | Should | OE-01 | P5 | Sprint 4 | CU-36 | CA-036-1 a -6 |
-| RF-037 | Could | OE-01 | P5 | Sprint 4 | CU-37 | CA-037-1, CA-037-2 |
-| RF-038 | Could | OE-01 | P5 | Sprint 4 | CU-38 | CA-038-1 |
+| RF-038 | Could | OE-01 | — | Sprint 4 | CU-40 | CA-038-1 |
 
 #### 11.3.7 Reportería
 
@@ -1663,18 +1509,16 @@ Los diagramas de casos de uso, uno por módulo, están en `diagrams/plantuml/cas
 
 | Requisito | Pri. | Objetivos | Proceso | Sprint | Caso de uso | Criterios de aceptación |
 |---|---|---|---|---|---|---|
-| RF-044 | Must | OE-03 | Transversal | Sprint 1 | CU-41 | CA-044-1, CA-044-2 |
+| RF-044 | Must | OE-03 | Transversal | Sprint 1 | CU-43 | CA-044-1, CA-044-2 |
 | RF-044.1 | Must | OE-03 | Transversal | Sprint 1 | CU-42 | CA-044.1-1, CA-044.1-2 |
 | RF-045 | Must | OE-03 | Transversal | Sprint 1 | CU-44 | CA-045-1 a -4 |
-| RF-046 | Must | OE-03 | Transversal | Sprint 1 | CU-41 | CA-046-1 a -3 |
-| RF-046.1 | Must | OE-03 | Transversal | Sprint 1 | CU-43 | CA-046.1-1 a -5 |
-| RF-046.2 | Should | OE-03 | Transversal | Sprint 4 | CU-43 | CA-046.2-1, CA-046.2-2 |
+| RF-046.1 | Must | OE-03 | Transversal | Sprint 1 | CU-43 | CA-046.1-1 a -6 |
 
 ### 11.4 Trazabilidad de objetivos
 
 | Objetivo | Evidencia |
 |---|---|
-| OE-01 Integración operacional | Flujos A, B y C (3.7); eventos de integración (6.3); E2E-01 a E2E-04 |
+| OE-01 Integración operacional | Flujos A y B (3.6); eventos de integración (6.3); E2E-01 y E2E-02 |
 | OE-02 Automatización y reducción de errores | Tabla 5.1; RF-008, RF-022, RF-029 |
 | OE-03 Trazabilidad | RF-034, RF-045; E2E-05 |
 | OE-04 Inteligencia de negocio | RF-039 a RF-043; tablas 4.7.2 y 4.7.3 |
@@ -1873,7 +1717,7 @@ Participaron los cuatro integrantes del equipo: Víctor Eduardo Córdoba Bravo, 
 | N.º | Pregunta | Respuesta del entrevistado | Requisitos y decisiones relacionados |
 |---|---|---|---|
 | 1 | ¿Qué quiere ver de un vistazo? | Ventas, márgenes, cuentas por cobrar y por pagar, y rotación de inventario. | RF-039 |
-| 2 | ¿Qué es lo prioritario? | Que las compras y las ventas funcionen completas, de principio a fin. | Sección 3.7 |
+| 2 | ¿Qué es lo prioritario? | Que las compras y las ventas funcionen completas, de principio a fin. | Sección 3.6 |
 | 3 | ¿Qué se espera de la auditoría? | Que cualquier cambio sea trazable a quien lo hizo. | RF-045 |
 | 4 | ¿Cómo debe crecer el sistema? | Agregando módulos sin afectar lo que ya funciona. | RNF-009 |
 
@@ -1886,12 +1730,10 @@ Participaron los cuatro integrantes del equipo: Víctor Eduardo Córdoba Bravo, 
 
 | Decisión | Contenido | Acta |
 |---|---|---|
-| DA-02 | El portal de clientes es un canal externo con alcance mínimo | ENT-03 |
-| DA-09 | Facturación y reportes fiscales como documentos internos | ENT-04 |
+| DA-09 | Facturación como documento interno | ENT-04 |
 | DA-16 | Las requisiciones las revisa el gerente de compras | ENT-01 |
 | DA-18 | Recepciones parciales y autorización de diferencias de precio | ENT-01 |
 | DA-19 | La confirmación reserva y la remisión descuenta la existencia | ENT-03 |
 | DA-23 | Sin entregas parciales ni pedidos pendientes en ventas | ENT-03 |
 | DA-24 | Facturas inmutables y sin notas de crédito | ENT-04 |
-| DA-27 | Nómina quincenal simplificada | ENT-05 |
-| DA-28 | Segregación de funciones | ENT-01, ENT-03 y ENT-05 |
+| DA-28 | Segregación de funciones | ENT-01 y ENT-03 |

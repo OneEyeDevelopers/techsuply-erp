@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 1.1 | 2026-10-06 | Alejandro Serrano | Versión de entrega de la Fase 1 |
 | 1.2 | 2026-12-15 | Alejandro Serrano | Alineación con el esquema implementado en las migraciones Flyway V1 a V8: tipos, estados, columnas y restricciones reales; elementos no implementados marcados como pendientes |
-| 1.3 | 2026-12-16 | Alejandro Serrano | Se eliminan los elementos no implementados: el modelo describe solo el esquema de las migraciones y el uso que hace el backend |
+| 1.3 | 2026-12-15 | Alejandro Serrano | Se eliminan los elementos no implementados: el modelo describe solo el esquema de las migraciones y el uso que hace el backend |
 
 ---
 

@@ -12,6 +12,7 @@ actor "Finanzas" as FI
 actor "Dirección" as DI
 actor "Sistema\n(eventos y tareas programadas)" as SIS <<sistema>>
 actor "Auditor" as AU
+actor "Contabilidad" as CO
 
 rectangle "Contabilidad" {
   usecase "CU-29 Administrar plan de cuentas\ny periodos" as CU29
@@ -23,12 +24,15 @@ rectangle "Contabilidad" {
 
 FI -- CU29
 DI -- CU29
+CO -- CU29
 SIS -- CU30
 FI -- CU31
 FI -- CU32
 AU -- CU32
+CO -- CU32
 FI -- CU33
 DI -- CU33
+CO -- CU33
 
 
 note bottom of CU30

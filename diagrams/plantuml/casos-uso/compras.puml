@@ -9,9 +9,10 @@ skinparam usecase {
 }
 
 actor "Gerente de compras" as GC
-actor "Servidor de correo\n(SMTP)" as SMTP <<sistema externo>>
+actor "Servidor de correo\n(adaptador simulado)" as SMTP <<simulado>>
 actor "Almacenista" as AL
 actor "Finanzas" as FI
+actor "Sistema\n(eventos y tareas programadas)" as SIS <<sistema>>
 
 rectangle "Compras" {
   usecase "CU-06 Revisar requisiciones" as CU06
@@ -27,13 +28,19 @@ rectangle "Otros módulos (referencia)" #F2F2F2 {
 }
 
 GC -- CU06
+AL -- CU06
+SIS -- CU06
 GC -- CU07
 SMTP -- CU07
 AL -- CU08
+GC -- CU08
 AL -- CU09
 GC -- CU09
 FI -- CU11
+GC -- CU11
 
 CU08 ..> CU13 : <<include>>
 CU08 ..> CU30 : <<include>>
+CU09 ..> CU13 : <<include>>
+CU09 ..> CU30 : <<include>>
 @enduml

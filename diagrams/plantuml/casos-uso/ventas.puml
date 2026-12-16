@@ -30,8 +30,10 @@ EV -- CU19
 EV -- CU20
 AL -- CU21
 SIS -- CU21
-FI -- CU22
+EV -- CU21
+FI -- CU21
 EV -- CU22
+SIS -- CU22
 FI -- CU23
 
 CU20 ..> CU22 : <<include>>
