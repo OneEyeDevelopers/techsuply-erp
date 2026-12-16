@@ -26,8 +26,8 @@ package "Eventos (records de comun.eventos)" as EV {
   class FacturaEmitida
   class PagoRegistrado
   class PeriodoCerrado
-  class NominaAprobada <<pendiente>> #D9D9D9 ##[dashed]666666
-  class NominaPagada <<pendiente>> #D9D9D9 ##[dashed]666666
+  class NominaAprobada
+  class NominaPagada
 }
 
 package "Observadores síncronos (integracion.eventos, @EventListener)" as SYNC {
@@ -59,7 +59,7 @@ package "Observadores tras el commit (AFTER_COMMIT)" as ASYNC {
     + alertarStockBajo(e : StockBajoDetectado)
     + avisarRecepcion(e : RecepcionConfirmada)
   }
-  class ServicioNotificacionesAsync <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  class ServicioNotificacionesAsync {
     + procesar(e : EventoNotificacion)
   }
 }
@@ -85,10 +85,6 @@ note bottom of EscuchaInventario
   La reserva y los movimientos de existencias se hacen
   con llamadas síncronas a InventarioApi (AD-05).
 end note
-note bottom of ServicioNotificacionesAsync
-  Pendiente (fuera del alcance actual del prototipo):
-  notificaciones asíncronas por EventoNotificacion.
-end note
 
 legend bottom
   |= Evento |= Lo publica |= Lo observan |
@@ -102,10 +98,9 @@ legend bottom
   | FacturaEmitida | FacturaService | EscuchaContabilidad (asiento de venta) |
   | PagoRegistrado | PagoService | EscuchaContabilidad (asiento de cobro) |
   | PeriodoCerrado | PeriodoService (cerrar) | — |
-  |<#D9D9D9> NominaAprobada, NominaPagada | Nómina (pendiente) | EscuchaContabilidad (asiento de nómina) |
+  | NominaAprobada, NominaPagada | — | EscuchaContabilidad |
   |= Notación |= Significado | |
   | triángulo hueco y línea discontinua | Realización de la interfaz | |
   | flecha discontinua «use» | Dependencia de uso (los observadores reciben eventos del paquete) | |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo | |
 endlegend
 @enduml

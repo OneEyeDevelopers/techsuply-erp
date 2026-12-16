@@ -90,33 +90,23 @@ Cubre el plan de cuentas y los periodos, la contabilización de operaciones, los
 
 <div style="page-break-after: always;"></div>
 
-### 2.6 Casos de uso de Nómina y RR. HH. (submódulo)
-
-Cubre el cálculo y pago de nómina, el registro de asistencia y vacaciones, y la consulta de costos de personal (CU-36 a CU-38).
-
-<img src="../../diagrams/rendered/casos-uso/nomina-rrhh.svg" alt="Casos de uso de Nómina y RR. HH. (submódulo)">
-
-<p class="figura">Figura 6. Casos de uso de Nómina y RR. HH. (submódulo).</p>
-
-<div style="page-break-after: always;"></div>
-
-### 2.7 Casos de uso de Reportería
+### 2.6 Casos de uso de Reportería
 
 Cubre la consulta de dashboards por rol y la generación de reportes parametrizables exportables (CU-39 y CU-40). Ambos casos son comunes a los usuarios internos.
 
 <img src="../../diagrams/rendered/casos-uso/reporteria.svg" alt="Casos de uso de Reportería">
 
-<p class="figura">Figura 7. Casos de uso de Reportería.</p>
+<p class="figura">Figura 6. Casos de uso de Reportería.</p>
 
 <div style="page-break-after: always;"></div>
 
-### 2.8 Casos de uso de Seguridad
+### 2.7 Casos de uso de Seguridad
 
 Cubre la administración de usuarios y roles, la autorización de operaciones, el inicio de sesión con gestión de contraseña y la consulta de auditoría (CU-41 a CU-44).
 
 <img src="../../diagrams/rendered/casos-uso/seguridad.svg" alt="Casos de uso de Seguridad">
 
-<p class="figura">Figura 8. Casos de uso de Seguridad.</p>
+<p class="figura">Figura 7. Casos de uso de Seguridad.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -130,7 +120,7 @@ Presenta las clases principales de cada módulo y sus relaciones más importante
 
 <img src="../../diagrams/rendered/clases/general.svg" alt="Visión general de los agregados principales">
 
-<p class="figura">Figura 9. Visión general de los agregados principales.</p>
+<p class="figura">Figura 8. Visión general de los agregados principales.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -140,7 +130,7 @@ Muestra producto, línea de producto, proveedor y su histórico de precios, clie
 
 <img src="../../diagrams/rendered/clases/gestion-maestra.svg" alt="Clases de Gestión Maestra">
 
-<p class="figura">Figura 10. Clases de Gestión Maestra.</p>
+<p class="figura">Figura 9. Clases de Gestión Maestra.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -150,7 +140,7 @@ Muestra requisición, orden de compra, recepción con sus líneas y estados de c
 
 <img src="../../diagrams/rendered/clases/compras.svg" alt="Clases de Compras">
 
-<p class="figura">Figura 11. Clases de Compras.</p>
+<p class="figura">Figura 10. Clases de Compras.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -160,7 +150,7 @@ Muestra la existencia por producto y almacén, el movimiento inmutable con su or
 
 <img src="../../diagrams/rendered/clases/inventario.svg" alt="Clases de Inventario">
 
-<p class="figura">Figura 12. Clases de Inventario.</p>
+<p class="figura">Figura 11. Clases de Inventario.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -170,7 +160,7 @@ Muestra cotización, orden de venta con su canal, remisión, factura, pago, env�
 
 <img src="../../diagrams/rendered/clases/ventas.svg" alt="Clases de Ventas">
 
-<p class="figura">Figura 13. Clases de Ventas.</p>
+<p class="figura">Figura 12. Clases de Ventas.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -180,7 +170,7 @@ Muestra el plan de cuentas jerárquico, el periodo contable, el asiento con sus 
 
 <img src="../../diagrams/rendered/clases/contabilidad.svg" alt="Clases de Contabilidad">
 
-<p class="figura">Figura 14. Clases de Contabilidad.</p>
+<p class="figura">Figura 13. Clases de Contabilidad.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -190,7 +180,7 @@ Muestra el periodo y los recibos de nómina, la asistencia, las vacaciones y la 
 
 <img src="../../diagrams/rendered/clases/nomina.svg" alt="Clases de Nómina y RR. HH.">
 
-<p class="figura">Figura 15. Clases de Nómina y RR. HH..</p>
+<p class="figura">Figura 14. Clases de Nómina y RR. HH..</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -200,7 +190,7 @@ Muestra usuario, rol, permiso, tokens de sesión y recuperación, autorización,
 
 <img src="../../diagrams/rendered/clases/seguridad-nucleo.svg" alt="Clases de Seguridad y núcleo compartido">
 
-<p class="figura">Figura 16. Clases de Seguridad y núcleo compartido.</p>
+<p class="figura">Figura 15. Clases de Seguridad y núcleo compartido.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -210,7 +200,7 @@ Muestra las fábricas de documentos de venta y de asientos, y las estrategias de
 
 <img src="../../diagrams/rendered/clases/patrones-negocio.svg" alt="Patrones Factory y Strategy">
 
-<p class="figura">Figura 17. Patrones Factory y Strategy.</p>
+<p class="figura">Figura 16. Patrones Factory y Strategy.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -220,7 +210,7 @@ Muestra los eventos de dominio con sus escuchas, y los puertos con sus adaptador
 
 <img src="../../diagrams/rendered/clases/patrones-integracion.svg" alt="Patrones Observer y Adapter">
 
-<p class="figura">Figura 18. Patrones Observer y Adapter.</p>
+<p class="figura">Figura 17. Patrones Observer y Adapter.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -230,7 +220,7 @@ Ilustra con el módulo de Compras la separación entre controlador, servicio, re
 
 <img src="../../diagrams/rendered/clases/patrones-capas.svg" alt="Patrones MVC, DAO/Repository, Fachada y DTO">
 
-<p class="figura">Figura 19. Patrones MVC, DAO/Repository, Fachada y DTO.</p>
+<p class="figura">Figura 18. Patrones MVC, DAO/Repository, Fachada y DTO.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -250,7 +240,7 @@ Muestra la colaboración entre la capa de servicios, la lógica de negocio y los
 
 <img src="../../diagrams/rendered/secuencia/compras.svg" alt="Secuencia de Compras">
 
-<p class="figura">Figura 20. Secuencia de Compras.</p>
+<p class="figura">Figura 19. Secuencia de Compras.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -260,7 +250,7 @@ Muestra el recorrido de un pedido desde el portal: validación de disponibilidad
 
 <img src="../../diagrams/rendered/secuencia/ventas.svg" alt="Secuencia de Ventas (Flujo B)">
 
-<p class="figura">Figura 21. Secuencia de Ventas (Flujo B).</p>
+<p class="figura">Figura 20. Secuencia de Ventas (Flujo B).</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -270,7 +260,7 @@ Muestra la generación de asientos automáticos y manuales, las consultas contab
 
 <img src="../../diagrams/rendered/secuencia/contabilidad.svg" alt="Secuencia de Contabilidad y nómina">
 
-<p class="figura">Figura 22. Secuencia de Contabilidad y nómina.</p>
+<p class="figura">Figura 21. Secuencia de Contabilidad y nómina.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -280,7 +270,7 @@ Muestra el inicio de sesión, la validación del token en cada petición, la ren
 
 <img src="../../diagrams/rendered/secuencia/autenticacion.svg" alt="Secuencia de autenticación y autorización">
 
-<p class="figura">Figura 23. Secuencia de autenticación y autorización.</p>
+<p class="figura">Figura 22. Secuencia de autenticación y autorización.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -290,7 +280,7 @@ Muestra el flujo de trabajo de la orden de compra y su recepción entre el usuar
 
 <img src="../../diagrams/rendered/actividad/compras.svg" alt="Actividad de Compras">
 
-<p class="figura">Figura 24. Actividad de Compras.</p>
+<p class="figura">Figura 23. Actividad de Compras.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -300,7 +290,7 @@ Muestra el flujo del pedido al cobro entre cliente o ejecutivo, sistema, almacen
 
 <img src="../../diagrams/rendered/actividad/ventas.svg" alt="Actividad de Ventas (Flujo B)">
 
-<p class="figura">Figura 25. Actividad de Ventas (Flujo B).</p>
+<p class="figura">Figura 24. Actividad de Ventas (Flujo B).</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -310,7 +300,7 @@ Muestra cómo un evento operativo produce un asiento: elección de regla, valida
 
 <img src="../../diagrams/rendered/actividad/contabilidad-automatica.svg" alt="Actividad del asiento contable automático">
 
-<p class="figura">Figura 26. Actividad del asiento contable automático.</p>
+<p class="figura">Figura 25. Actividad del asiento contable automático.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -320,17 +310,9 @@ Muestra la consulta y revisión de saldos, la emisión de estados e informes, el
 
 <img src="../../diagrams/rendered/actividad/contabilidad-periodo.svg" alt="Actividad del ciclo del periodo contable">
 
-<p class="figura">Figura 27. Actividad del ciclo del periodo contable.</p>
+<p class="figura">Figura 26. Actividad del ciclo del periodo contable.</p>
 
 <div style="page-break-after: always;"></div>
-
-### 4.9 Actividad de Nómina y RR. HH.
-
-Muestra el flujo desde el registro de asistencias hasta los asientos de aprobación y pago de la nómina entre RR. HH., sistema y finanzas.
-
-<img src="../../diagrams/rendered/actividad/contabilidad-nomina.svg" alt="Actividad de Nómina y RR. HH.">
-
-<p class="figura">Figura 28. Actividad de Nómina y RR. HH..</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -344,7 +326,7 @@ Muestra los módulos de negocio, los componentes reutilizables, el núcleo compa
 
 <img src="../../diagrams/rendered/arquitectura/componentes.svg" alt="Componentes del monolito modular">
 
-<p class="figura">Figura 29. Componentes del monolito modular.</p>
+<p class="figura">Figura 27. Componentes del monolito modular.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -354,7 +336,7 @@ Muestra las cinco capas (presentación, servicios REST, lógica de negocio, acce
 
 <img src="../../diagrams/rendered/arquitectura/capas.svg" alt="Arquitectura de cinco capas">
 
-<p class="figura">Figura 30. Arquitectura de cinco capas.</p>
+<p class="figura">Figura 28. Arquitectura de cinco capas.</p>
 
 <div style="page-break-after: always;"></div>
 
@@ -368,6 +350,6 @@ Muestra los nodos de ejecución, sus conexiones y los adaptadores simulados.
 
 <img src="../../diagrams/rendered/arquitectura/despliegue.svg" alt="Despliegue">
 
-<p class="figura">Figura 31. Despliegue.</p>
+<p class="figura">Figura 29. Despliegue.</p>
 
 <div style="page-break-after: always;"></div>

@@ -4,15 +4,10 @@ skinparam shadowing false
 skinparam componentStyle rectangle
 skinparam packageStyle folder
 skinparam defaultTextAlignment center
-skinparam component {
-  BackgroundColor<<pendiente>> #D9D9D9
-  BorderStyle<<pendiente>> dashed
-}
 
 package "1. Presentación" <<layer>> as L1 {
   component "Aplicación web Angular\n(frontend/, ng serve con proxy /api)" as WEB
   component "Swagger UI\n(springdoc, /swagger-ui.html)" as SWG
-  component "Portal de clientes" as POR <<pendiente>>
 }
 
 package "2. Servicios REST (paquetes rest)" <<layer>> as L2 {
@@ -27,7 +22,7 @@ package "3. Lógica de negocio (paquetes negocio)" <<layer>> as L3 {
   component "Eventos de dominio\n(PublicadorEventos y escuchas\nde integracion/eventos)" as EVT
   component "Componentes reutilizables\n(Autenticación, Búsqueda avanzada,\nGenerador de reportes, Auditoría,\nNotificaciones, Validación, CRUD)" as CMP
   component "Puertos y adaptadores\n(notificaciones, PDF y\npuertos de Seguridad)" as ADP
-  component "Fábricas, estrategias\ny TransportistaGateway" as REG <<pendiente>>
+  component "Fábricas, estrategias\ny TransportistaGateway" as REG
 }
 
 package "4. Acceso a datos (paquetes datos)" <<layer>> as L4 {
@@ -59,6 +54,5 @@ legend right
   |= Notación UML |= Significado |
   | paquete «layer» | Capa de la arquitectura |
   | flecha discontinua «use» | Dependencia de uso entre capas |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

@@ -9,11 +9,9 @@ skinparam usecase {
 }
 
 actor "Ejecutivo de ventas" as EV
-actor "Cliente (portal)" as CL
 actor "Almacenista" as AL
 actor "Sistema\n(eventos y tareas programadas)" as SIS <<sistema>>
 actor "Finanzas" as FI
-actor "Transportista\n(adaptador simulado)" as TR <<simulado>>
 
 rectangle "Ventas" {
   usecase "CU-19 Gestionar cotizaciones" as CU19
@@ -21,13 +19,6 @@ rectangle "Ventas" {
   usecase "CU-21 Emitir remisión y factura" as CU21
   usecase "CU-22 Controlar el crédito de\nclientes" as CU22
   usecase "CU-23 Registrar pagos de clientes" as CU23
-  usecase "CU-24 Calcular comisiones" as CU24
-  usecase "CU-25 Dar seguimiento a pedidos y\nenvíos" as CU25
-  rectangle "Portal de clientes (canal externo sobre Ventas)" {
-    usecase "CU-26 Acceder al portal de\nclientes" as CU26
-    usecase "CU-27 Consultar catálogo y crear\npedido en el portal" as CU27
-    usecase "CU-28 Consultar pedidos, facturas\ny saldo en el portal" as CU28
-  }
 }
 
 rectangle "Otros módulos (referencia)" #F2F2F2 {
@@ -37,29 +28,14 @@ rectangle "Otros módulos (referencia)" #F2F2F2 {
 
 EV -- CU19
 EV -- CU20
-CL -- CU20
 AL -- CU21
 SIS -- CU21
 FI -- CU22
 EV -- CU22
 FI -- CU23
-FI -- CU24
-EV -- CU25
-CL -- CU25
-TR -- CU25
-CL -- CU26
-EV -- CU26
-CL -- CU27
-CL -- CU28
 
 CU20 ..> CU22 : <<include>>
-CU27 ..> CU20 : <<include>>
 CU21 ..> CU13 : <<include>>
 CU21 ..> CU30 : <<include>>
 CU23 ..> CU30 : <<include>>
-
-note bottom of CU26
-  El portal es un canal externo: no es un módulo.
-  Usa la API de Ventas bajo /api/v1/portal.
-end note
 @enduml

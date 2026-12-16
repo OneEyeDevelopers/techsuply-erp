@@ -84,10 +84,4 @@ PORT -> DB : marcar el token como revocado
 AC --> UI : 200 OK
 note right of UI : el cliente descarta el token de acceso
 
-group #D9D9D9 Pendiente (fuera del alcance actual del prototipo)
-  note over U, DB #D9D9D9
-    · Recuperación y cambio de contraseña por correo (TokenRecuperacion), con política de contraseñas.
-    · Token de renovación en cookie HttpOnly.
-  end note
-end
 @enduml

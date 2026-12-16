@@ -96,13 +96,4 @@ else
   CR --> DI : rechazo por validación
 end
 
-group #D9D9D9 Pendiente (fuera del alcance actual del prototipo)
-  note over FI, DB #D9D9D9
-    · Reapertura en dos pasos: Finanzas la solicita y otro usuario de Dirección la autoriza
-      (POST /api/v1/autorizaciones/{id}/resolucion, RN-S11).
-    · Nómina a contabilidad (RF-036): cálculo por RR. HH., aprobación por un usuario distinto (RN-H09)
-      y pago; los eventos NominaAprobada y NominaPagada generan los asientos de sueldos.
-    · Generación de partidas con FabricaAsientos y ReglaContable.
-  end note
-end
 @enduml

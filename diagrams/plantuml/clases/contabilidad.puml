@@ -44,7 +44,7 @@ class PartidaAsiento {
   - debe : BigDecimal
   - haber : BigDecimal
 }
-class Presupuesto <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class Presupuesto {
   - anio : Integer
   - mes : Integer
   - monto : BigDecimal
@@ -59,7 +59,7 @@ class AjusteInventario <<Inventario>>
 class Remision <<Ventas>>
 class Factura <<Ventas>>
 class Pago <<Ventas>>
-class PeriodoNomina <<Nómina y RR. HH.>> <<pendiente>> #D9D9D9 ##[dashed]666666
+class PeriodoNomina <<Nómina y RR. HH.>>
 enum TipoCuenta {
   ACTIVO
   PASIVO
@@ -112,21 +112,14 @@ note bottom of Asiento
   Inmutable. Suma de debe = suma de haber (RN-F01), validado
   por la aplicación. El documento origen se guarda como
   origenTipo, origenId y origenNumero, sin clave foránea.
-  Pendiente (fuera del alcance actual del prototipo): los
-  asientos PAGO_PROVEEDOR, NOMINA_APROBADA y NOMINA_PAGADA.
 end note
 note bottom of PeriodoContable
   La reapertura exige motivo y queda en la bitácora
   de auditoría (REAPERTURA_PERIODO).
 end note
-note bottom of Presupuesto
-  Pendiente (fuera del alcance actual del prototipo): la captura
-  del presupuesto y el control presupuestario (RF-033).
-end note
 legend right
   |= Notación |= Significado |
   | línea continua | Asociación JPA entre entidades |
   | línea discontinua, «documento origen» | Referencia por tipo e identificador, sin asociación JPA |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

@@ -278,7 +278,6 @@ Diagramas: `diagrams/plantuml/casos-uso/`, uno por módulo para mantenerlos legi
 | `casos-uso/inventario.puml` | Inventario | CU-12 a CU-18 |
 | `casos-uso/ventas.puml` | Ventas y portal de clientes | CU-19 a CU-28 |
 | `casos-uso/contabilidad.puml` | Contabilidad | CU-29 a CU-35 |
-| `casos-uso/nomina-rrhh.puml` | Nómina y RR. HH. (submódulo) | CU-36 a CU-38 |
 | `casos-uso/reporteria.puml` | Reportería | CU-39 y CU-40 |
 | `casos-uso/seguridad.puml` | Seguridad | CU-41 a CU-44 |
 
@@ -530,7 +529,7 @@ Diagramas: `diagrams/plantuml/secuencia/ventas.puml` y `diagrams/plantuml/activi
 
 ### 6.3 Contabilidad y Flujo C: nómina a contabilidad
 
-Diagramas: `diagrams/plantuml/secuencia/contabilidad.puml` y los tres diagramas de actividad `diagrams/plantuml/actividad/contabilidad-automatica.puml` (asiento automático), `contabilidad-periodo.puml` (ciclo del periodo) y `contabilidad-nomina.puml` (nómina). Cubren RF-028 a RF-036 [SRS 3.5, 3.6, 3.7]. El Flujo C de nómina se integra aquí porque Nómina y RR. HH. es un submódulo de Contabilidad.
+Diagramas: `diagrams/plantuml/secuencia/contabilidad.puml` y los diagramas de actividad `diagrams/plantuml/actividad/contabilidad-automatica.puml` (asiento automático) y `contabilidad-periodo.puml` (ciclo del periodo). Cubren RF-028 a RF-036 [SRS 3.5, 3.6, 3.7]. El Flujo C de nómina se integra aquí porque Nómina y RR. HH. es un submódulo de Contabilidad.
 
 | Fase de la secuencia | Qué ocurre | Decisión arquitectónica |
 |---|---|---|
@@ -1028,10 +1027,6 @@ El flujo se muestra en las fases 1 y 5 de `secuencia/ventas.puml`.
 
 **Nómina y RR. HH. es un submódulo, no un octavo módulo.** Se agrupa lógicamente bajo Contabilidad y se implementa como paquete propio (`contabilidad/nomina`) con sus cinco capas [SRS DA-01, AD-22]. Esto mantiene los siete módulos del SRS sin acoplar el código de nómina al núcleo contable.
 
-![Figura 10. Casos de uso de Nómina y RR. HH. (submódulo)](../../diagrams/rendered/casos-uso/nomina-rrhh.png)
-
-*Figura 10. Casos de uso de Nómina y RR. HH. (submódulo) (`diagrams/plantuml/casos-uso/nomina-rrhh.puml`).*
-
 ### 13.2 Relaciones
 
 | Con | Relación | Mecanismo |
@@ -1154,7 +1149,6 @@ Todos los archivos están en `diagrams/plantuml/`. Cada archivo contiene un diag
 | `casos-uso/inventario.puml` | Casos de uso | CU-12 a CU-18 | 4 |
 | `casos-uso/ventas.puml` | Casos de uso | CU-19 a CU-28, con el portal de clientes como canal externo | 4, 12 |
 | `casos-uso/contabilidad.puml` | Casos de uso | CU-29 a CU-35 | 4 |
-| `casos-uso/nomina-rrhh.puml` | Casos de uso | CU-36 a CU-38, submódulo | 4, 13 |
 | `casos-uso/reporteria.puml` | Casos de uso | CU-39 y CU-40 | 4 |
 | `casos-uso/seguridad.puml` | Casos de uso | CU-41 a CU-44 | 4 |
 | `clases/general.puml` | Lógica | Visión general de los agregados principales | 5.8 |
@@ -1176,7 +1170,6 @@ Todos los archivos están en `diagrams/plantuml/`. Cada archivo contiene un diag
 | `actividad/ventas.puml` | Procesos | Flujo de trabajo de Ventas con responsables | 6.2 |
 | `actividad/contabilidad-automatica.puml` | Procesos | Asiento contable automático | 6.3 |
 | `actividad/contabilidad-periodo.puml` | Procesos | Ciclo del periodo contable | 6.3 |
-| `actividad/contabilidad-nomina.puml` | Procesos | De la asistencia al asiento de nómina | 6.3 |
 | `arquitectura/componentes.puml` | Implementación | Módulos, componentes reutilizables, núcleo compartido, adaptadores y dependencias | 5, 7 |
 | `arquitectura/capas.puml` | Implementación (estructura) | Las cinco capas con sus elementos; es obligatoria por SRS RT-005 | 3.3 |
 | `arquitectura/despliegue.puml` | Despliegue | Contenedores, conexiones y elementos simulados | 8 |

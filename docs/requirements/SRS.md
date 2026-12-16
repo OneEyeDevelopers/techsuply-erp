@@ -904,10 +904,6 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 
 ### 4.6 Submódulo Nómina y RR. HH.
 
-![Figura 6. Casos de uso de Nómina y RR. HH. (submódulo)](../../diagrams/rendered/casos-uso/nomina-rrhh.png)
-
-*Figura 6. Casos de uso de Nómina y RR. HH. (submódulo) (`diagrams/plantuml/casos-uso/nomina-rrhh.puml`).*
-
 #### 4.6.1 Requisitos
 
 | ID | Requisito | Pri. | Origen | Dependencias | Componentes |
@@ -948,9 +944,9 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 
 ### 4.7 Módulo de Reportería
 
-![Figura 7. Casos de uso de Reportería](../../diagrams/rendered/casos-uso/reporteria.png)
+![Figura 6. Casos de uso de Reportería](../../diagrams/rendered/casos-uso/reporteria.png)
 
-*Figura 7. Casos de uso de Reportería (`diagrams/plantuml/casos-uso/reporteria.puml`).*
+*Figura 6. Casos de uso de Reportería (`diagrams/plantuml/casos-uso/reporteria.puml`).*
 
 #### 4.7.1 Requisitos
 
@@ -1027,9 +1023,9 @@ El enunciado define la tabla `asientos_contables` con una cuenta, un debe y un h
 
 ### 4.8 Módulo de Seguridad
 
-![Figura 8. Casos de uso de Seguridad](../../diagrams/rendered/casos-uso/seguridad.png)
+![Figura 7. Casos de uso de Seguridad](../../diagrams/rendered/casos-uso/seguridad.png)
 
-*Figura 8. Casos de uso de Seguridad (`diagrams/plantuml/casos-uso/seguridad.puml`).*
+*Figura 7. Casos de uso de Seguridad (`diagrams/plantuml/casos-uso/seguridad.puml`).*
 
 #### 4.8.1 Roles y matriz de permisos
 

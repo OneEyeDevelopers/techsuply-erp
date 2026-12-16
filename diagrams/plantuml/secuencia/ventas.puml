@@ -118,15 +118,4 @@ else monto inválido o mayor al saldo
   VR --> FI : rechazo por validación
 end
 
-group #D9D9D9 Pendiente (fuera del alcance actual del prototipo): pedido desde el portal, autorizaciones, cancelación y envío
-  note over VE, DB #D9D9D9
-    · Pedido del cliente desde el portal (POST /api/v1/portal/pedidos, rol CLIENTE),
-      consulta de sus pedidos y facturas (RF-027.3, RF-027.4, RN-V13).
-    · Autorización de descuentos por encima del límite del rol (PoliticaDescuento)
-      y del exceso de crédito por Finanzas; bloqueo por facturas vencidas (RN-V07).
-    · Cancelación de la orden de venta con liberación de la reserva.
-    · Alta y seguimiento del envío con TransportistaGateway (simulado) y aviso al cliente (RF-026).
-    · Vencimiento automático de cotizaciones al pasar su fecha de vigencia.
-  end note
-end
 @enduml

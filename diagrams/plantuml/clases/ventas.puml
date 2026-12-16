@@ -84,18 +84,18 @@ class Pago {
   - referencia : String
   - registradoPorUsuarioId : Long
 }
-class Envio <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class Envio {
   - estado : EstadoEnvio
   - referenciaTransportista : String
   - fechaCreacion : Instant
   --
   + avanzarEstado(nuevo : EstadoEnvio)
 }
-class HistorialEstadoEnvio <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class HistorialEstadoEnvio {
   - estado : EstadoEnvio
   - fecha : Instant
 }
-class ComisionVendedor <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class ComisionVendedor {
   - porcentaje : BigDecimal
   - vigenteDesde : LocalDate
   - vigenteHasta : LocalDate
@@ -180,17 +180,10 @@ end note
 note bottom of OrdenVenta
   Se crea al convertir una cotización vigente; el canal llega en la
   petición (INTERNO por omisión).
-  Pendiente (fuera del alcance actual del prototipo): la cancelación
-  y el portal de clientes, que crearía las órdenes con canal PORTAL.
-end note
-note bottom of Envio
-  Pendiente (fuera del alcance actual del prototipo): envíos,
-  su historial y las comisiones (RF-024.1, RF-026).
 end note
 legend right
   |= Notación |= Significado |
   | línea continua | Asociación JPA entre entidades |
   | línea discontinua, «ref. por id» | Referencia por identificador, sin asociación JPA |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

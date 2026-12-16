@@ -5,7 +5,7 @@ skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 left to right direction
-class PeriodoNomina <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class PeriodoNomina {
   - fechaInicio : LocalDate
   - fechaFin : LocalDate
   - estado : EstadoNomina
@@ -17,7 +17,7 @@ class PeriodoNomina <<pendiente>> #D9D9D9 ##[dashed]666666 {
   + aprobar(usuario : Usuario)
   + registrarPago()
 }
-class ReciboNomina <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class ReciboNomina {
   - diasPeriodo : Integer
   - faltas : Integer
   - salarioDiario : BigDecimal
@@ -27,11 +27,11 @@ class ReciboNomina <<pendiente>> #D9D9D9 ##[dashed]666666 {
   --
   + neto() : BigDecimal
 }
-class Asistencia <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class Asistencia {
   - fecha : LocalDate
   - tipo : TipoAsistencia
 }
-class Vacaciones <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class Vacaciones {
   - fechaInicio : LocalDate
   - fechaFin : LocalDate
   - dias : Integer
@@ -40,7 +40,7 @@ class Vacaciones <<pendiente>> #D9D9D9 ##[dashed]666666 {
   --
   + aprobar()
 }
-class DiasVacacionesAntiguedad <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class DiasVacacionesAntiguedad {
   - aniosAntiguedad : Integer
   - dias : Integer
 }
@@ -80,14 +80,8 @@ note bottom of ReciboNomina
   neto = percepcionesBrutas - descuentoFaltas - retencion (RN-H04).
   Quien calcula la nómina no la aprueba (RN-H09).
 end note
-note bottom of PeriodoNomina
-  Pendiente (fuera del alcance actual del prototipo): el cálculo,
-  la aprobación y el pago de la nómina, la asistencia y las
-  vacaciones (RF-036, RF-037), con sus asientos contables.
-end note
 legend right
   |= Notación |= Significado |
   | línea continua | Asociación JPA entre entidades |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

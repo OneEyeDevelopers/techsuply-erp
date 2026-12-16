@@ -9,32 +9,26 @@ skinparam ActivityBackgroundColor #FFFFFF
 |Sistema|
 |Ventas|
 start
-if (¿Canal del pedido?) then (interno)
-  :Capturar la cotización
-  (cliente, vigencia y líneas);
+:Capturar la cotización
+(cliente, vigencia y líneas);
+|Sistema|
+:Cotización COT-n en BORRADOR
+con precio de lista e IVA;
+|Ventas|
+:Hacer vigente la cotización;
+if (¿El cliente la acepta antes del vencimiento?) then (no)
   |Sistema|
-  :Cotización COT-n en BORRADOR
-  con precio de lista e IVA;
-  |Ventas|
-  :Hacer vigente la cotización;
-  if (¿El cliente la acepta antes del vencimiento?) then (no)
-    |Sistema|
-    :Cotización CANCELADA o VENCIDA;
-    stop
-  else (sí)
-  endif
-  |Ventas|
-  :Convertir en orden de venta
-  (almacén de despacho);
-  |Sistema|
-  :Cotización ACEPTADA;
-  :Orden OV-n en BORRADOR
-  con los precios cotizados;
-else (portal de clientes)
-  :Pedido del cliente desde el portal
-  con disponibilidad y crédito en línea; <<#D9D9D9>>
+  :Cotización CANCELADA o VENCIDA;
   stop
+else (sí)
 endif
+|Ventas|
+:Convertir en orden de venta
+(almacén de despacho);
+|Sistema|
+:Cotización ACEPTADA;
+:Orden OV-n en BORRADOR
+con los precios cotizados;
 
 |Ventas|
 :Confirmar la orden;
@@ -43,12 +37,6 @@ endif
 (límite − órdenes comprometidas − saldo facturado);
 if (¿Cliente activo y crédito suficiente?) then (no)
   :Rechazar la confirmación;
-  note right #D9D9D9
-    Pendiente (fuera del alcance actual del prototipo):
-    autorización del exceso de crédito por Finanzas,
-    de descuentos por encima del límite del rol
-    y bloqueo por facturas vencidas.
-  end note
   stop
 else (sí)
 endif
@@ -60,11 +48,6 @@ if (¿Hay disponibilidad en todas las líneas?) then (no)
 else (sí)
 endif
 :Orden CONFIRMADA;
-if (¿Se cancela antes de remitir?) then (sí)
-  :Cancelar la orden y liberar la reserva; <<#D9D9D9>>
-  stop
-else (no)
-endif
 
 |Almacén|
 :Remitir la orden;
@@ -82,8 +65,6 @@ note right
   Finanzas también puede emitir la factura
   a mano desde la remisión.
 end note
-:Alta y seguimiento del envío
-con el transportista (simulado); <<#D9D9D9>>
 
 repeat
   |Finanzas|
@@ -102,6 +83,5 @@ legend right
   |= Notación |= Significado |
   | rectángulo redondeado | Acción |
   | rombo | Decisión o fusión |
-  |<#D9D9D9> acción gris | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

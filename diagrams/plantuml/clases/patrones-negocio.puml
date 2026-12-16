@@ -6,55 +6,55 @@ skinparam classAttributeIconSize 0
 left to right direction
 
 package "Factory" {
-  class FabricaDocumentosVenta <<Factory>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  class FabricaDocumentosVenta <<Factory>> {
     + crearRemision(orden : OrdenVenta, almacen : Almacen, usuarioId : Long) : Remision
     + crearFactura(remision : Remision) : Factura
   }
-  class FabricaAsientos <<Factory>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  class FabricaAsientos <<Factory>> {
     + crear(evento : EventoContable) : Asiento
   }
 }
 
 package "Strategy: ventas" {
-  interface PoliticaDescuento <<Strategy>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  interface PoliticaDescuento <<Strategy>> {
     + calcular(linea : DetalleOV, usuario : Usuario) : BigDecimal
     + requiereAutorizacion(linea : DetalleOV) : Boolean
   }
-  class PoliticaDescuentoPorRol <<pendiente>> #D9D9D9 ##[dashed]666666
-  interface CalculadoraImpuestos <<Strategy>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  class PoliticaDescuentoPorRol
+  interface CalculadoraImpuestos <<Strategy>> {
     + calcular(base : BigDecimal, tasa : BigDecimal) : BigDecimal
   }
-  class CalculadoraIva <<pendiente>> #D9D9D9 ##[dashed]666666
-  interface CalculadoraComision <<Strategy>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  class CalculadoraIva
+  interface CalculadoraComision <<Strategy>> {
     + calcular(vendedor : Empleado, ventasNetasCobradas : BigDecimal) : BigDecimal
   }
-  class ComisionPorPorcentaje <<pendiente>> #D9D9D9 ##[dashed]666666
+  class ComisionPorPorcentaje
   PoliticaDescuento <|.. PoliticaDescuentoPorRol
   CalculadoraImpuestos <|.. CalculadoraIva
   CalculadoraComision <|.. ComisionPorPorcentaje
 }
 
 package "Strategy: contabilidad y nómina" {
-  interface ReglaContable <<Strategy>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  interface ReglaContable <<Strategy>> {
     + soporta(evento : EventoContable) : Boolean
     + generarPartidas(evento : EventoContable) : List<PartidaContableEvento>
   }
-  abstract class ReglaContableBase <<pendiente>> #D9D9D9 ##[dashed]666666
-  class ReglaRecepcionCompra <<pendiente>> #D9D9D9 ##[dashed]666666
-  class ReglaFacturaVenta <<pendiente>> #D9D9D9 ##[dashed]666666
-  class ReglaCostoVenta <<pendiente>> #D9D9D9 ##[dashed]666666
-  class ReglaCobroCliente <<pendiente>> #D9D9D9 ##[dashed]666666
-  class ReglaNomina <<pendiente>> #D9D9D9 ##[dashed]666666
+  abstract class ReglaContableBase
+  class ReglaRecepcionCompra
+  class ReglaFacturaVenta
+  class ReglaCostoVenta
+  class ReglaCobroCliente
+  class ReglaNomina
   ReglaContable <|.. ReglaContableBase
   ReglaContableBase <|-- ReglaRecepcionCompra
   ReglaContableBase <|-- ReglaFacturaVenta
   ReglaContableBase <|-- ReglaCostoVenta
   ReglaContableBase <|-- ReglaCobroCliente
   ReglaContableBase <|-- ReglaNomina
-  interface CalculoNomina <<Strategy>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  interface CalculoNomina <<Strategy>> {
     + calcular(empleado : Empleado, periodo : PeriodoNomina) : ReciboNomina
   }
-  class CalculoNominaQuincenal <<pendiente>> #D9D9D9 ##[dashed]666666
+  class CalculoNominaQuincenal
   CalculoNomina <|.. CalculoNominaQuincenal
 }
 
@@ -68,10 +68,10 @@ package "Strategy: reportes" {
   ExportadorReporte <|.. ExportadorCsv
 }
 
-class ServicioOrdenesVenta <<servicio>> <<pendiente>> #D9D9D9 ##[dashed]666666
-class ServicioContabilizacion <<servicio>> <<pendiente>> #D9D9D9 ##[dashed]666666
-class ServicioNomina <<servicio>> <<pendiente>> #D9D9D9 ##[dashed]666666
-class ServicioReportes <<servicio>> <<pendiente>> #D9D9D9 ##[dashed]666666
+class ServicioOrdenesVenta <<servicio>>
+class ServicioContabilizacion <<servicio>>
+class ServicioNomina <<servicio>>
+class ServicioReportes <<servicio>>
 class ReportesExportablesService <<@Service>>
 class RemisionService <<@Service>>
 class FacturaService <<@Service>>
@@ -96,14 +96,6 @@ FacturaService --> GeneradorSecuenciasService : folio FAC
 AsientoService --> GeneradorSecuenciasService : folio AST
 GeneradorSecuenciasService ..> Secuencia : <<use>>\nbloqueo pesimista
 
-note bottom of FabricaAsientos
-  Pendiente (fuera del alcance actual del prototipo):
-  las fábricas y estrategias de ventas, contabilidad y nómina.
-  En el alcance actual, RemisionService y FacturaService
-  crean los documentos, EscuchaContabilidad arma las partidas
-  y AsientoService numera el asiento como AST-000001
-  con GeneradorSecuenciasService.
-end note
 note bottom of ExportadorPdf
   Implementado: ReportesExportablesService exporta los
   reportes a PDF (con GeneradorPdf) y a CSV.
@@ -114,6 +106,5 @@ legend right
   | flecha discontinua «use» | Dependencia de uso |
   | triángulo hueco y línea discontinua | Realización de la interfaz |
   | triángulo hueco y línea continua | Generalización (herencia) |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

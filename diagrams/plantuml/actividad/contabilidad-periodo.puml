@@ -23,9 +23,6 @@ repeat while (¿Quedan diferencias?) is (sí) not (no)
 :Generar el Estado de Resultados,
 el Balance General y el Flujo de Caja
 (consulta o exportación PDF/CSV en Reportería);
-:Revisar el presupuesto contra lo real
-y lo comprometido; <<#D9D9D9>>
-:Emitir los reportes internos de IVA y retenciones; <<#D9D9D9>>
 if (¿Se cierra el periodo?) then (no)
   stop
 else (sí)
@@ -46,7 +43,6 @@ y publicar PeriodoCerrado;
 if (¿Hace falta corregir el periodo cerrado?) then (no)
   stop
 else (sí)
-  :Solicitar la reapertura con motivo; <<#D9D9D9>>
 endif
 
 |Dirección|
@@ -67,8 +63,4 @@ y el usuario en la bitácora;
 :Cerrar el periodo de nuevo;
 stop
 
-legend right
-  |= Notación |= Significado |
-  |<#D9D9D9> acción gris | Pendiente: documentado, fuera del alcance actual del prototipo |
-endlegend
 @enduml

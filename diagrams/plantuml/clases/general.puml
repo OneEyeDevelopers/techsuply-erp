@@ -30,7 +30,7 @@ package "Ventas" {
   class Remision
   class Factura
   class Pago
-  class Envio <<pendiente>> #D9D9D9 ##[dashed]666666
+  class Envio
 }
 package "Contabilidad" {
   class CuentaContable
@@ -38,14 +38,14 @@ package "Contabilidad" {
   class Asiento
   class PartidaAsiento
   package "Nómina y RR. HH. (submódulo)" {
-    class PeriodoNomina <<pendiente>> #D9D9D9 ##[dashed]666666
-    class ReciboNomina <<pendiente>> #D9D9D9 ##[dashed]666666
+    class PeriodoNomina
+    class ReciboNomina
   }
 }
 package "Seguridad" {
   class Usuario
   class Rol
-  class Autorizacion <<pendiente>> #D9D9D9 ##[dashed]666666
+  class Autorizacion
   class RegistroAuditoria
 }
 
@@ -87,6 +87,5 @@ legend right
   |= Notación |= Significado |
   | línea continua | Asociación JPA entre entidades |
   | línea discontinua | Referencia por identificador o documento origen, sin asociación JPA |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

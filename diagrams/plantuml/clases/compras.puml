@@ -87,7 +87,7 @@ class CuentaPorPagar {
   + saldo() : BigDecimal
   + estado() : EstadoCuentaPorPagar
 }
-class PagoProveedor <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class PagoProveedor {
   - monto : BigDecimal
   - fecha : LocalDate
   - medio : MedioPago
@@ -164,27 +164,18 @@ CuentaPorPagar --> EstadoCuentaPorPagar
 note bottom of OrdenCompra
   Ciclo: BORRADOR → EMITIDA → PARCIALMENTE_RECIBIDA → RECIBIDA;
   CANCELADA antes de recibirse por completo.
-  Pendiente (fuera del alcance actual del prototipo):
-  los estados ENVIADA y PARCIAL.
 end note
 note bottom of Recepcion
   EN_REVISION si el precio recibido difiere del de la orden:
   otro usuario la autoriza (RN-C07, RN-S11).
-  Pendiente (fuera del alcance actual del prototipo):
-  los estados RECIBIDA y RECHAZADA.
 end note
 note bottom of CuentaPorPagar
   El estado se guarda (inicia en PENDIENTE);
   saldo() y estado() se calculan con los pagos.
 end note
-note bottom of PagoProveedor
-  Pendiente (fuera del alcance actual del prototipo):
-  el registro de pagos a proveedor (RF-013.1).
-end note
 legend right
   |= Notación |= Significado |
   | línea continua | Asociación JPA entre entidades |
   | línea discontinua, «ref. por id» | Referencia por identificador, sin asociación JPA |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml
