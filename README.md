@@ -12,7 +12,14 @@ base de datos PostgreSQL.
 | Fase 1 | Análisis y diseño arquitectónico (4+1 vistas, SRS, SAD, ER) | ✅ Completada |
 | Fase 2 | Componentes reutilizables, seguridad (JWT), esquema de BD | ✅ Completada |
 | Fase 3 | Gestión Maestra, Compras e Inventario | ✅ Completada |
-| Fase 4 | Ventas, Contabilidad, Reportería, QA y manuales | 🚧 En proceso |
+| Fase 4 | Ventas, Contabilidad, Reportería, QA y manuales | ✅ Completada |
+
+> La Fase 4 se entregó con un **recorte documentado** en el SRS §9.3 y en la
+> matriz de trazabilidad (`docs/testing/matriz-trazabilidad.md`): los
+> requisitos de menor prioridad (portal de clientes, integración con
+> transportista, presupuesto, reporte de IVA y la mayor parte de nómina/RR. HH.)
+> quedaron fuera de alcance para priorizar el motor contable y los flujos de
+> compra-a-pago y pedido-a-cobro.
 
 ## Estructura del repositorio
 
@@ -101,13 +108,16 @@ npm start -- --host 127.0.0.1
 ## Pruebas y calidad
 
 ```bash
-cd backend && mvn -B test     # 185 pruebas unitarias, 0 fallos
+cd backend && mvn -B test     # 260 pruebas unitarias, 0 fallos
 cd frontend && npm run build   # compilación de producción
 ```
 
-- Cobertura (JaCoCo, sobre la lógica de negocio de la Fase 3): **86.8%**
-  (Compras 90.3% · Inventario 83.9% · Maestra 87.5%). La configuración con
-  `includes` está en `backend/pom.xml`.
+- Cobertura (JaCoCo, sobre la lógica de negocio de los módulos implementados): **81.7%**
+  (Compras 90.3% · Inventario 83.3% · Maestra 89.4% · Ventas 70.8% · Contabilidad 75.2% · Reportería 83.7%).
+  `jacoco:check` exige ≥ 70% y detiene la compilación por debajo de ese umbral; la
+  configuración con `includes` está en `backend/pom.xml`.
+- Trazabilidad requisito → criterio de aceptación → prueba: `docs/testing/matriz-trazabilidad.md`
+  (generada con `scripts/trazabilidad.py`).
 - Pruebas de arquitectura (reglas de dependencia entre módulos): 9/9 en verde.
 - El reporte de cobertura se genera en `backend/target/site/jacoco/index.html`.
 
