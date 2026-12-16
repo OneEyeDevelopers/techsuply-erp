@@ -1,132 +1,118 @@
 @startuml componentes
 title Vista de implementación — Componentes del monolito modular
 skinparam shadowing false
-skinparam componentStyle rectangle
+skinparam componentStyle uml2
 skinparam packageStyle rectangle
 skinparam defaultTextAlignment center
-
-package "backend/ (Spring Boot — monolito modular)" as BE {
-
-  rectangle "Módulos de negocio" as MOD {
-    component "Gestión Maestra" as MAE
-    component "Compras" as COM
-    component "Inventario" as INV
-    component "Ventas" as VEN
-    package "Contabilidad" as CONG {
-      component "Contabilidad\n(núcleo contable)" as CON
-      component "Nómina y RR. HH.\n(submódulo, solo dominio)\n<<pendiente>>" as NOM #D9D9D9
-    }
-    component "Reportería" as REP
-    component "Seguridad" as SEG
-  }
-
-  package "Componentes reutilizables (componentes/)" as CMP {
-    component "Autenticación" as AUT
-    component "Búsqueda avanzada" as BUS
-    component "Generador de reportes\n(puerto GeneradorPdf)" as GEN
-    component "Auditoría" as AUD
-    component "Notificaciones" as NOT
-    component "Validación" as VAL
-    component "CRUD" as CRUD
-  }
-
-  package "Núcleo compartido (comun/)" as COMUN {
-    component "Eventos de dominio\ny PublicadorEventos" as EVT
-    component "Excepciones, configuración,\nusuario actual, secuencias\ny parámetros" as CFG
-  }
-
-  package "Integración (integracion/eventos)" as INT {
-    component "Escuchas de eventos" as ESC
-  }
-
-  package "Adaptadores" as ADP {
-    component "TransportistaGateway\n(ventas/integracion)\n<<simulado>> <<pendiente>>" as TRA #D9D9D9
-    component "NotificadorEmail\n<<simulado>>" as NEM
-    component "NotificadorSms\n<<simulado>>" as NSM
-    component "NotificadorApp" as NAP
-    component "GeneradorPdfHtml\n(reporteria/integracion)" as PDF
-  }
+skinparam nodesep 60
+skinparam ranksep 70
+skinparam component {
+  BackgroundColor<<pendiente>> #D9D9D9
+  BorderStyle<<pendiente>> dashed
 }
 
-database "PostgreSQL 16\n(esquema por migraciones Flyway V1 a V8)" as DB
+component "Escuchas de eventos\n(integracion/eventos)" as ESC
 
-' Dependencias entre módulos: por fachada *Api
-COM --> MAE : api
-COM --> INV : api (entradas y devoluciones)
-INV --> MAE : api
-VEN --> MAE : api y dominio
-VEN --> INV : api (reserva, costo y salida)
-REP --> INV : api
+package "Módulos de negocio" as MOD {
+  interface "ComprasApi" as ICOM
+  interface "VentasApi" as IVEN
+  interface "ContabilidadApi" as ICON
+  component "Compras" as COM
+  component "Ventas" as VEN
+  component "Contabilidad" as CON
+  component "Nómina y RR. HH.\n(submódulo de Contabilidad)" as NOM <<pendiente>>
+  component "Reportería" as REP
+  component "Inventario" as INV
+  interface "InventarioApi" as IINV
+  component "Seguridad" as SEG
+  component "Gestión Maestra" as MAE
+  interface "GestionMaestraApi" as IMAE
+}
 
-' Dependencias entre módulos: por entidades (dominio)
-VEN --> SEG : dominio
-CON --> MAE : dominio
-CON --> SEG : dominio
-NOM --> MAE : dominio
-NOM --> SEG : dominio
-SEG --> MAE : dominio
+package "Núcleo compartido (comun/)" as COMUN {
+  component "Eventos de dominio" as EVT
+  interface "PublicadorEventos" as IEVT
+  component "Excepciones, configuración,\nusuario actual, secuencias\ny parámetros" as CFG
+}
 
-' Eventos
-COM ..> EVT : publica
-INV ..> EVT : publica
-VEN ..> EVT : publica
-CON ..> EVT : publica
-ESC ..> EVT : escuchan
-ESC --> COM : api y repositorio de requisiciones
-ESC --> INV : api
-ESC --> VEN : api (factura automática)
-ESC --> CON : api (asientos automáticos)
-ESC --> NOT
+package "Componentes reutilizables (componentes/)" as CMP {
+  component "Autenticación" as AUT
+  component "Búsqueda avanzada" as BUS
+  component "Generador de reportes" as GEN
+  component "Auditoría" as AUD
+  component "Notificaciones" as NOT
+  component "Validación" as VAL
+  component "CRUD" as CRUD
+}
 
-' Componentes reutilizables
-MAE --> CRUD
-MAE --> VAL
-MAE --> AUD
-MAE --> BUS
-COM --> AUD
-COM --> BUS
-COM --> NOT
-COM --> GEN : PDF de la orden
-INV --> AUD
-INV --> BUS
-INV --> GEN : etiquetas
-VEN --> AUD
-VEN --> BUS
-VEN --> VAL
-CON --> AUD
-CON --> BUS
-CON --> VAL
-REP --> GEN
-REP --> VAL
-SEG --> AUT : adaptador UsuarioSesionPort
-SEG --> AUD : adaptador RegistroAuditoriaPort
-SEG --> NOT : adaptador NotificacionPort
-SEG --> BUS
+database "PostgreSQL 16" as DB
 
-' Adaptadores
-VEN ..> TRA
-NOT --> NEM
-NOT --> NSM
-NOT --> NAP
-GEN <|.. PDF
+' Interfaces provistas (fachadas de cada módulo)
+COM -up- ICOM
+VEN -up- IVEN
+CON -up- ICON
+INV -down- IINV
+MAE -down- IMAE
+EVT -up- IEVT
 
-' Persistencia
-MOD --> DB : JPA / Hibernate
-REP --> DB : SQL nativo sobre tablas\nde otros módulos
+' Escuchas: requieren las fachadas y reaccionan a los eventos
+ESC -down-( ICOM
+ESC -down-( IVEN
+ESC -down-( ICON
+ESC ..> COM : <<use>>\nRequisicionRepository
+ESC ..> EVT : <<use>>\nescucha eventos
 
-note right of MOD
-  Las dependencias entre módulos son acíclicas (AR-05).
-  Gestión Maestra, Compras e Inventario cruzan módulos
-  solo por fachadas *Api (AR-04). Ventas, Contabilidad,
-  Nómina y Seguridad usan además entidades de los paquetes
-  dominio de Gestión Maestra y Seguridad.
-  Fachadas implementadas: GestionMaestraApi, ComprasApi,
-  InventarioApi, VentasApi y ContabilidadApi.
+' Interfaces requeridas entre módulos
+COM -down-( IINV
+COM -down-( IMAE
+VEN -down-( IINV
+VEN -down-( IMAE
+REP -down-( IINV
+INV -down-( IMAE
+
+' Uso directo de entidades de otro módulo (fuera de las fachadas)
+VEN ..> SEG : <<use>> dominio
+VEN ..> MAE : <<use>> dominio
+CON ..> SEG : <<use>> dominio
+CON ..> MAE : <<use>> dominio
+NOM ..> SEG : <<use>> dominio
+NOM ..> MAE : <<use>> dominio
+SEG ..> MAE : <<use>> dominio
+
+' Publicación de eventos
+COM -down-( IEVT
+INV -down-( IEVT
+VEN -down-( IEVT
+CON -down-( IEVT
+
+' Componentes reutilizables, núcleo y persistencia
+MOD ..> CMP : <<use>>
+MOD ..> COMUN : <<use>>
+MOD ..> DB : JPA / Hibernate
+REP ..> DB : SQL nativo sobre\ntablas de otros módulos
+
+note as NAR
+  Dependencias entre módulos acíclicas (AR-05).
+  Gestión Maestra, Compras e Inventario cruzan
+  módulos solo por fachadas *Api (AR-04).
+  Ventas, Contabilidad, Nómina y Seguridad usan
+  además entidades de Gestión Maestra y Seguridad.
+end note
+note bottom of CMP
+  Qué módulo usa cada componente:
+  docs/architecture/matriz-componentes.md.
+  Puertos y adaptadores: clases/patrones-adaptadores.
+end note
+note as NNOM
+  Nómina y RR. HH. — Pendiente (fuera del alcance
+  actual del prototipo): solo existen las entidades.
 end note
 
 legend right
-  |= Notación |= Significado |
-  | <<simulado>> | Adaptador que simula la integración externa |
+  |= Notación UML |= Significado |
+  | círculo (lollipop) | Interfaz provista por el componente |
+  | semicírculo (socket) | Interfaz requerida por el componente |
+  | flecha discontinua «use» | Dependencia de uso |
   |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

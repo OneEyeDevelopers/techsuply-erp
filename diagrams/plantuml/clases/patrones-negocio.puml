@@ -73,7 +73,9 @@ class ServicioContabilizacion <<servicio>> <<pendiente>> #D9D9D9 ##[dashed]66666
 class ServicioNomina <<servicio>> <<pendiente>> #D9D9D9 ##[dashed]666666
 class ServicioReportes <<servicio>> <<pendiente>> #D9D9D9 ##[dashed]666666
 class ReportesExportablesService <<@Service>>
-class "RemisionService\nFacturaService\nAsientoService" as ServiciosReales <<@Service>>
+class RemisionService <<@Service>>
+class FacturaService <<@Service>>
+class AsientoService <<@Service>>
 class GeneradorSecuenciasService <<comun/tipos>>
 class Secuencia
 
@@ -84,13 +86,15 @@ ServicioOrdenesVenta --> CalculadoraComision
 FabricaDocumentosVenta --> CalculadoraImpuestos
 ServicioContabilizacion --> FabricaAsientos
 FabricaAsientos --> ReglaContable : elige según el evento
-FabricaDocumentosVenta ..> Secuencia : numeración consecutiva
+FabricaDocumentosVenta ..> Secuencia : <<use>>\nnumeración consecutiva
 ServicioNomina --> CalculoNomina
 ServicioReportes --> ExportadorReporte
 ReportesExportablesService --> ExportadorPdf
 ReportesExportablesService --> ExportadorCsv
-ServiciosReales --> GeneradorSecuenciasService : folios REM, FAC y AST
-GeneradorSecuenciasService ..> Secuencia : bloqueo pesimista
+RemisionService --> GeneradorSecuenciasService : folio REM
+FacturaService --> GeneradorSecuenciasService : folio FAC
+AsientoService --> GeneradorSecuenciasService : folio AST
+GeneradorSecuenciasService ..> Secuencia : <<use>>\nbloqueo pesimista
 
 note bottom of FabricaAsientos
   Pendiente (fuera del alcance actual del prototipo):
@@ -106,7 +110,11 @@ note bottom of ExportadorPdf
   reportes a PDF (con GeneradorPdf) y a CSV.
 end note
 legend right
-  |= Notación |= Significado |
+  |= Notación UML |= Significado |
+  | flecha continua | Asociación: dependencia inyectada como atributo |
+  | flecha discontinua «use» | Dependencia de uso |
+  | triángulo hueco y línea discontinua | Realización de la interfaz |
+  | triángulo hueco y línea continua | Generalización (herencia) |
   |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml
