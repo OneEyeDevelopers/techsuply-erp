@@ -1,96 +1,87 @@
 @startuml ventas
-title Diagrama de actividad — Ventas: del pedido al cobro (Flujo B)
+title Diagrama de actividad — Ventas: de la cotización al cobro (Flujo B)
 skinparam shadowing false
 skinparam ActivityBackgroundColor #FFFFFF
 
-|Cliente o ejecutivo de ventas|
-start
-:Capturar el pedido\n(portal de clientes o aplicación interna);
-if (¿Se cotiza primero?) then (sí)
-  :Crear una cotización con vigencia;
-  if (¿Está vigente y se acepta?) then (no)
-    :La cotización queda VENCIDA o CANCELADA;
-    stop
-  else (sí)
-    :Convertir la cotización en orden de venta;
-  endif
-else (no)
-endif
-
+|Ventas|
+|Almacén|
+|Finanzas|
 |Sistema|
-:Verificar disponibilidad y precio de cada línea;
-if (¿Todas las líneas tienen disponibilidad?) then (no)
-  :Rechazar el pedido\ny mostrar la disponibilidad real;
+|Ventas|
+start
+:Capturar la cotización
+(cliente, vigencia y líneas);
+|Sistema|
+:Cotización COT-n en BORRADOR
+con precio de lista e IVA;
+|Ventas|
+:Hacer vigente la cotización;
+if (¿El cliente la acepta antes del vencimiento?) then (no)
+  |Sistema|
+  :Cotización CANCELADA o VENCIDA;
   stop
 else (sí)
 endif
-:Calcular descuentos e IVA por línea;
-if (¿El descuento supera el límite del rol?) then (sí)
-  |Dirección|
-  :Revisar el descuento;
-  if (¿Autoriza?) then (no)
-    |Sistema|
-    :Rechazar el pedido;
-    stop
-  else (sí)
-  endif
-else (no)
-endif
-
+|Ventas|
+:Convertir en orden de venta
+(almacén de despacho);
 |Sistema|
-:Calcular el crédito disponible del cliente;
-if (¿Excede el crédito o tiene\nfacturas vencidas?) then (sí)
-  if (¿El pedido viene del portal?) then (sí)
-    :Rechazar con un mensaje claro;
-    stop
-  else (no)
-    |Finanzas|
-    :Revisar el exceso de crédito;
-    if (¿Autoriza?) then (no)
-      |Sistema|
-      :No confirmar la orden;
-      stop
-    else (sí)
-    endif
-  endif
-else (no)
-endif
+:Cotización ACEPTADA;
+:Orden OV-n en BORRADOR
+con los precios cotizados;
 
+|Ventas|
+:Confirmar la orden;
 |Sistema|
-:Confirmar la orden y reservar las existencias;
-note right
-  Si la reserva falla por concurrencia,
-  se revierte la confirmación.
-end note
-if (¿Se cancela antes de la remisión?) then (sí)
-  :Cancelar la orden y liberar la reserva;
+:Calcular el crédito disponible
+(límite − órdenes comprometidas − saldo facturado);
+if (¿Cliente activo y crédito suficiente?) then (no)
+  :Rechazar la confirmación;
   stop
-else (no)
+else (sí)
 endif
-
-|Almacenista|
-:Preparar el pedido y emitir la remisión;
-
-|Sistema|
-:Registrar la salida de inventario;
-:Generar el asiento de costo de ventas;
-:Generar la factura interna\ncon la leyenda de documento interno;
-:Generar el asiento de venta;
-:Dar de alta el envío con el adaptador\nde transportista simulado;
-
-|Cliente o ejecutivo de ventas|
-:Consultar el seguimiento del pedido;
-
-|Finanzas|
-:Registrar el pago total o parcial;
-
-|Sistema|
-:Generar el asiento de cobro;
-:Recalcular el crédito disponible;
-if (¿El saldo de la factura es cero?) then (sí)
-  :Factura PAGADA;
-else (no)
-  :Factura PARCIAL;
+:Reservar las existencias de cada línea
+(bloqueo pesimista);
+if (¿Hay disponibilidad en todas las líneas?) then (no)
+  :Revertir la confirmación;
+  stop
+else (sí)
 endif
+:Orden CONFIRMADA;
+
+|Almacén|
+:Remitir la orden;
+|Sistema|
+:Remisión REM-n al costo promedio;
+:Salida de inventario y liberación de la reserva;
+:Orden REMITIDA;
+:Factura FAC-n automática
+(vence según el plazo de crédito);
+:Orden FACTURADA;
+:Asiento de venta;
+:Asiento de costo de ventas;
+note right
+  Todo en la misma transacción.
+  Finanzas también puede emitir la factura
+  a mano desde la remisión.
+end note
+
+repeat
+  |Finanzas|
+  :Registrar un pago (monto, medio, referencia);
+  |Sistema|
+  if (¿Monto mayor que cero y no mayor al saldo?) then (no)
+    :Rechazar el pago;
+  else (sí)
+    :Registrar el pago y el asiento de cobro;
+  endif
+repeat while (¿La factura tiene saldo?) is (sí) not (no)
+:Factura PAGADA;
 stop
+
+legend right
+  |= Notación |= Significado |
+  | rectángulo redondeado | Acción |
+  | rombo | Decisión o fusión |
+endlegend
 @enduml

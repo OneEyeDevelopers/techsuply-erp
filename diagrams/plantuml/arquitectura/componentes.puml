@@ -6,10 +6,6 @@ skinparam packageStyle rectangle
 skinparam defaultTextAlignment center
 skinparam nodesep 60
 skinparam ranksep 70
-skinparam component {
-  BackgroundColor<<pendiente>> #D9D9D9
-  BorderStyle<<pendiente>> dashed
-}
 
 component "Escuchas de eventos\n(integracion/eventos)" as ESC
 
@@ -20,7 +16,7 @@ package "Módulos de negocio" as MOD {
   component "Compras" as COM
   component "Ventas" as VEN
   component "Contabilidad" as CON
-  component "Nómina y RR. HH.\n(submódulo de Contabilidad)" as NOM <<pendiente>>
+  component "Nómina y RR. HH.\n(submódulo de Contabilidad)" as NOM
   component "Reportería" as REP
   component "Inventario" as INV
   interface "InventarioApi" as IINV
@@ -103,16 +99,11 @@ note bottom of CMP
   docs/architecture/matriz-componentes.md.
   Puertos y adaptadores: clases/patrones-adaptadores.
 end note
-note as NNOM
-  Nómina y RR. HH. — Pendiente (fuera del alcance
-  actual del prototipo): solo existen las entidades.
-end note
 
 legend right
   |= Notación UML |= Significado |
   | círculo (lollipop) | Interfaz provista por el componente |
   | semicírculo (socket) | Interfaz requerida por el componente |
   | flecha discontinua «use» | Dependencia de uso |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

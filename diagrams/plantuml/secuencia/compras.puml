@@ -1,66 +1,126 @@
 @startuml compras
-title Vista de procesos — Compras: orden de compra y recepción
+title Diagrama de secuencia — Compras: orden de compra y recepción
 skinparam shadowing false
 skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
 autonumber
 
-actor "Usuario autenticado\n(Bearer JWT)" as U
-participant "Compras (Servicios REST)\nOrdenCompraController" as CR
-participant "Compras (Lógica de negocio)\nOrdenCompraService" as CN
-participant "Gestión Maestra\n(repositorios)" as MAE
-participant "Inventario\n(repositorios)" as INV
+actor "Usuario\n(ADMIN, COMPRAS o ALMACEN)" as U
+participant ":OrdenCompraController\n:RecepcionController" as CR
+participant ":OrdenCompraService" as CN
+participant ":GestionMaestraApi" as MAE
+participant ":GeneradorSecuenciasService" as SEC
+participant ":InventarioApi" as INV
+participant ":PublicadorEventos" as PUB
+participant ":EscuchaContabilidad" as ECON
 database "PostgreSQL" as DB
 
 note over U, CR
-  FiltroAutenticacionJwt valida el token antes de llegar al controlador.
+  FiltroAutenticacionJwt valida el token y @PreAuthorize el rol
+  antes de llegar al controlador. GlobalExceptionHandler traduce los
+  errores: 400 datos inválidos, 404 no existe, 409 estado no válido.
 end note
 
-== 1. Crear orden de compra ==
-U -> CR : POST /api/v1/ordenes-compra\n(proveedorId, detalles)
-CR -> CN : crear(OrdenCompraInputDto)
-CN -> MAE : ProveedorRepository.findById(proveedorId)
+== 1. Crear orden de compra (ADMIN o COMPRAS) ==
+U -> CR : POST /api/v1/ordenes-compra\n(proveedorId, detalles: productoId, cantidad, precioUnitario)
+CR -> CN : crear(input)
+CN -> MAE : consultarProveedor(proveedorId)
+CN -> SEC : generarFolio("ORDEN_COMPRA", "OC")
+SEC --> CN : OC-000001
 loop por cada detalle
-  CN -> MAE : ProductoRepository.findById(productoId)
-  CN -> CN : agregar DetalleOC (precio de la petición,\ntasa de IVA del producto); recalcular total
+  CN -> MAE : consultarProducto(productoId)
+  MAE --> CN : producto (tasa de IVA)
+  CN -> CN : agregarDetalle(DetalleOC)
 end
-CN -> CN : número "OC-" + UUID; orden.enviar() → ENVIADA
-CN -> DB : INSERT orden y detalles
-CN --> CR : OrdenCompraRespuesta (OrdenCompraMapper)
-CR --> U : 200
+CN -> DB : INSERT orden (BORRADOR) y detalles
+CN --> CR : OrdenCompraRespuesta
+CR --> U : 201 Created
 
-== 2. Emitir orden ==
+opt editar el borrador
+  U -> CR : PUT /api/v1/ordenes-compra/{id}
+  CR -> CN : actualizarBorrador(id, input)
+  note right of CN : solo en BORRADOR; si no, 409 (RN-C05)
+  CN -> DB : UPDATE proveedor y detalles
+  CR --> U : 200 OK
+end
+
+== 2. Emitir orden (ADMIN o COMPRAS) ==
 U -> CR : POST /api/v1/ordenes-compra/{id}/emitir
 CR -> CN : emitirComoRespuesta(id)
-CN -> DB : SELECT orden
-CN -> CN : ReglasOrdenCompra.validarEmision(orden)
+CN -> CN : ReglasOrdenCompra.validarEmision(orden)\norden.emitir()
 alt orden en BORRADOR y con detalles
   CN -> DB : UPDATE orden (EMITIDA)
-  CR --> U : 200 OrdenCompraRespuesta
+  CN -> PUB : publicar(OrdenCompraEmitida)
+  loop por cada detalle
+    CN -> MAE : registrarPrecio(proveedor, producto, precio, ordenId)
+  end
+  opt el proveedor tiene correo
+    CN -> CN : ServicioNotificaciones.enviarEmail(...)\n(adaptador de correo simulado)
+  end
+  CR --> U : 200 OK
 else otro estado
   CN --> CR : IllegalStateException
-  CR --> U : 500 (GlobalExceptionHandler)
+  CR --> U : 409 Conflict
 end
 
-== 3. Registrar recepción (una transacción) ==
-U -> CR : POST /api/v1/ordenes-compra/{id}/recepciones\n(almacenId, detalles)
-CR -> CN : recibir(id, RecepcionInputDto)
-CN -> DB : SELECT orden (rechaza CANCELADA o RECIBIDA)
-CN -> MAE : AlmacenRepository.findById; ProveedorRepository.findById
-CN -> CN : validar cada línea: pertenece a la orden,\nno repetida, cantidad ≤ cantidadPendiente()
-CN -> DB : INSERT recepción "REC-" + UUID (RECIBIDA)\ny detalles ACEPTADA al precio de la orden
-loop por cada línea recibida
-  CN -> INV : ExistenciaRepository.findByProductoAndAlmacen\n(o nueva existencia)
-  CN -> CN : registrarEntrada(cantidad, precio):\ncosto promedio ponderado
-  CN -> INV : save(Existencia); save(MovimientoInventario\nENTRADA, COMPRA, recepcionId)
+opt consultar el PDF
+  U -> CR : GET /api/v1/ordenes-compra/{id}/pdf
+  CR -> CN : generarPdf(id)
+  CN -> CN : GeneradorPdf.generar("orden-compra", datos)
+  CR --> U : 200 application/pdf
 end
-CN -> DB : INSERT cuenta por pagar (monto con IVA,\nvence hoy + días de crédito del proveedor)
+
+== 3. Registrar recepción (ADMIN, COMPRAS o ALMACEN; una transacción) ==
+U -> CR : POST /api/v1/ordenes-compra/{id}/recepciones\n(almacenId, detalles: detalleOcId, cantidadRecibida,\nprecioUnitarioRecibido, estadoCalidad, motivoRechazo)
+CR -> CN : recibir(id, input)
+CN -> DB : SELECT orden
+note right of CN
+  409 si la orden está CANCELADA o RECIBIDA.
+  400 si una línea se repite, excede lo pendiente
+  o es RECHAZADA sin motivo (RN-C07).
+end note
+CN -> MAE : consultarAlmacen(almacenId)
+CN -> SEC : generarFolio("RECEPCION", "REC")
+CN -> DB : INSERT recepción (EN_REVISION) y detalles
+alt algún precio recibido difiere del de la orden (RN-C07)
+  CR --> U : 201 Created (recepción EN_REVISION,\npendiente de autorización)
+else precios iguales
+  CN -> CN : recepcion.confirmar() → CONFIRMADA
+  ref over CN, DB : Aplicar recepción
+  CR --> U : 201 Created (recepción CONFIRMADA)
+end
+
+== 4. Autorizar recepción con diferencia de precio (ADMIN o COMPRAS) ==
+U -> CR : POST /api/v1/recepciones/{id}/autorizar
+CR -> CN : autorizarRecepcion(id)
+alt la recepción está EN_REVISION y la autoriza otro usuario (RN-S11)
+  CN -> CN : recepcion.confirmar() → CONFIRMADA
+  ref over CN, DB : Aplicar recepción
+  CR --> U : 200 OK
+else no requiere autorización, o es el mismo usuario que la registró
+  CR --> U : 409 Conflict
+end
+
+== Aplicar recepción (fragmento referenciado) ==
+loop por cada línea con calidad ACEPTADA
+  CN -> INV : registrarEntradaCompra(producto, almacén,\ncantidad, precio recibido, recepciónId, usuarioId)
+  INV -> DB : SELECT existencia FOR UPDATE\n(o nueva existencia)
+  INV -> DB : costo promedio ponderado; UPDATE existencia;\nINSERT movimiento ENTRADA / COMPRA
+  INV -> INV : evaluarAlertaStockBajo(producto)
+end
+CN -> DB : INSERT cuenta por pagar (base + IVA de las líneas aceptadas,\nvence hoy + días de crédito del proveedor)
 CN -> DB : UPDATE orden (PARCIALMENTE_RECIBIDA o RECIBIDA)
-CR --> U : 201 RecepcionRespuesta
+CN -> PUB : publicar(RecepcionConfirmada)
+PUB -> ECON : contabilizarRecepcion(evento)
+ECON -> CN : ComprasApi.consultarRecepcion(id)
+ECON -> DB : ContabilidadApi.registrarAsiento:\ncargo 1103 Inventarios y 1104 IVA acreditable,\nabono 2101 Proveedores
+note over PUB
+  Tras el commit, EscuchaNotificaciones avisa de la recepción.
+end note
 
-== 4. Listar recepciones ==
+== 5. Consultar recepciones ==
 U -> CR : GET /api/v1/ordenes-compra/{id}/recepciones
 CR -> CN : listarRecepciones(id)
-CN -> DB : existsById(id); findAllByOrdenCompra_Id(id)
-CN -> CN : calcular monto total por recepción
-CR --> U : 200 lista de RecepcionRespuesta
+CN -> DB : findAllByOrdenCompra_Id(id)
+CR --> U : 200 OK (lista de RecepcionRespuesta)
 @enduml

@@ -59,17 +59,17 @@ package "Documentos PDF" {
     + generar(plantilla : String, modelo : Object) : byte[]
   }
   class GeneradorPdfHtml <<adaptador, reporteria.integracion>>
-  class GeneradorDocumentos <<reporteria>> <<pendiente>> #D9D9D9 ##[dashed]666666
+  class GeneradorDocumentos <<reporteria>>
 }
 
 package "Transportista (ventas.integracion)" {
-  class ServicioEnvios <<ventas>> <<pendiente>> #D9D9D9 ##[dashed]666666
-  interface TransportistaGateway <<puerto>> <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  class ServicioEnvios <<ventas>>
+  interface TransportistaGateway <<puerto>> {
     + crearEnvio(orden : OrdenVenta, ruta : RutaEntrega) : String
     + consultarEstado(referencia : String) : EstadoEnvio
     + cancelarEnvio(referencia : String)
   }
-  class TransportistaGatewaySimulado <<adaptador simulado>> <<pendiente>> #D9D9D9 ##[dashed]666666
+  class TransportistaGatewaySimulado <<adaptador simulado>>
 }
 
 ' Clientes que dependen del puerto (asociación por inyección)
@@ -100,9 +100,9 @@ NotificadorSmsSimulado --> NotificacionPort
 NotificadorAppInterno --> NotificacionPort
 
 note right of NotificadorEmailSmtp
-  Simulado: registra el correo en el log;
+  Adaptador simulado: registra el correo en el log;
   ServicioNotificaciones lo guarda en la tabla
-  de notificaciones. No se conecta a SMTP.
+  de notificaciones.
 end note
 note bottom of GeneradorPdfHtml
   Plantillas Thymeleaf (templates/) convertidas
@@ -110,14 +110,11 @@ note bottom of GeneradorPdfHtml
 end note
 note bottom of TransportistaGatewaySimulado
   Simulado por decisión del SRS (DA-08).
-  Pendiente (fuera del alcance actual del prototipo):
-  ningún flujo usa ServicioEnvios ni el transportista.
 end note
 
 legend right
   |= Notación UML |= Significado |
   | flecha continua | Asociación: el cliente recibe el puerto por inyección |
   | triángulo hueco y línea discontinua | Realización: el adaptador implementa el puerto |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

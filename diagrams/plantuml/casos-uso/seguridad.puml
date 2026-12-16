@@ -13,8 +13,6 @@ actor "Gerente de compras" as GC
 actor "Finanzas" as FI
 actor "Dirección" as DI
 actor "Usuario interno" as UI
-actor "Cliente (portal)" as CL
-actor "Servidor de correo\n(SMTP)" as SMTP <<sistema externo>>
 actor "Auditor" as AU
 
 actor "Almacenista" as AL
@@ -30,19 +28,15 @@ UI <|-- AD
 UI <|-- AU
 
 rectangle "Seguridad" {
-  usecase "CU-41 Administrar usuarios y roles" as CU41
   usecase "CU-42 Autorizar operaciones" as CU42
-  usecase "CU-43 Iniciar sesión y gestionar\ncontraseña" as CU43
+  usecase "CU-43 Iniciar sesión" as CU43
   usecase "CU-44 Consultar auditoría" as CU44
 }
 
-AD -- CU41
 GC -- CU42
 FI -- CU42
 DI -- CU42
 UI -- CU43
-CL -- CU43
-SMTP -- CU43
 AU -- CU44
 
 @enduml

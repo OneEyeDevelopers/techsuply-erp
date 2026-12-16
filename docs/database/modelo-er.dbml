@@ -98,7 +98,7 @@ Table empleados [headercolor: #2E86C1] {
   direccion varchar(300) [note: 'Dirección']
   fecha_ingreso date [not null, note: 'Fecha de ingreso (base de la antigüedad)']
   activo boolean [not null, note: 'Baja lógica']
-  Note: '''Datos personales de los empleados. Requisitos: RF-004. Registro inmutable: no. Uso en el prototipo: la tabla tiene datos iniciales y otras entidades la referencian (vendedor, usuario, nómina). Pendiente (fuera del alcance actual del prototipo): la gestión de empleados (RF-004, CU-04).'''
+  Note: '''Datos personales de los empleados. Requisitos: RF-004. Registro inmutable: no. Uso en el prototipo: la tabla tiene datos iniciales y otras entidades la referencian (vendedor, usuario, nómina).'''
 }
 
 Table historial_empleado [headercolor: #2E86C1] {
@@ -113,10 +113,9 @@ Table historial_empleado [headercolor: #2E86C1] {
   indexes {
     (empleado_id, vigente_desde) [unique]
   }
-  Note: '''Puesto, departamento, contrato y salario con su vigencia. Requisitos: RF-004, RN-M06, RN-M09. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): no se registran puestos ni salarios; la tabla existe sin datos (RF-004, RN-M09).
+  Note: '''Puesto, departamento, contrato y salario con su vigencia. Requisitos: RF-004, RN-M06, RN-M09. Registro inmutable: no.
 - vigente_hasta es nulo o mayor que vigente_desde.
-- Único por (empleado_id, vigente_desde).
-- Pendiente (fuera del alcance actual del prototipo): un empleado tiene como máximo un registro vigente (vigente_hasta nulo) y las vigencias no se traslapan (DM-16).'''
+- Único por (empleado_id, vigente_desde).'''
 }
 
 Table almacenes [headercolor: #2E86C1] {
@@ -135,7 +134,7 @@ Table rutas_entrega [headercolor: #2E86C1] {
   nombre varchar(100) [not null, note: 'Nombre']
   transportista varchar(100) [note: 'Transportista asignado (simulado)']
   activo boolean [not null, note: 'Baja lógica']
-  Note: '''Rutas de entrega. Requisitos: RF-006. Registro inmutable: no. Uso en el prototipo: la tabla tiene datos iniciales. Pendiente (fuera del alcance actual del prototipo): la gestión de rutas de entrega (RF-006).'''
+  Note: '''Rutas de entrega. Requisitos: RF-006. Registro inmutable: no. Uso en el prototipo: la tabla tiene datos iniciales.'''
 }
 
 Table zonas_entrega [headercolor: #2E86C1] {
@@ -144,7 +143,7 @@ Table zonas_entrega [headercolor: #2E86C1] {
   nombre varchar(100) [not null, note: 'Nombre']
   ruta_entrega_id bigint [note: 'Ruta que atiende la zona']
   activo boolean [not null, note: 'Baja lógica']
-  Note: '''Zonas de entrega atendidas por una ruta. Requisitos: RF-006. Registro inmutable: no. Uso en el prototipo: la tabla tiene datos iniciales. Pendiente (fuera del alcance actual del prototipo): la gestión de zonas de entrega (RF-006).'''
+  Note: '''Zonas de entrega atendidas por una ruta. Requisitos: RF-006. Registro inmutable: no. Uso en el prototipo: la tabla tiene datos iniciales.'''
 }
 
 // ===== Compras =====
@@ -246,8 +245,7 @@ Table cuentas_por_pagar [headercolor: #28B463] {
   estado varchar(10) [not null, note: 'PENDIENTE, PARCIAL, PAGADA · Estado de pago; se crea en PENDIENTE']
   Note: '''Cuentas por pagar generadas por cada recepción aceptada. Requisitos: RF-013, RN-C08. Registro inmutable: sí, salvo la columna estado.
 - Única por recepcion_id: una cuenta por recepción.
-- El proveedor y el saldo se derivan (tabla 8.3); el estado se almacena.
-- Pendiente (fuera del alcance actual del prototipo): el cambio de estado a PARCIAL y PAGADA, porque el registro de pagos a proveedor (RF-013.1) no está implementado.'''
+- El proveedor y el saldo se derivan (tabla 8.3); el estado se almacena.'''
 }
 
 Table pagos_proveedor [headercolor: #28B463] {
@@ -258,8 +256,7 @@ Table pagos_proveedor [headercolor: #28B463] {
   medio varchar(14) [not null, note: 'EFECTIVO, TRANSFERENCIA, CHEQUE, TARJETA · Medio de pago']
   referencia varchar(60) [note: 'Referencia del pago']
   registrado_por_usuario_id bigint [not null, note: 'Usuario que lo registra']
-  Note: '''Pagos a proveedores (prioridad Could). Requisitos: RF-013.1. Registro inmutable: sí. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): el registro de pagos a proveedor (RF-013.1).
-- Pendiente (fuera del alcance actual del prototipo): la suma de pagos no excede el monto de la cuenta, descontadas las devoluciones (CA-013.1-2). La tabla existe, pero el registro de pagos a proveedor no está implementado.'''
+  Note: '''Pagos a proveedores (prioridad Could). Requisitos: RF-013.1. Registro inmutable: sí.'''
 }
 
 // ===== Inventario =====
@@ -470,7 +467,7 @@ Table envios [headercolor: #8E44AD] {
   estado varchar(10) [not null, note: 'PENDIENTE, EN_RUTA, ENTREGADO, INCIDENCIA · Estado actual']
   referencia_transportista varchar(60) [note: 'Referencia devuelta por el adaptador']
   fecha_creacion timestamptz [not null, note: 'Fecha de alta']
-  Note: '''Envíos de pedidos. Requisitos: RF-026, RN-V14. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): el seguimiento de envíos con el transportista simulado (RF-026).'''
+  Note: '''Envíos de pedidos. Requisitos: RF-026, RN-V14. Registro inmutable: no.'''
 }
 
 Table historial_estados_envio [headercolor: #8E44AD] {
@@ -478,7 +475,7 @@ Table historial_estados_envio [headercolor: #8E44AD] {
   envio_id bigint [not null, note: 'Envío']
   estado varchar(10) [not null, note: 'PENDIENTE, EN_RUTA, ENTREGADO, INCIDENCIA · Estado alcanzado']
   fecha timestamptz [not null, note: 'Fecha y hora del cambio']
-  Note: '''Fechas de cada cambio de estado de un envío. Requisitos: RF-026, CA-026-2. Registro inmutable: sí. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): el seguimiento de envíos (RF-026, CA-026-2).'''
+  Note: '''Fechas de cada cambio de estado de un envío. Requisitos: RF-026, CA-026-2. Registro inmutable: sí.'''
 }
 
 Table comisiones_vendedor [headercolor: #8E44AD] {
@@ -490,7 +487,7 @@ Table comisiones_vendedor [headercolor: #8E44AD] {
   indexes {
     (empleado_id, vigente_desde) [unique]
   }
-  Note: '''Porcentaje de comisión de cada vendedor (prioridad Could). Requisitos: RF-024.1, RN-V12. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): el cálculo de comisiones (RF-024.1).
+  Note: '''Porcentaje de comisión de cada vendedor (prioridad Could). Requisitos: RF-024.1, RN-V12. Registro inmutable: no.
 - Único por (empleado_id, vigente_desde).'''
 }
 
@@ -536,7 +533,7 @@ Table asientos_contables [headercolor: #C0392B] {
   Note: '''Encabezado de los asientos contables. Requisitos: RF-029, RF-029.1, RF-034, RN-F01 a RN-F05. Registro inmutable: sí.
 - origen_id es nulo si y solo si origen_tipo es MANUAL.
 - contraasiento_de_id es único: un asiento se corrige una sola vez.
-- Se rechaza el asiento si su periodo está CERRADO (RN-F06); lo valida la capa de negocio. Pendiente (fuera del alcance actual del prototipo): el disparador de respaldo en la base (DM-18).'''
+- Se rechaza el asiento si su periodo está CERRADO (RN-F06); lo valida la capa de negocio.'''
 }
 
 Table partidas_asiento [headercolor: #C0392B] {
@@ -552,7 +549,7 @@ Table partidas_asiento [headercolor: #C0392B] {
   Note: '''Partidas (cargos y abonos) de un asiento. Requisitos: RF-029, RN-F01. Registro inmutable: sí.
 - Único por (asiento_id, linea).
 - Exactamente una de debe y haber es mayor que cero.
-- Por asiento, la suma de debe es igual a la suma de haber (RN-F01); lo valida la capa de negocio antes de guardar. Pendiente (fuera del alcance actual del prototipo): la restricción diferida al confirmar (DM-09).
+- Por asiento, la suma de debe es igual a la suma de haber (RN-F01); lo valida la capa de negocio antes de guardar.
 - La cuenta debe estar activa y aceptar movimientos (regla de aplicación).'''
 }
 
@@ -566,7 +563,7 @@ Table presupuestos [headercolor: #C0392B] {
   indexes {
     (departamento_id, cuenta_contable_id, anio, mes) [unique]
   }
-  Note: '''Presupuesto por departamento, cuenta y mes. Requisitos: RF-033, RN-F10, DA-30. Registro inmutable: no. Uso en el prototipo: existe una consulta del presupuesto del mes por departamento, sin uso en los flujos. Pendiente (fuera del alcance actual del prototipo): la captura del presupuesto y el control presupuestario (RF-033).
+  Note: '''Presupuesto por departamento, cuenta y mes. Requisitos: RF-033, RN-F10, DA-30. Registro inmutable: no.
 - Único por (departamento_id, cuenta_contable_id, anio, mes).'''
 }
 
@@ -582,9 +579,8 @@ Table periodos_nomina [headercolor: #E74C3C] {
   indexes {
     (fecha_inicio, fecha_fin) [unique]
   }
-  Note: '''Periodos de nómina. Requisitos: RF-036, RN-H05, RN-H09. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): el cálculo, la aprobación y el pago de la nómina (RF-036).
-- Único por (fecha_inicio, fecha_fin).
-- Pendiente (fuera del alcance actual del prototipo): la aprobación la registra la tabla autorizaciones, con aprobador distinto de quien calculó (RN-S11). Las tablas de nómina existen, pero el cálculo, la aprobación y el pago de la nómina no están implementados.'''
+  Note: '''Periodos de nómina. Requisitos: RF-036, RN-H05, RN-H09. Registro inmutable: no.
+- Único por (fecha_inicio, fecha_fin).'''
 }
 
 Table recibos_nomina [headercolor: #E74C3C] {
@@ -601,7 +597,7 @@ Table recibos_nomina [headercolor: #E74C3C] {
   indexes {
     (periodo_nomina_id, empleado_id) [unique]
   }
-  Note: '''Recibo de nómina por empleado y periodo. Requisitos: RF-036, RF-038, RN-H01 a RN-H04, RN-H08. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): el cálculo de la nómina (RF-036).
+  Note: '''Recibo de nómina por empleado y periodo. Requisitos: RF-036, RF-038, RN-H01 a RN-H04, RN-H08. Registro inmutable: no.
 - Único por (periodo_nomina_id, empleado_id).
 - faltas <= dias_periodo.
 - El neto se deriva: percepciones_brutas − descuento_faltas − retencion (RN-H04).'''
@@ -616,7 +612,7 @@ Table asistencias [headercolor: #E74C3C] {
   indexes {
     (empleado_id, fecha) [unique]
   }
-  Note: '''Registro de asistencias y faltas. Requisitos: RF-037. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): el registro de asistencia (RF-037).
+  Note: '''Registro de asistencias y faltas. Requisitos: RF-037. Registro inmutable: no.
 - Único por (empleado_id, fecha).'''
 }
 
@@ -629,7 +625,7 @@ Table vacaciones [headercolor: #E74C3C] {
   estado varchar(10) [not null, note: 'SOLICITADA, APROBADA, RECHAZADA · Estado']
   motivo varchar(300) [note: 'Motivo o comentario']
   registrada_por_usuario_id bigint [not null, note: 'Usuario de RR. HH.']
-  Note: '''Solicitudes y periodos de vacaciones. Requisitos: RF-037, RN-H07. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): la gestión de vacaciones (RF-037).
+  Note: '''Solicitudes y periodos de vacaciones. Requisitos: RF-037, RN-H07. Registro inmutable: no.
 - El saldo (días ganados menos tomados) se deriva; no se aprueba una solicitud mayor al saldo (CA-037-1).'''
 }
 
@@ -637,7 +633,7 @@ Table dias_vacaciones_antiguedad [headercolor: #E74C3C] {
   id bigint [pk, increment, not null, note: 'Identificador']
   anios_antiguedad int [not null, unique, note: '>= 1 · Años de antigüedad']
   dias int [not null, note: '> 0 · Días de vacaciones que corresponden']
-  Note: '''Tabla configurable de días de vacaciones por antigüedad. Requisitos: RF-037, RN-H07. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): la tabla configurable de vacaciones (RF-037, RN-H07).'''
+  Note: '''Tabla configurable de días de vacaciones por antigüedad. Requisitos: RF-037, RN-H07. Registro inmutable: no.'''
 }
 
 // ===== Seguridad =====
@@ -705,7 +701,7 @@ Table tokens_renovacion [headercolor: #566573] {
   emitido_en timestamptz [not null, note: 'Fecha de emisión']
   vence_en timestamptz [not null, note: '> emitido_en · Vencimiento (7 días)']
   revocado_en timestamptz [note: 'Fecha de revocación']
-  reemplazado_por_id bigint [note: 'Token que lo sustituyó en la rotación. Pendiente (fuera del alcance actual del prototipo): la entidad no mapea esta columna; al rotar, el token anterior se revoca sin enlazarlo con el nuevo']
+  reemplazado_por_id bigint [note: 'Token que lo sustituyó en la rotación.']
   Note: '''Tokens de renovación de sesión. Requisitos: RF-046.1, RN-S02. Registro inmutable: no.'''
 }
 
@@ -716,7 +712,7 @@ Table tokens_recuperacion [headercolor: #566573] {
   emitido_en timestamptz [not null, note: 'Fecha de emisión']
   vence_en timestamptz [not null, note: '> emitido_en · Vencimiento (1 hora)']
   usado_en timestamptz [note: 'Fecha de uso']
-  Note: '''Enlaces temporales de recuperación de contraseña. Requisitos: RF-046.2, AD-25. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): la recuperación de contraseña por correo (RF-046.2).'''
+  Note: '''Enlaces temporales de recuperación de contraseña. Requisitos: RF-046.2, AD-25. Registro inmutable: no.'''
 }
 
 Table autorizaciones [headercolor: #566573] {
@@ -730,7 +726,7 @@ Table autorizaciones [headercolor: #566573] {
   motivo varchar(300) [note: 'Motivo']
   fecha_solicitud timestamptz [not null, note: 'Fecha de la solicitud']
   fecha_resolucion timestamptz [note: 'Fecha de la resolución']
-  Note: '''Registro de solicitudes y autorizaciones de operaciones. Requisitos: RF-044.1, RN-S11, SRS 4.8.3. Registro inmutable: no. Uso en el prototipo: Pendiente (fuera del alcance actual del prototipo): el registro de autorizaciones en esta tabla (DM-14). Las autorizaciones implementadas se guardan en el propio documento o en la bitácora.
+  Note: '''Registro de solicitudes y autorizaciones de operaciones. Requisitos: RF-044.1, RN-S11, SRS 4.8.3. Registro inmutable: no.
 - autorizado_por_usuario_id es distinto de solicitado_por_usuario_id (RN-S11).'''
 }
 

@@ -85,7 +85,7 @@ class Empleado {
   --
   + antiguedadEnAnios() : Integer
 }
-class HistorialEmpleado <<pendiente>> #D9D9D9 ##[dashed]666666 {
+class HistorialEmpleado {
   - puesto : String
   - tipoContrato : String
   - salarioMensual : BigDecimal
@@ -134,23 +134,17 @@ HistorialPrecioProveedor ..> Recepcion : ref. por id
 note bottom of HistorialEmpleado
   El salario se guarda cifrado en la aplicación
   (AES-GCM, SalarioCifradoConverter, RN-M06).
-  Pendiente (fuera del alcance actual del prototipo):
-  el registro de puestos y salarios (RF-004, RN-M09).
 end note
 note bottom of Empleado
-  Empleado, RutaEntrega y ZonaEntrega solo tienen datos
-  iniciales; otras entidades los referencian.
-  Pendiente (fuera del alcance actual del prototipo):
-  su gestión (RF-004, RF-006).
+  Empleado, RutaEntrega y ZonaEntrega se cargan como
+  datos iniciales; otras entidades los referencian.
 end note
 note bottom of HistorialPrecioProveedor
-  Se registra al emitir una orden de compra;
-  recepcionId no se asigna en el prototipo.
+  Se registra al emitir una orden de compra.
 end note
 legend right
   |= Notación |= Significado |
   | línea continua | Asociación JPA entre entidades |
   | línea discontinua, «ref. por id» | Referencia por identificador, sin asociación JPA |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

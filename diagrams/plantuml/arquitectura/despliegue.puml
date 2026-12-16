@@ -2,10 +2,6 @@
 title Vista de despliegue — TechSupply ERP (entorno del prototipo)
 skinparam shadowing false
 skinparam defaultTextAlignment center
-skinparam node {
-  BackgroundColor<<pendiente>> #D9D9D9
-  BorderStyle<<pendiente>> dashed
-}
 
 node "Estación de trabajo del usuario" <<device>> as WS {
   node "Navegador web" <<executionEnvironment>> as BR {
@@ -32,7 +28,6 @@ node "Servidor" <<device>> as HOST {
     node "mailpit" <<container>> as MP {
       artifact "axllent/mailpit\n(SMTP 1025 · web 8025)" as MPA
     }
-    node "frontend\n(Nginx con TLS)" <<container>> <<pendiente>> as NGX
   }
 }
 
@@ -43,15 +38,8 @@ CB -- CD : JDBC :5432
 CB -- MP : SMTP :1025
 
 note as N1
-  mailpit: configurado (SPRING_MAIL_HOST), pero el
-  prototipo no envía correos: NotificadorEmail
-  es un adaptador simulado.
-end note
-note as N2
-  frontend (Nginx con TLS) — Pendiente (fuera del
-  alcance actual del prototipo):
-  servir la aplicación compilada con Nginx, terminar
-  TLS y publicar el portal de clientes.
+  mailpit: servidor SMTP de pruebas (SPRING_MAIL_HOST).
+  NotificadorEmail es un adaptador simulado.
 end note
 note as N3
   backend: imagen construida en dos etapas:
@@ -65,6 +53,5 @@ legend right
   | nodo «executionEnvironment» / «container» | Entorno de ejecución |
   | artefacto | Elemento desplegado |
   | línea continua | Ruta de comunicación (protocolo y puerto) |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo |
 endlegend
 @enduml

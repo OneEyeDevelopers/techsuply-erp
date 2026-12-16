@@ -5,32 +5,43 @@ skinparam ActivityBackgroundColor #FFFFFF
 
 |Módulo operativo|
 start
-:Registrar una transacción\n(recepción, remisión, factura, pago o ajuste);
+:Registrar una transacción
+(recepción, devolución, ajuste autorizado,
+remisión, factura o pago);
 :Publicar el evento de dominio;
 
 |Sistema contable|
-:Elegir la regla contable del evento;
-:Generar las partidas con cargos y abonos;
-if (¿El periodo de la fecha está abierto?) then (no)
-  :Rechazar el asiento;
-  |Módulo operativo|
-  :Revertir toda la operación origen;
-  stop
-else (sí)
+:Consultar el documento origen por su fachada *Api
+(base, IVA, total o costo);
+:Armar las partidas de cargo y abono del evento
+(EscuchaContabilidad);
+if (¿Ya existe un asiento para ese documento origen?) then (sí)
+  :Devolver el asiento existente;
+else (no)
+  if (¿Existe el periodo del mes y está abierto?) then (no)
+    :Rechazar el asiento;
+    |Módulo operativo|
+    :Revertir toda la operación origen;
+    stop
+  else (sí)
+  endif
+  |Sistema contable|
+  if (¿Al menos dos partidas, cuentas activas de detalle
+  y suma del debe igual a la del haber?) then (no)
+    :Rechazar el asiento;
+    |Módulo operativo|
+    :Revertir toda la operación origen;
+    stop
+  else (sí)
+  endif
+  |Sistema contable|
+  :Asignar el folio consecutivo AST-n;
+  :Guardar el asiento con la referencia
+  al documento origen;
+  :Registrar la bitácora de auditoría;
 endif
-|Sistema contable|
-if (¿La suma de debe es igual\na la suma de haber?) then (no)
-  :Rechazar el asiento;
-  |Módulo operativo|
-  :Revertir toda la operación origen;
-  stop
-else (sí)
-endif
-|Sistema contable|
-:Asignar el número consecutivo;
-:Guardar el asiento con la referencia\nal documento origen;
-:Registrar la bitácora de auditoría;
 |Módulo operativo|
-:Confirmar la operación;
+:Confirmar la operación
+(una sola transacción con el asiento);
 stop
 @enduml

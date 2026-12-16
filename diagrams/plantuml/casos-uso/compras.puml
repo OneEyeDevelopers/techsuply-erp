@@ -18,8 +18,7 @@ rectangle "Compras" {
   usecase "CU-07 Gestionar órdenes de compra" as CU07
   usecase "CU-08 Recibir mercancía" as CU08
   usecase "CU-09 Devolver mercancía al\nproveedor" as CU09
-  usecase "CU-10 Evaluar proveedores" as CU10
-  usecase "CU-11 Gestionar cuentas por pagar" as CU11
+  usecase "CU-11 Consultar cuentas por pagar" as CU11
 }
 
 rectangle "Otros módulos (referencia)" #F2F2F2 {
@@ -33,10 +32,8 @@ SMTP -- CU07
 AL -- CU08
 AL -- CU09
 GC -- CU09
-GC -- CU10
 FI -- CU11
 
 CU08 ..> CU13 : <<include>>
 CU08 ..> CU30 : <<include>>
-CU11 ..> CU30 : <<include>>
 @enduml

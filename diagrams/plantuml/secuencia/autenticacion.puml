@@ -1,64 +1,87 @@
 @startuml autenticacion
-title Vista de procesos — Autenticación, sesión y autorización (JWT)
+title Diagrama de secuencia — Autenticación, sesión y autorización (JWT)
 skinparam shadowing false
 skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
 autonumber
 
 actor "Usuario" as U
-participant "Angular\n(interceptor HTTP)" as UI
-participant "Servicios REST\n(filtro JWT)" as FIL
-participant "Autenticación\n(componente)" as AUT
-participant "Seguridad\n(usuarios y roles)" as SEG
-participant "Auditoría" as AUD
-participant "Lógica de negocio\n(servicio de módulo)" as NEG
+participant "Aplicación Angular\n(interceptor HTTP)" as UI
+participant ":FiltroAutenticacionJwt" as FIL
+participant ":AuthController" as AC
+participant ":ServicioSesiones" as SS
+participant ":UsuarioSesionPort\n(UsuarioSesionAdapter)" as PORT
+participant ":ServicioAuditoria" as AUD
+participant ":Controlador y servicio\nde un módulo" as NEG
 database "PostgreSQL" as DB
 
+note over UI, AC
+  /api/v1/auth/** es público (permitAll); el resto exige Bearer JWT.
+end note
+
 == 1. Inicio de sesión (RF-046.1) ==
-U -> UI : credenciales
-UI -> FIL : POST /api/v1/auth/login
-FIL -> AUT : autenticar(usuario, contraseña)
-AUT -> SEG : cargar usuario, roles y permisos
-SEG -> DB : SELECT usuario
-alt cuenta bloqueada o usuario inactivo (RN-S03, RN-S09)
-  AUT --> UI : 401 o 423 sin revelar el motivo exacto
-else credenciales inválidas
-  AUT -> DB : incrementar intentos fallidos (bloqueo a los 5)
-  AUT -> AUD : registrar inicio de sesión fallido
-  AUT --> UI : 401
+U -> UI : usuario y contraseña
+UI -> AC : POST /api/v1/auth/login (username, password)
+AC -> SS : autenticar(username, password)
+SS -> PORT : buscar(username)
+PORT -> DB : SELECT usuario, roles y permisos
+alt el usuario no existe
+  SS --> AC : IllegalArgumentException
+  AC --> UI : 401
+else usuario inactivo o bloqueado (RN-S03, RN-S09)
+  SS --> AC : IllegalStateException
+  AC --> UI : 401 (sin revelar el motivo)
+else contraseña incorrecta (BCrypt, RN-S01)
+  SS -> PORT : registrarFallo(usuario)
+  PORT -> DB : intentos + 1; a los 5, bloqueado 15 min
+  SS -> AUD : registrar(usuarios, LOGIN_FALLIDO)
+  SS --> AC : IllegalArgumentException
+  AC --> UI : 401
 else credenciales válidas
-  AUT -> AUT : verificar BCrypt (RN-S01)
-  AUT -> DB : reiniciar intentos; guardar token de renovación (solo su hash)
-  AUT -> AUD : registrar inicio de sesión exitoso
-  AUT --> UI : token de acceso JWT (15 min) en el cuerpo;\ntoken de renovación en cookie HttpOnly (7 días)
+  SS -> PORT : registrarAcceso(usuario, ahora)
+  PORT -> DB : reiniciar intentos; último acceso
+  SS -> AUD : registrar(usuarios, LOGIN_EXITOSO)
+  SS -> PORT : guardarRefreshToken(username, UUID)
+  PORT -> DB : INSERT token de renovación (solo su hash, 7 días)
+  SS -> SS : ProveedorJwt.emitir(username,\nroles, permisos, uid) — 15 min
+  AC --> UI : 200 {accessToken, refreshToken, expiresIn: 900}
 end
 
 == 2. Petición protegida ==
 U -> UI : operación
-UI -> FIL : petición con Authorization: Bearer
-FIL -> FIL : validar firma, vigencia y claims (roles y permisos)
-alt token inválido o vencido
+UI -> FIL : petición con Authorization: Bearer <accessToken>
+FIL -> FIL : validar firma y vigencia; cargar roles y permisos
+alt token ausente, inválido o vencido
   FIL --> UI : 401
 else token válido
-  FIL -> NEG : invocar con el usuario autenticado
-  NEG -> NEG : verificar permiso (@PreAuthorize)\ny segregación de funciones (RN-S11)
-  alt sin permiso
+  FIL -> NEG : petición con el usuario autenticado
+  NEG -> NEG : @PreAuthorize por rol;\nsegregación de funciones donde aplica (RN-S11)
+  alt sin el rol requerido
     NEG --> UI : 403
-  else con permiso
-    NEG --> UI : resultado
+  else
+    NEG --> UI : resultado (200 o 201)
   end
 end
 
 == 3. Renovación con rotación (RN-S02) ==
-UI -> FIL : POST /api/v1/auth/refresh (cookie)
-FIL -> AUT : renovar(token de renovación)
-AUT -> DB : validar vigencia; invalidar el token usado
-AUT -> DB : guardar token nuevo (hash)
-AUT --> UI : nuevo token de acceso y nueva cookie
+UI -> AC : POST /api/v1/auth/refresh {refreshToken}
+AC -> SS : refrescar(refreshToken)
+SS -> PORT : buscarPorRefreshToken(refreshToken)
+alt token desconocido, revocado o vencido, o usuario inactivo o bloqueado
+  AC --> UI : 401
+else
+  SS -> PORT : revocarRefreshToken(refreshToken)
+  SS -> PORT : guardarRefreshToken(username, nuevo UUID)
+  AC --> UI : 200 {accessToken, refreshToken nuevos}
+end
 
 == 4. Cierre de sesión ==
 U -> UI : cerrar sesión
-UI -> FIL : POST /api/v1/auth/logout
-FIL -> AUT : revocar(token de renovación)
-AUT -> DB : marcar token revocado
-AUT --> UI : 204 y cookie eliminada
+UI -> AC : POST /api/v1/auth/logout {refreshToken}
+AC -> SS : cerrarSesion(refreshToken)
+SS -> PORT : revocarRefreshToken(refreshToken)
+PORT -> DB : marcar el token como revocado
+AC --> UI : 200 OK
+note right of UI : el cliente descarta el token de acceso
+
 @enduml

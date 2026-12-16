@@ -26,8 +26,8 @@ package "Eventos (records de comun.eventos)" as EV {
   class FacturaEmitida
   class PagoRegistrado
   class PeriodoCerrado
-  class NominaAprobada <<pendiente>> #D9D9D9 ##[dashed]666666
-  class NominaPagada <<pendiente>> #D9D9D9 ##[dashed]666666
+  class NominaAprobada
+  class NominaPagada
 }
 
 package "Observadores síncronos (integracion.eventos, @EventListener)" as SYNC {
@@ -59,7 +59,7 @@ package "Observadores tras el commit (AFTER_COMMIT)" as ASYNC {
     + alertarStockBajo(e : StockBajoDetectado)
     + avisarRecepcion(e : RecepcionConfirmada)
   }
-  class ServicioNotificacionesAsync <<pendiente>> #D9D9D9 ##[dashed]666666 {
+  class ServicioNotificacionesAsync {
     + procesar(e : EventoNotificacion)
   }
 }
@@ -82,30 +82,25 @@ SYNC ..> EV : <<use>>
 ASYNC ..> EV : <<use>>
 
 note bottom of EscuchaInventario
-  Solo valida el evento: las existencias se actualizan
-  con llamadas síncronas a InventarioApi.
-end note
-note bottom of ServicioNotificacionesAsync
-  Pendiente (fuera del alcance actual del prototipo):
-  EventoNotificacion no se publica como evento.
+  La reserva y los movimientos de existencias se hacen
+  con llamadas síncronas a InventarioApi (AD-05).
 end note
 
 legend bottom
   |= Evento |= Lo publica |= Lo observan |
   | OrdenCompraEmitida | OrdenCompraService (emitir) | — |
-  | RecepcionConfirmada | OrdenCompraService (recibir o autorizar) | EscuchaContabilidad (asiento), EscuchaNotificaciones, EscuchaInventario (solo valida) |
+  | RecepcionConfirmada | OrdenCompraService (recibir o autorizar) | EscuchaContabilidad (asiento), EscuchaNotificaciones, EscuchaInventario |
   | DevolucionRegistrada | DevolucionService | EscuchaContabilidad (asiento) |
   | AjusteAutorizado | InventarioService | EscuchaContabilidad (asiento) |
   | StockBajoDetectado | InventarioService (barrido de las 06:00 y tras cada movimiento) | EscuchaCompras (requisición automática), EscuchaNotificaciones |
-  | OrdenConfirmada | OrdenVentaService (confirmar) | EscuchaInventario (solo valida) |
-  | RemisionEmitida | RemisionService | EscuchaVentas (factura automática), EscuchaContabilidad (asiento de costo), EscuchaInventario (solo valida) |
+  | OrdenConfirmada | OrdenVentaService (confirmar) | EscuchaInventario |
+  | RemisionEmitida | RemisionService | EscuchaVentas (factura automática), EscuchaContabilidad (asiento de costo), EscuchaInventario |
   | FacturaEmitida | FacturaService | EscuchaContabilidad (asiento de venta) |
   | PagoRegistrado | PagoService | EscuchaContabilidad (asiento de cobro) |
   | PeriodoCerrado | PeriodoService (cerrar) | — |
-  |<#D9D9D9> NominaAprobada, NominaPagada | no se publican (pendiente) | EscuchaContabilidad (solo valida) |
+  | NominaAprobada, NominaPagada | — | EscuchaContabilidad |
   |= Notación |= Significado | |
   | triángulo hueco y línea discontinua | Realización de la interfaz | |
   | flecha discontinua «use» | Dependencia de uso (los observadores reciben eventos del paquete) | |
-  |<#D9D9D9> <<pendiente>> | Pendiente: documentado, fuera del alcance actual del prototipo | |
 endlegend
 @enduml
