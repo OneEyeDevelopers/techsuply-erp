@@ -18,15 +18,15 @@ toc: true
 Fuente de verdad: sección 11.3 del SRS (requisitos y criterios de aceptación), pruebas automatizadas etiquetadas con el ID del CA (SRS 10.1) y `docs/testing/mapeo-ca.csv` para estados, componentes y notas. Los resultados provienen de los reportes de Surefire.
 
 - Requisitos funcionales: **48**; criterios de aceptación: **113**.
-- RF con todos sus CA cubiertos: **19 de 48 (39.6 %)** (meta SRS 10.2: ≥ 90 %).
-- Solo Must + Should: 19 de 47 (40.4 %); solo Must: 14 de 37 (37.8 %).
-- CA cubiertos (aprobados, ejecución pendiente o verificación manual): 57 de 113 (50.4 %).
+- RF con todos sus CA cubiertos: **21 de 48 (43.8 %)** (meta SRS 10.2: ≥ 90 %).
+- Solo Must + Should: 21 de 47 (44.7 %); solo Must: 15 de 37 (40.5 %).
+- CA cubiertos (aprobados, ejecución pendiente o verificación manual): 60 de 113 (53.1 %).
 
 | Módulo | RF | RF completos | CA | Aprobados | Etiquetados* | Manual | Parcial | Falla | Pendiente | No impl. |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
 | Gestión Maestra | 7 | 2 | 14 | 5 | 0 | 0 | 0 | 0 | 9 | 0 |
 | Compras | 7 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
-| Inventario | 8 | 1 | 19 | 6 | 0 | 0 | 0 | 0 | 13 | 0 |
+| Inventario | 8 | 3 | 19 | 9 | 0 | 0 | 0 | 0 | 10 | 0 |
 | Ventas | 7 | 4 | 15 | 12 | 0 | 0 | 1 | 0 | 1 | 1 |
 | Contabilidad | 9 | 7 | 23 | 21 | 0 | 0 | 0 | 0 | 2 | 0 |
 | Nómina y RR. HH. | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -113,11 +113,11 @@ Responsable: Vero
 |  |  |  |  |  | CA-015-3 | Dado un ajuste que supera el monto configurado; cuando lo registra un almacenista; entonces queda pendiente hasta que un rol superior lo autorice | — | PENDIENTE |
 | RF-016 | Should | Sprint 4 | CU-15 |  | CA-016-1 | Dado un almacén con existencias; cuando se crea un conteo de clase A; entonces el conteo incluye los productos indicados con la existencia del sistema de cada uno | — | PENDIENTE |
 |  |  |  |  |  | CA-016-2 | Dado un conteo capturado con diferencia; cuando se cierra; entonces se genera un ajuste por cada diferencia, que no se aplica hasta ser autorizado | InventarioServiceTest#cerrarConteoGeneraAjustesPendientes | APROBADO |
-| RF-017 | Must | Sprint 2 | CU-16 |  | CA-017-1 | Dado un producto con umbral 20; cuando la existencia llega a 20; entonces se genera una alerta de stock bajo y una notificación en la aplicación | — | PENDIENTE |
+| RF-017 | Must | Sprint 2 | CU-16 |  | CA-017-1 | Dado un producto con umbral 20; cuando la existencia llega a 20; entonces se genera una alerta de stock bajo y una notificación en la aplicación | InventarioServiceTest#alertaStockBajoSeGeneraUnaVez | APROBADO |
 |  |  |  |  |  | CA-017-2 | Dado la alerta activa; cuando baja a 15; entonces no se genera una segunda alerta | InventarioServiceTest#alertaStockBajoNoSeDuplica | APROBADO |
 |  |  |  |  |  | CA-017-3 | Dado un producto sin salidas hace 181 días; cuando corre la evaluación de obsolescencia; entonces el producto aparece en la lista de stock obsoleto | InventarioServiceTest#evaluarObsolescenciaMarcaProducto | APROBADO |
-| RF-018 | Should | Sprint 4 | CU-17 |  | CA-018-1 | Dado un conjunto de productos con consumo anual conocido; cuando se calcula la clasificación; entonces a acumula 80 % del valor, B el siguiente 15 % y C el 5 % restante | — | PENDIENTE |
-|  |  |  |  |  | CA-018-2 | Dado costo de ventas de 120 000 e inventario promedio de 30 000; cuando se calcula la rotación; entonces el resultado es 4 y 91.25 días de inventario | — | PENDIENTE |
+| RF-018 | Should | Sprint 4 | CU-17 |  | CA-018-1 | Dado un conjunto de productos con consumo anual conocido; cuando se calcula la clasificación; entonces a acumula 80 % del valor, B el siguiente 15 % y C el 5 % restante | InventarioServiceTest#analisisAbcClasificaPorConsumo | APROBADO |
+|  |  |  |  |  | CA-018-2 | Dado costo de ventas de 120 000 e inventario promedio de 30 000; cuando se calcula la rotación; entonces el resultado es 4 y 91.25 días de inventario | InventarioServiceTest#rotacionCalculaVecesYDias | APROBADO |
 | RF-019 | Should | Sprint 4 | CU-18 |  | CA-019-1 | Dado un lector de códigos de barras tipo teclado; cuando se escanea un SKU en la búsqueda de productos; entonces el producto se identifica por su SKU | — | PENDIENTE |
 |  |  |  |  |  | CA-019-2 | Dado un producto existente; cuando se solicita su etiqueta; entonces se genera un PDF imprimible con el código de barras Code128 del SKU | — | PENDIENTE |
 
@@ -218,12 +218,4 @@ Responsable: Victor
 |  |  |  |  |  | CA-046.1-4 | Dado un token de renovación; cuando se usa para renovar la sesión; entonces se emite un token nuevo y el anterior queda inválido | — | PENDIENTE |
 |  |  |  |  |  | CA-046.1-5 | Dado una sesión activa; cuando el usuario cierra sesión; entonces el token de renovación se revoca | — | PENDIENTE |
 |  |  |  |  |  | CA-046.1-6 | Dado un usuario desactivado; cuando intenta iniciar sesión; entonces el sistema lo rechaza | — | PENDIENTE |
-
-## 4. Advertencias de calidad de la trazabilidad
-
-**Etiquetas incompletas (falta el numero de criterio, p. ej. CA-017 en lugar de CA-017-1)**
-
-- `InventarioServiceTest#alertaStockBajoSeGeneraUnaVez` usa `CA-017`
-- `InventarioServiceTest#analisisAbcClasificaPorConsumo` usa `CA-018`
-- `InventarioServiceTest#rotacionCalculaVecesYDias` usa `CA-018`
 

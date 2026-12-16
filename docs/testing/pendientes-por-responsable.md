@@ -24,7 +24,7 @@ Criterios de aceptación que **no** están cubiertos, ordenados por prioridad (M
 
 ## Vero
 
-30 criterios por cubrir.
+27 criterios por cubrir.
 
 | Pri. | RF | CA | Estado | Qué falta |
 |---|---|---|---|---|
@@ -50,12 +50,9 @@ Criterios de aceptación que **no** están cubiertos, ordenados por prioridad (M
 | Must | RF-015 | CA-015-1 | PENDIENTE | Dado un ajuste sin motivo; cuando se intenta guardar; entonces el sistema exige el motivo |
 | Must | RF-015 | CA-015-2 | PENDIENTE | El asiento lo cubre EscuchaContabilidadTest#contabilizaAjustesPositivoYNegativo; falta la mitad de inventario (salida AJUSTE_NEGATIVO). Vero: etiquetar su prueba |
 | Must | RF-015 | CA-015-3 | PENDIENTE | Dado un ajuste que supera el monto configurado; cuando lo registra un almacenista; entonces queda pendiente h… |
-| Must | RF-017 | CA-017-1 | PENDIENTE | Dado un producto con umbral 20; cuando la existencia llega a 20; entonces se genera una alerta de stock bajo… |
 | Should | RF-009.1 | CA-009.1-1 | PENDIENTE | Dado un proveedor y un producto válidos; cuando el gerente crea una orden manual; entonces la orden queda en… |
 | Should | RF-011 | CA-011-1 | PENDIENTE | Dado unidades aceptadas de una recepción ya confirmada; cuando se registra la devolución; entonces se genera… |
 | Should | RF-016 | CA-016-1 | PENDIENTE | Dado un almacén con existencias; cuando se crea un conteo de clase A; entonces el conteo incluye los producto… |
-| Should | RF-018 | CA-018-1 | PENDIENTE | Dado un conjunto de productos con consumo anual conocido; cuando se calcula la clasificación; entonces a acum… |
-| Should | RF-018 | CA-018-2 | PENDIENTE | Dado costo de ventas de 120 000 e inventario promedio de 30 000; cuando se calcula la rotación; entonces el r… |
 | Should | RF-019 | CA-019-1 | PENDIENTE | Dado un lector de códigos de barras tipo teclado; cuando se escanea un SKU en la búsqueda de productos; enton… |
 | Should | RF-019 | CA-019-2 | PENDIENTE | Dado un producto existente; cuando se solicita su etiqueta; entonces se genera un PDF imprimible con el códig… |
 
