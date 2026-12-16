@@ -13,6 +13,7 @@ DOCUMENTOS=(
   "SRS|docs/requirements/SRS.md|size: letter; margin: 1.8cm 1.6cm|img { max-height: 20cm; }"
   "SAD|docs/architecture/SAD.md|size: letter; margin: 1.8cm 1.6cm|img { max-height: 20cm; }"
   "modelo-er|docs/database/modelo-er.md|size: letter; margin: 1.8cm 1.6cm|img { max-height: 20cm; }"
+  "matriz-componentes|docs/architecture/matriz-componentes.md|size: letter landscape; margin: 1.5cm|table { font-size: 7.5pt; } td code { font-size: 0.85em; }"
   "diagramas|docs/architecture/diagramas.md|size: A4 landscape; margin: 1.2cm|body img { max-height: 12.5cm; }"
 )
 
