@@ -3,15 +3,15 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.3 |
+| Versión | 1.4 |
 | Fecha | 15 de diciembre de 2026 |
 | Entrega | Fase 1, 8 de octubre de 2026 |
 | Materia | Diseño de Software |
 | Profesor | Pulido Prieto Oscar |
 | Autor | Alejandro Serrano |
 | Repositorio | https://github.com/ALEJANDRO-SERRANO-S/techsupply-erp.git |
-| Fuente de verdad | `docs/requirements/SRS.md` (versión 1.2), secciones 4, 6 y 7 |
-| Arquitectura | `docs/architecture/SAD.md` (versión 1.2), decisiones AD-07, AD-11 a AD-14 y AD-20 |
+| Fuente de verdad | `docs/requirements/SRS.md` (versión 1.4), secciones 4, 6 y 7 |
+| Arquitectura | `docs/architecture/SAD.md` (versión 1.3), decisiones AD-07, AD-11, AD-13, AD-14 y AD-20 |
 | Diagramas de clases asociados | `diagrams/plantuml/clases/` |
 | Código DBML del diagrama | `docs/database/modelo-er.dbml` |
 | Esquema implementado | Migraciones Flyway en `backend/src/main/resources/db/migration` (V1 crea el esquema; V2 a V8 cargan datos iniciales y ajustes) |
@@ -24,6 +24,7 @@
 | 1.1 | 2026-10-06 | Alejandro Serrano | Versión de entrega de la Fase 1 |
 | 1.2 | 2026-12-15 | Alejandro Serrano | Alineación con el esquema implementado en las migraciones Flyway V1 a V8: tipos, estados, columnas y restricciones reales; elementos no implementados marcados como pendientes |
 | 1.3 | 2026-12-15 | Alejandro Serrano | Se eliminan los elementos no implementados: el modelo describe solo el esquema de las migraciones y el uso que hace el backend |
+| 1.4 | 2026-12-15 | Alejandro Serrano | Referencias alineadas con el SRS 1.4 y el SAD 1.3: se retiran las referencias a requisitos, reglas y decisiones eliminados |
 
 ---
 
@@ -92,15 +93,15 @@ Los tipos que aparecen son **tipos lógicos** equivalentes a los de PostgreSQL y
 | DM-05 | Los atributos derivados no se almacenan, salvo las excepciones de la sección 8.2. Los valores derivados se calculan con consultas | RT-004 |
 | DM-06 | Los movimientos de inventario referencian su documento origen con cuatro claves foráneas, de las que exactamente una es no nula; así conservan integridad referencial | RN-I03, DAT-01 |
 | DM-07 | Solo tres referencias son polimórficas y sin clave foránea: origen de un asiento, entidad de una autorización y registro de la bitácora (DN-08) | RN-F04, RF-044.1, RF-045 |
-| DM-08 | Los historiales por vigencia (`historial_empleado`, `comisiones_vendedor`, `historial_precios_proveedor`) conservan los valores anteriores | RN-M09, RF-002 |
+| DM-08 | Los historiales por vigencia (`historial_empleado`, `comisiones_vendedor`, `historial_precios_proveedor`) conservan los valores anteriores | RF-002 |
 | DM-09 | Los asientos tienen encabezado y partidas. El balance lo verifica la aplicación antes de guardar el asiento, y un `CHECK` por partida exige que solo uno de debe y haber sea mayor que cero | RN-F01, DA-26 |
 | DM-10 | Los documentos guardan instantáneas de precios, tasas y costos al momento de la operación | RN-V01 |
-| DM-11 | El salario se guarda cifrado en una columna `bytea`. Lo cifra la aplicación con AES-GCM (`SalarioCifradoConverter`), con la clave de la variable de entorno `SALARIO_CIFRADO_KEY`; la base no usa pgcrypto | RNF-005, RN-M06, AD-20 |
+| DM-11 | El salario se guarda cifrado en una columna `bytea`. Lo cifra la aplicación con AES-GCM (`SalarioCifradoConverter`), con la clave de la variable de entorno `SALARIO_CIFRADO_KEY`; la base no usa pgcrypto | RNF-005, AD-20 |
 | DM-12 | Los consecutivos se obtienen de la tabla `secuencias`, con bloqueo de fila, y se guardan en cada documento como columna `numero` única | RN-C03, RN-F05, AD-14 |
 | DM-13 | Moneda única: no hay columna de moneda ni tipo de cambio | DA-25 |
 | DM-14 | Las autorizaciones se registran en una tabla común, con una restricción que impide que quien solicita sea quien autoriza. La tabla `autorizaciones` y su `CHECK` existen. El ajuste de inventario guarda quién lo autoriza en `ajustes_inventario.autorizado_por_usuario_id`, y la aplicación impide que lo autorice quien lo capturó. La autorización de una recepción con diferencia de precio también impide que la haga quien la registró, pero no guarda quién autorizó. La reapertura de un periodo queda en `auditoria` con su motivo; la segregación se basa en el rol | RN-S11, DA-28 |
-| DM-15 | La tabla `presupuestos` guarda el presupuesto por departamento, cuenta contable y mes | RF-033, DA-30 |
-| DM-16 | `historial_empleado` tiene una restricción única (empleado_id, vigente_desde) | RN-M09 |
+| DM-15 | La tabla `presupuestos` guarda el presupuesto por departamento, cuenta contable y mes | — |
+| DM-16 | `historial_empleado` tiene una restricción única (empleado_id, vigente_desde) | — |
 | DM-17 | La cantidad pendiente de una línea de orden descuenta solo las unidades ACEPTADAS; las RECHAZADAS y las EN_INSPECCION siguen pendientes | RN-C06 |
 | DM-18 | El bloqueo de asientos en un periodo CERRADO se aplica en la capa de negocio | RN-F06 |
 | DM-19 | Las cantidades de producto son enteras (piezas) | RF-014 |
@@ -154,7 +155,7 @@ Clasificación jerárquica de productos (línea, familia, subfamilia).
 | `nivel` | int | No |  | 1 a 3 | 1 línea, 2 familia, 3 subfamilia |
 | `prefijo_sku` | varchar(6) | Sí | UQ |  | Prefijo del SKU; solo en el nivel 1 |
 | `linea_padre_id` | bigint | Sí | FK → lineas_producto |  | Nivel superior |
-| `departamento_id` | bigint | Sí | FK → departamentos |  | Departamento al que se imputan las compras (DA-30) |
+| `departamento_id` | bigint | Sí | FK → departamentos |  | Departamento al que se imputan las compras |
 | `activo` | boolean | No |  |  | Baja lógica |
 
 **Restricciones de tabla:**
@@ -253,7 +254,7 @@ Catálogo de clientes.
 Catálogo de departamentos.
 
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
-- **Requisitos y reglas:** RF-004, RF-033, RF-038
+- **Requisitos y reglas:** RF-038
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -268,7 +269,7 @@ Catálogo de departamentos.
 Datos personales de los empleados.
 
 - **Origen:** Esquema conceptual del enunciado (SRS 7.1)
-- **Requisitos y reglas:** RF-004
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 - **Uso en el prototipo:** La tabla tiene datos iniciales y otras entidades la referencian (vendedor, usuario, nómina).
 
@@ -290,7 +291,7 @@ Datos personales de los empleados.
 Puesto, departamento, contrato y salario con su vigencia.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-004, RN-M06, RN-M09
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -300,7 +301,7 @@ Puesto, departamento, contrato y salario con su vigencia.
 | `puesto` | varchar(100) | No |  |  | Puesto |
 | `departamento_id` | bigint | No | FK → departamentos |  | Departamento |
 | `tipo_contrato` | varchar(30) | No |  |  | Tipo de contrato |
-| `salario_mensual` | bytea | No |  |  | Salario cifrado por la aplicación con AES-GCM (DM-11, AD-20, RN-M06) |
+| `salario_mensual` | bytea | No |  |  | Salario cifrado por la aplicación con AES-GCM (DM-11, AD-20) |
 | `vigente_desde` | date | No |  |  | Inicio de la vigencia |
 | `vigente_hasta` | date | Sí |  |  | Fin de la vigencia; nulo si es el vigente |
 
@@ -330,7 +331,7 @@ Catálogo de almacenes.
 Rutas de entrega.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-006
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 - **Uso en el prototipo:** La tabla tiene datos iniciales.
 
@@ -347,7 +348,7 @@ Rutas de entrega.
 Zonas de entrega atendidas por una ruta.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-006
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 - **Uso en el prototipo:** La tabla tiene datos iniciales.
 
@@ -413,7 +414,7 @@ Líneas de una requisición.
 | `numero` | varchar(20) | No | UQ |  | Número consecutivo (RN-C03) |
 | `proveedor_id` | bigint | No | FK → proveedores |  | Proveedor |
 | `requisicion_id` | bigint | Sí | FK → requisiciones |  | Requisición de origen; nulo en órdenes manuales |
-| `departamento_id` | bigint | No | FK → departamentos |  | Departamento al que se imputa (DA-30) |
+| `departamento_id` | bigint | No | FK → departamentos |  | Departamento al que se imputa |
 | `fecha` | timestamptz | No |  |  | Fecha de creación |
 | `estado` | varchar(24) | No |  | BORRADOR, EMITIDA, ENVIADA, PARCIAL, PARCIALMENTE_RECIBIDA, RECIBIDA, CANCELADA | Estado (DA-17). El backend usa BORRADOR, EMITIDA, PARCIALMENTE_RECIBIDA, RECIBIDA y CANCELADA; ENVIADA y PARCIAL están definidos en el esquema, sin uso |
 | `total` | numeric(14,2) | No |  | >= 0 | Total con IVA; instantánea (DN-02) |
@@ -526,7 +527,7 @@ Cuentas por pagar generadas por cada recepción aceptada.
 Pagos a proveedores (prioridad Could).
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-013.1
+- **Requisitos y reglas:** —
 - **Registro inmutable:** sí
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -724,7 +725,7 @@ Líneas de la cotización.
 Órdenes de venta.
 
 - **Origen:** Esquema conceptual del enunciado (SRS 7.1)
-- **Requisitos y reglas:** RF-021, RF-021.1, RN-V01, RN-V03
+- **Requisitos y reglas:** RF-021, RN-V01, RN-V03
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -806,7 +807,7 @@ Líneas de la remisión.
 Facturas internas, sin validez fiscal.
 
 - **Origen:** Esquema conceptual del enunciado (SRS 7.1)
-- **Requisitos y reglas:** RF-023, RN-V08, RN-V09, RN-V10, RN-V11
+- **Requisitos y reglas:** RF-023, RN-V08, RN-V10, RN-V11
 - **Registro inmutable:** sí
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -849,7 +850,7 @@ Pagos de clientes.
 Envíos de pedidos.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-026, RN-V14
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -866,7 +867,7 @@ Envíos de pedidos.
 Fechas de cada cambio de estado de un envío.
 
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
-- **Requisitos y reglas:** RF-026, CA-026-2
+- **Requisitos y reglas:** —
 - **Registro inmutable:** sí
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -881,7 +882,7 @@ Fechas de cada cambio de estado de un envío.
 Porcentaje de comisión de cada vendedor (prioridad Could).
 
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
-- **Requisitos y reglas:** RF-024.1, RN-V12
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -991,7 +992,7 @@ Partidas (cargos y abonos) de un asiento.
 Presupuesto por departamento, cuenta y mes.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-033, RN-F10, DA-30
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1013,7 +1014,7 @@ Presupuesto por departamento, cuenta y mes.
 Periodos de nómina.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-036, RN-H05, RN-H09
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1034,7 +1035,7 @@ Periodos de nómina.
 Recibo de nómina por empleado y periodo.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-036, RF-038, RN-H01 a RN-H04, RN-H08
+- **Requisitos y reglas:** RF-038, RN-H08
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1045,22 +1046,22 @@ Recibo de nómina por empleado y periodo.
 | `departamento_id` | bigint | No | FK → departamentos |  | Departamento vigente en el periodo (DN-05) |
 | `dias_periodo` | int | No |  | > 0 | Días del periodo (15 en el quincenal) |
 | `faltas` | int | No |  | >= 0 | Faltas injustificadas |
-| `salario_diario` | numeric(14,2) | No |  | >= 0 | Salario mensual entre 30 (DN-05, RN-H01) |
+| `salario_diario` | numeric(14,2) | No |  | >= 0 | Salario mensual entre 30 (DN-05) |
 | `percepciones_brutas` | numeric(14,2) | No |  | >= 0 | Días del periodo por salario diario |
-| `descuento_faltas` | numeric(14,2) | No |  | >= 0 | Faltas por salario diario (RN-H02) |
-| `retencion` | numeric(14,2) | No |  | >= 0 | Retención configurable (RN-H03) |
+| `descuento_faltas` | numeric(14,2) | No |  | >= 0 | Faltas por salario diario |
+| `retencion` | numeric(14,2) | No |  | >= 0 | Retención configurable |
 
 **Restricciones de tabla:**
 - Único por (periodo_nomina_id, empleado_id).
 - faltas <= dias_periodo.
-- El neto se deriva: percepciones_brutas − descuento_faltas − retencion (RN-H04).
+- El neto se deriva: percepciones_brutas − descuento_faltas − retencion.
 
 #### `asistencias`
 
 Registro de asistencias y faltas.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-037
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1079,7 +1080,7 @@ Registro de asistencias y faltas.
 Solicitudes y periodos de vacaciones.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-037, RN-H07
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1101,7 +1102,7 @@ Solicitudes y periodos de vacaciones.
 Tabla configurable de días de vacaciones por antigüedad.
 
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
-- **Requisitos y reglas:** RF-037, RN-H07
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1117,7 +1118,7 @@ Tabla configurable de días de vacaciones por antigüedad.
 Usuarios internos, de portal y del sistema.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** RF-046, RF-046.1, RN-S01, RN-S03, RN-S09, RN-S10
+- **Requisitos y reglas:** RF-046.1, RN-S01, RN-S03, RN-S10
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1129,7 +1130,7 @@ Usuarios internos, de portal y del sistema.
 | `tipo` | varchar(8) | No |  | INTERNO, CLIENTE, SISTEMA | Tipo de usuario |
 | `empleado_id` | bigint | Sí | FK → empleados, UQ |  | Empleado vinculado (usuarios internos) |
 | `cliente_id` | bigint | Sí | FK → clientes |  | Cliente vinculado (usuarios del portal) |
-| `activo` | boolean | No |  |  | Baja lógica (RN-S09) |
+| `activo` | boolean | No |  |  | Baja lógica |
 | `intentos_fallidos` | int | No |  | >= 0 | Intentos consecutivos fallidos (RN-S03) |
 | `bloqueado_hasta` | timestamptz | Sí |  |  | Fin del bloqueo temporal |
 | `ultimo_acceso` | timestamptz | Sí |  |  | Último inicio de sesión exitoso |
@@ -1176,7 +1177,7 @@ Permisos por área y acción.
 Asignación de roles a usuarios.
 
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
-- **Requisitos y reglas:** RF-044, RF-046
+- **Requisitos y reglas:** RF-044
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1226,7 +1227,7 @@ Tokens de renovación de sesión.
 Enlaces temporales de recuperación de contraseña.
 
 - **Origen:** Entidad agregada por este modelo (sección 11.1)
-- **Requisitos y reglas:** RF-046.2, AD-25
+- **Requisitos y reglas:** —
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1316,7 +1317,7 @@ Notificaciones por correo, SMS y en la aplicación.
 Parámetros configurables del sistema.
 
 - **Origen:** Entidad agregada en el SRS 7.1
-- **Requisitos y reglas:** DA-25, RN-I06, RN-V05, RN-V07
+- **Requisitos y reglas:** DA-25, RN-I06, RN-V05
 - **Registro inmutable:** no
 
 | Columna | Tipo | Nulo | Clave | Restricción | Descripción |
@@ -1370,8 +1371,6 @@ Numeración consecutiva de documentos.
 | RN-S06 Bitácora de solo escritura | La aplicación solo inserta registros | `auditoria` |
 | RN-S10 Vínculo del usuario | `CHECK` según el tipo | `usuarios` |
 | RN-S11 Quien captura no autoriza | `CHECK` | `autorizaciones` |
-| RN-M06 Salario protegido | Columna `bytea` cifrada por la aplicación con AES-GCM (DM-11) | `historial_empleado.salario_mensual` |
-| RN-M09 Historial de puesto y salario | Restricción única (empleado_id, vigente_desde) | `historial_empleado` |
 | RN-I06, RN-S11 Ajuste autorizado por otro usuario | Columna `autorizado_por_usuario_id`; la aplicación impide que autorice quien capturó | `ajustes_inventario` |
 
 ---
@@ -1401,7 +1400,7 @@ Decisiones tomadas para cumplir 3FN:
 | DN-02 | `ordenes_compra`, `ordenes_venta`, `cotizaciones` | `total` con IVA | El SRS 7.1 lo define. Se recalcula mientras el documento está en borrador y se congela al emitirlo o confirmarlo |
 | DN-03 | `facturas` | `monto_base` e `impuestos` | Instantánea del documento emitido, que es inmutable (RN-V10) |
 | DN-04 | `movimientos_inventario`, `detalles_remision` | `costo_unitario` | Costo vigente al momento; no puede recalcularse después (RN-F07) |
-| DN-05 | `recibos_nomina` | `salario_diario`, `departamento_id` y los importes | Instantánea de un cálculo aprobado e inmutable (RN-H05); el salario o el departamento pueden cambiar después |
+| DN-05 | `recibos_nomina` | `salario_diario`, `departamento_id` y los importes | Instantánea de un cálculo aprobado e inmutable; el salario o el departamento pueden cambiar después |
 | DN-06 | Tablas `detalles_*` | `precio_unitario` y `tasa_iva` | Valores históricos de la operación (RN-V01), no copias de lo vigente |
 | DN-07 | `detalles_conteo` | `cantidad_sistema` | Existencia al momento del conteo, necesaria para calcular la diferencia |
 | DN-08 | `asientos_contables`, `autorizaciones`, `auditoria` | Tipo e identificador de la entidad referida, sin clave foránea | La referencia apunta a muchas tablas distintas. La integridad se garantiza con el dominio de `tipo` y con la aplicación |
@@ -1422,10 +1421,10 @@ Decisiones tomadas para cumplir 3FN:
 | Saldo acumulado del kardex | Cálculo de la capa de negocio sobre `movimientos_inventario` y `existencias` | RF-014.1 |
 | Margen de un producto | (`precio` − costo promedio) ÷ `precio` | RN-M04 |
 | Crédito disponible de un cliente | `limite_credito` − saldo de facturas − total de órdenes CONFIRMADAS sin facturar | RN-V06 |
-| Neto de un recibo | `percepciones_brutas` − `descuento_faltas` − `retencion` | RN-H04 |
-| Saldo de vacaciones | Días por antigüedad menos días APROBADOS | RN-H07 |
+| Neto de un recibo | `percepciones_brutas` − `descuento_faltas` − `retencion` | — |
+| Saldo de vacaciones | Días por antigüedad menos días APROBADOS | — |
 | Costo de personal por departamento | Suma de percepciones netas de los recibos | RN-H08 |
-| Comisión de un vendedor | Porcentaje vigente × base de las facturas pagadas por completo | RN-V12 |
+| Comisión de un vendedor | Porcentaje vigente × base de las facturas pagadas por completo | — |
 | Saldo de una cuenta contable | Suma de sus partidas | RF-030 |
 | Rotación y clasificación ABC | Cálculos de reporte sobre movimientos y existencias | RF-018 |
 
@@ -1474,14 +1473,14 @@ El SRS 7.1 listó las entidades principales. Este modelo agrega nueve tablas par
 
 | Tabla | Por qué se agrega | Requisito |
 |---|---|---|
-| `departamentos` | El SRS usa "departamento" en empleados, presupuestos y costos de personal. Un catálogo evita repetir y desalinear el texto | RF-004, RF-033, RF-038 |
+| `departamentos` | El SRS usa "departamento" en empleados, presupuestos y costos de personal. Un catálogo evita repetir y desalinear el texto | RF-038 |
 | `ajustes_inventario` | Un ajuste puede quedar pendiente de autorización antes de generar el movimiento | RF-015, RN-I06, CA-015-3 |
-| `historial_estados_envio` | El SRS pide fechas de cada estado del envío; son un grupo repetido y se separan por 1FN | RF-026, CA-026-2 |
-| `comisiones_vendedor` | El porcentaje de comisión es configurable por vendedor (prioridad *Could*) | RF-024.1, RN-V12 |
-| `dias_vacaciones_antiguedad` | La tabla de días por antigüedad es configurable | RN-H07 |
-| `usuarios_roles` | Tabla intermedia de la relación muchos a muchos entre usuarios y roles | RF-044, RF-046 |
+| `historial_estados_envio` | Las fechas de cada estado del envío son un grupo repetido y se separan por 1FN | — |
+| `comisiones_vendedor` | El porcentaje de comisión es configurable por vendedor | — |
+| `dias_vacaciones_antiguedad` | La tabla de días por antigüedad es configurable | — |
+| `usuarios_roles` | Tabla intermedia de la relación muchos a muchos entre usuarios y roles | RF-044 |
 | `roles_permisos` | Tabla intermedia de la relación muchos a muchos entre roles y permisos | RF-044 |
-| `tokens_recuperacion` | La recuperación de contraseña guarda el hash de un enlace temporal | RF-046.2 |
+| `tokens_recuperacion` | La recuperación de contraseña guarda el hash de un enlace temporal | — |
 | `autorizaciones` | Registra quién solicita y quién autoriza cada operación de la tabla 4.8.3 | RF-044.1, RN-S11 |
 
 ### 11.2 Atributos del SRS 7.1 que cambian
